@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import steam_store as SS  # noqa: E402
 
 BOARD = (270, 142, 1022, 560)  # 1280x720 기준: 가운데 판 (오른쪽 위 '×2 배속' 글자 줄은 뺌)
+ZOOM = (270, 190, 880, 500)  # 가로 캡슐용: 전투가 몰린 왼쪽 판을 당겨서 (빈 길이 길게 남지 않게, 임씨 11/29)
 
 
 def cover(img, box, W, H, fx=0.5, fy=0.5):
@@ -71,9 +72,11 @@ def compose(shot, box=BOARD):
     full = (0, 0, src.width, src.height)
     out = {}
 
-    def wide(W, H, logo_frac=0.5, side='left'):
-        im = cover(src, B, W, H)
-        lx = W * (0.27 if side == 'left' else 0.5)
+    Z = tuple(v * k for v in ZOOM)
+
+    def wide(W, H, logo_frac=0.5, side='right'):
+        im = cover(src, Z, W, H, fx=0.0)
+        lx = W * {'left': 0.27, 'right': 0.73}.get(side, 0.5)
         ly = H * 0.48
         lw = W * logo_frac
         im = shade(im, lx, ly, lw * 0.62, lw * 0.36, k=0.9, blur=W / 200)
