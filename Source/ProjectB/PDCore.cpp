@@ -180,8 +180,8 @@ bool AchMet(EPDAch A, const FPDAchStats& S)
 	auto Bits = [](uint32_t V) { int N = 0; while (V) { N += V & 1u; V >>= 1; } return N; };
 	switch (A)
 	{
-	case EPDAch::Endless150: return S.EndlessBest >= 150;
-	case EPDAch::Endless200: return S.EndlessBest >= 200;
+	case EPDAch::Endless75: return S.EndlessBest >= 75; // D-502 (예전 150: 무한 ×1.19 에서 사실상 불가)
+	case EPDAch::Endless100: return S.EndlessBest >= 100; // D-502 (예전 200)
 	case EPDAch::RoyalFlush: return (S.HandsEver >> (int)EPDHand::RoyalFlush) & 1u;
 	case EPDAch::FiveCard: return (S.HandsEver >> (int)EPDHand::Five) & 1u;
 	case EPDAch::AllHands: return (S.HandsEver & ((1u << (int)EPDHand::Count) - 1u)) == (1u << (int)EPDHand::Count) - 1u;
@@ -196,7 +196,7 @@ bool AchMet(EPDAch A, const FPDAchStats& S)
 	case EPDAch::TotalKills100k: return S.TotalKills >= 100000;
 	case EPDAch::AllBosses: { const uint32_t M = (1u << (BossKinds - 3)) - 1u; return (S.BossKilled & M) == M; } // 일반 보스 19종
 	case EPDAch::AllFinals: { const uint32_t M = 7u << (BossKinds - 3); return (S.BossKilled & M) == M; } // 최종 보스 셋
-	case EPDAch::Mut3Boss: return S.bMut3Kill;
+	case EPDAch::MutBoss: return S.bMutKill; // 변이 붙은 보스 (D-502, 예전 변이 셋)
 	default: return false;
 	}
 }
@@ -204,7 +204,7 @@ bool AchMet(EPDAch A, const FPDAchStats& S)
 const char* AchApiName(EPDAch A)
 {
 	static const char* N[(int)EPDAch::Count] = {"ACH_CLEAR_30", "ACH_CLEAR_60", "ACH_CLEAR_100", "ACH_FIRST_JOKER", "ACH_FIRST_UPPER", "ACH_ALL_JOKERS", "ACH_LEVEL_30", "ACH_KILLS_1000",
-		"ACH_BOSSES_9", "ACH_RUNS_10", "ACH_ENDLESS_150", "ACH_ENDLESS_200", "ACH_ROYAL_FLUSH", "ACH_FIVE_CARD", "ACH_ALL_HANDS", "ACH_FUSE_MAX", "ACH_UPPERS_10", "ACH_ALL_UPPERS",
+		"ACH_BOSSES_9", "ACH_RUNS_10", "ACH_ENDLESS_75", "ACH_ENDLESS_100", "ACH_ROYAL_FLUSH", "ACH_FIVE_CARD", "ACH_ALL_HANDS", "ACH_FUSE_MAX", "ACH_UPPERS_10", "ACH_ALL_UPPERS",
 		"ACH_CHARMS_30", "ACH_ALL_CHARMS", "ACH_UPGRADE_MAX", "ACH_SECRET_CHANNEL", "ACH_RUNS_50", "ACH_TOTAL_KILLS_100K", "ACH_ALL_BOSSES", "ACH_ALL_FINAL_BOSSES", "ACH_MUTANT_BOSS"};
 	return N[std::clamp((int)A, 0, (int)EPDAch::Count - 1)];
 }
@@ -2361,12 +2361,10 @@ void FPDGame::Hit(FPDEnemy& E, float Dmg, float Slow)
 	if (E.Hp > 0.f) return;
 	E.bDead = true;
 	Kills++;
-	if (BossBit(E.Type) >= 0) // 도감: 잡은 보스, 변이 셋 (D-337)
+	if (BossBit(E.Type) >= 0) // 도감: 잡은 보스, 변이 붙은 보스 (D-337, D-502)
 	{
 		BossKilled |= 1u << BossBit(E.Type);
-		int Mb = 0;
-		for (int K = 0; K < 6; ++K) Mb += (E.Mut >> K) & 1;
-		if (Mb >= 3) bMut3Kill = true;
+		if (E.Mut & MutAll) bMutKill = true; // 변이가 하나라도 (D-502)
 	}
 	if (bHitJoker) // 조커가 처치하면 판 위 모든 조커가 각자 경험치 (D-125, D-497). 글자는 처치한 조커에만. 조커였는지는 쏠 때 기준 (#67: 그사이 칸이 바뀌어도)
 	{
