@@ -15,7 +15,7 @@ from PIL import Image, ImageFilter
 sys.path.insert(0, os.path.dirname(__file__))
 import steam_store as SS  # noqa: E402
 
-BOARD = (244, 84, 1032, 566)  # 1280x720 기준: 가운데 판 (위 WAVE 간판 일부 포함)
+BOARD = (270, 142, 1022, 560)  # 1280x720 기준: 가운데 판 (오른쪽 위 '×2 배속' 글자 줄은 뺌)
 
 
 def cover(img, box, W, H, fx=0.5, fy=0.5):
@@ -93,8 +93,8 @@ def compose(shot, box=BOARD):
 
     out['vertical_capsule'] = tall(748, 896)
     out['library_capsule'] = tall(600, 900)
-    # 히어로: 글자 없이 판 전체를 넓게 (스팀이 로고를 얹음)
-    out['library_hero'] = cover(src, full, 3840, 1240, fy=0.45)
+    # 히어로: 글자 없이 판만 넓게 (스팀이 로고를 얹음)
+    out['library_hero'] = cover(src, B, 3840, 1240, fy=0.55)
     # 페이지 배경: 아주 어둡고 흐리게
     out['page_background'] = dim(cover(src, full, 1438, 810).filter(ImageFilter.GaussianBlur(6)), 0.28)
     out['library_logo'] = logo(1280)
