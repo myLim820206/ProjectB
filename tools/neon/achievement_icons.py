@@ -560,3 +560,37 @@ if __name__ == '__main__':
         mock(out)
     else:
         all_icons(out, sys.argv[3] if len(sys.argv) > 3 else 'B')
+
+
+def labeled(outdir, doc):
+    """번호 · 이름 · 조건 · 달성/미달성 그림이 같이 보이는 한 장짜리 판 (기획서 23 표에서 글을 읽는다)"""
+    import re
+    rows = {}
+    for ln in open(doc, encoding='utf-8'):
+        m = re.match(r'\| (\d+) \| ACH_\w+ \| ([^|]+) \| ([^|]+) \|', ln)
+        if m and int(m.group(1)) not in rows:
+            cond = re.sub(r'\s*\((D-|예전|와일드)[^)]*\)', '', m.group(3)).split('. ')[0].strip()
+            rows[int(m.group(1))] = (m.group(2).strip(), cond)
+    cols, T, cw, ch, pad = 3, 112, 560, 136, 16
+    W, H = pad + cols * cw, 90 + 9 * ch + pad
+    img = Image.new('RGB', (W, H), (14, 14, 20))
+    d = ImageDraw.Draw(img)
+    d.text((pad + 4, 30), '스팀 업적 아이콘 27종 — 왼쪽 달성 · 오른쪽 미달성', fill=(207, 216, 230), font=kfont(30))
+    for i in range(27):
+        n = i + 1
+        x, y = pad + (i % cols) * cw, 90 + (i // cols) * ch
+        on = Image.open(os.path.join(outdir, f'ach_{n:02d}.png')).resize((T, T), Image.LANCZOS)
+        off = Image.open(os.path.join(outdir, f'ach_{n:02d}_off.png')).resize((T // 2, T // 2), Image.LANCZOS)
+        img.paste(on, (x, y))
+        img.paste(off, (x + T + 8, y + T // 2))
+        name, cond = rows[n]
+        tx = x + T + T // 2 + 22
+        d.text((tx, y + 8), f'{n}', fill=(255, 217, 106), font=kfont(22))
+        d.text((tx + 38, y + 8), name, fill=(240, 244, 250), font=kfont(22))
+        words, line, yy = cond.split(' '), '', y + 46
+        for w in words:
+            if d.textlength(line + w, font=kfont(17)) > cw - (tx - x) - 14:
+                d.text((tx, yy), line, fill=(138, 148, 166), font=kfont(17)); yy += 24; line = ''
+            line += w + ' '
+        d.text((tx, yy), line, fill=(138, 148, 166), font=kfont(17))
+    return img
