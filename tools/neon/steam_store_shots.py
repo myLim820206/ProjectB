@@ -1,0 +1,110 @@
+"""스팀 상품 이미지: 게임 화면 + 간판 로고 (임씨 11/29 선택)
+
+    python3 tools/neon/steam_store_shots.py 스크린샷.png 출력폴더 [판영역 x0,y0,x1,y1]
+
+스크린샷은 -pdstress -pdstore 로 찍은 게임 화면 (Saved/Screenshots/PDStore_NN.png, 1280x720 배율 아무거나).
+판영역 = 1280x720 기준 좌표의 전장(카드 타워 · 병정) 영역. 기본값은 가운데 판.
+로고는 steam_store.lay_logo (시작 화면 간판, 투명)를 얹는다. 로고 뒤는 어둡게 눌러 글자가 읽히게.
+"""
+import os
+import sys
+
+import numpy as np
+from PIL import Image, ImageFilter
+
+sys.path.insert(0, os.path.dirname(__file__))
+import steam_store as SS  # noqa: E402
+
+BOARD = (244, 84, 1032, 566)  # 1280x720 기준: 가운데 판 (위 WAVE 간판 일부 포함)
+
+
+def cover(img, box, W, H, fx=0.5, fy=0.5):
+    """img 의 box 영역에서 W:H 비율로 잘라 W x H 로. fx, fy = 남는 쪽을 어디서 자를지 (0 왼쪽/위 ~ 1)"""
+    x0, y0, x1, y1 = box
+    bw, bh = x1 - x0, y1 - y0
+    if bw / bh > W / H:
+        nw = bh * W / H
+        x0 += (bw - nw) * fx
+        x1 = x0 + nw
+    else:
+        nh = bw * H / W
+        y0 += (bh - nh) * fy
+        y1 = y0 + nh
+    return img.crop((int(x0), int(y0), int(x1), int(y1))).resize((W, H), Image.LANCZOS)
+
+
+def shade(img, cx, cy, rx, ry, k=0.78, blur=0):
+    """(cx, cy) 둘레 타원을 어둡게 (로고 자리). blur > 0 이면 그 자리만 흐리게"""
+    W, H = img.size
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.sqrt(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2)
+    m = np.clip(1.25 - d * 0.75, 0, 1) ** 1.5  # 가운데 1 → 바깥 0
+    a = np.asarray(img, np.float32)
+    if blur:
+        b = np.asarray(img.filter(ImageFilter.GaussianBlur(blur)), np.float32)
+        a = a * (1 - m[..., None]) + b * m[..., None]
+    a *= (1 - m * k)[..., None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def dim(img, k):
+    return Image.fromarray((np.asarray(img, np.float32) * k).astype(np.uint8))
+
+
+def logo(w):
+    """간판 로고 RGBA, 폭 w"""
+    h = int(w * 720 / 1280)
+    return SS.lay_logo(w, h).render(alpha=True, bg=None)
+
+
+def put_logo(img, cx, cy, w):
+    L = logo(int(w))
+    img = img.convert('RGBA')
+    img.alpha_composite(L, (int(cx - L.width / 2), int(cy - L.height / 2)))
+    return img.convert('RGB')
+
+
+def compose(shot, box=BOARD):
+    src = Image.open(shot).convert('RGB')
+    k = src.width / 1280
+    B = tuple(v * k for v in box)
+    full = (0, 0, src.width, src.height)
+    out = {}
+
+    def wide(W, H, logo_frac=0.5, side='left'):
+        im = cover(src, B, W, H)
+        lx = W * (0.27 if side == 'left' else 0.5)
+        ly = H * 0.48
+        lw = W * logo_frac
+        im = shade(im, lx, ly, lw * 0.62, lw * 0.36, k=0.9, blur=W / 200)
+        return put_logo(im, lx, ly, lw)
+
+    out['header_capsule'] = wide(920, 430, 0.56)
+    out['library_header'] = out['header_capsule']
+    out['main_capsule'] = wide(1232, 706, 0.52)
+    im = cover(src, B, 462, 174)
+    im = shade(im, 231, 87, 230, 110, k=0.8, blur=2)
+    out['small_capsule'] = put_logo(im, 231, 87, 462 * 0.86)
+
+    def tall(W, H):
+        im = cover(src, B, W, H, fx=0.5)
+        im = shade(im, W / 2, H * 0.24, W * 0.7, H * 0.26, k=0.9, blur=W / 160)
+        return put_logo(im, W / 2, H * 0.24, W * 0.95)
+
+    out['vertical_capsule'] = tall(748, 896)
+    out['library_capsule'] = tall(600, 900)
+    # 히어로: 글자 없이 판 전체를 넓게 (스팀이 로고를 얹음)
+    out['library_hero'] = cover(src, full, 3840, 1240, fy=0.45)
+    # 페이지 배경: 아주 어둡고 흐리게
+    out['page_background'] = dim(cover(src, full, 1438, 810).filter(ImageFilter.GaussianBlur(6)), 0.28)
+    out['library_logo'] = logo(1280)
+    return out
+
+
+if __name__ == '__main__':
+    shot, outdir = sys.argv[1], sys.argv[2]
+    box = tuple(float(v) for v in sys.argv[3].split(',')) if len(sys.argv) > 3 else BOARD
+    os.makedirs(outdir, exist_ok=True)
+    for name, im in compose(shot, box).items():
+        im.save(os.path.join(outdir, name + '.png'))
+        print(name, im.size)
