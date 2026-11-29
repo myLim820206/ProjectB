@@ -1843,13 +1843,15 @@ static void UnitTests()
 			bool bNone = true;
 			for (int I = 0; I < (int)EPDAch::Count; ++I) bNone &= !AchMet((EPDAch)I, A);
 			A.HandsEver = (1u << (int)EPDHand::Count) - 1u; A.MaxFuseLevel = MaxLevel; A.ModesCleared = 1u; A.bSecretChannel = true;
-			const bool bSome = AchMet(EPDAch::AllHands, A) && AchMet(EPDAch::RoyalFlush, A) && AchMet(EPDAch::FuseMax, A) && AchMet(EPDAch::Clear30, A) && AchMet(EPDAch::SecretChannel, A) && !AchMet(EPDAch::Endless150, A);
+			const bool bSome = AchMet(EPDAch::AllHands, A) && AchMet(EPDAch::RoyalFlush, A) && AchMet(EPDAch::FuseMax, A) && AchMet(EPDAch::Clear30, A) && AchMet(EPDAch::SecretChannel, A) && !AchMet(EPDAch::Endless75, A);
 			bool bNames = true;
 			for (int I = 0; I < (int)EPDAch::Count; ++I) for (int K = 0; K < I; ++K) bNames &= std::string(AchApiName((EPDAch)I)) != AchApiName((EPDAch)K);
 			FPDAchStats B2;
-			B2.BossKilled = (1u << BossKinds) - 1u; B2.bMut3Kill = true;
-			const bool bBoss = AchMet(EPDAch::AllBosses, B2) && AchMet(EPDAch::AllFinals, B2) && AchMet(EPDAch::Mut3Boss, B2) && !AchMet(EPDAch::AllBosses, A);
-			Expect(bNone && bSome && bNames && bBoss && (int)EPDAch::Count == 27, "도전 과제 27종: 처음엔 없음, 조건 맞으면 이룸, 스팀 이름 겹치지 않음, 보스 셋 (B8, D-337)");
+			B2.BossKilled = (1u << BossKinds) - 1u; B2.bMutKill = true;
+			const bool bBoss = AchMet(EPDAch::AllBosses, B2) && AchMet(EPDAch::AllFinals, B2) && AchMet(EPDAch::MutBoss, B2) && !AchMet(EPDAch::AllBosses, A);
+			FPDAchStats E3; E3.EndlessBest = 75;
+			const bool bEndless = AchMet(EPDAch::Endless75, E3) && !AchMet(EPDAch::Endless100, E3) && (E3.EndlessBest = 100, AchMet(EPDAch::Endless100, E3)) && std::string(AchApiName(EPDAch::Endless75)) == "ACH_ENDLESS_75";
+			Expect(bNone && bSome && bNames && bBoss && bEndless && (int)EPDAch::Count == 27, "도전 과제 27종: 처음엔 없음, 조건 맞으면 이룸, 스팀 이름 겹치지 않음, 보스 셋, 무한 75 · 100 (B8, D-337, D-502)");
 		}
 		long long Total = 0;
 		for (int L = 0; L < UpgradeMax; ++L) Total += UpgradeCost(L);

@@ -551,8 +551,8 @@ bool GoalMet(EPDGoal G, const FPDGoalStats& S);
 enum class EPDAch : uint8_t
 {
 	Clear30, Clear60, Clear100, FirstJoker, FirstUpper, AllJokers, Level30, Kills1000, Bosses9, Runs10, // 목표 해금과 같다
-	Endless150, Endless200, RoyalFlush, FiveCard, AllHands, FuseMax, Uppers10, AllUppers, Charms30, AllCharms, UpgradesAll, SecretChannel, Runs50, TotalKills100k,
-	AllBosses, AllFinals, Mut3Boss, // 보스 (D-337)
+	Endless75, Endless100, RoyalFlush, FiveCard, AllHands, FuseMax, Uppers10, AllUppers, Charms30, AllCharms, UpgradesAll, SecretChannel, Runs50, TotalKills100k,
+	AllBosses, AllFinals, MutBoss, // 보스 (D-337). 무한 75 · 100, 변이 붙은 보스 (D-502)
 	Count
 };
 struct FPDAchStats : FPDGoalStats
@@ -563,7 +563,7 @@ struct FPDAchStats : FPDGoalStats
 	int EndlessBest = 0;      // 무한 모드 최고 웨이브
 	bool bUpgradesMax = false; // 영구 강화 8종 모두 20
 	bool bSecretChannel = false; // 채널 TV 숨은 채널 (D-316)
-	bool bMut3Kill = false;   // 변이 셋 붙은 보스를 잡음
+	bool bMutKill = false;    // 변이가 붙은 보스를 잡음 (D-502, 예전 변이 셋)
 };
 bool AchMet(EPDAch A, const FPDAchStats& S);
 const char* AchApiName(EPDAch A); // 스팀 도전 과제 이름 (Steamworks 에 같은 이름으로 등록)
@@ -648,7 +648,7 @@ public:
 	uint32_t Discovered = 0;                         // 도감: 만들어 본 조커 (새 판에도 유지)
 	uint32_t UpperFound = 0;                         // 도감: 만들어 본 상위 조커 (1 << 번호, D-231)
 	uint32_t BossSeen = 0, BossKilled = 0;           // 도감 보스 판 (D-337): 만난 · 잡은 보스 (1 << BossBit), 새 판에도 유지
-	bool bMut3Kill = false;                          // 변이 셋 붙은 보스를 잡은 적 있음 (도전 과제)
+	bool bMutKill = false;                           // 변이가 붙은 보스를 잡은 적 있음 (도전 과제, D-502)
 	FPDCharmBits CharmUnlocked = CharmBaseMask;          // 나올 수 있는 칵테일 (잠금 해제 메뉴로 늘어남, D-233, D-239)
 	uint32_t JokerUnlocked = 0x3FFu;                    // 만들 수 있는 기본 조커 (1 << EPDJoker, D-239). 규칙·봇은 모두 열림, 게임은 진행 파일로
 	float WaveStartT = 0.f;                             // 웨이브가 시작된 Time (첫 박자 칵테일, D-239)
