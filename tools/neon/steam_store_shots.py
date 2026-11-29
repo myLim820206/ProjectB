@@ -58,11 +58,59 @@ def logo(w):
     return SS.lay_logo(w, h).render(alpha=True, bg=None)
 
 
-def put_logo(img, cx, cy, w):
+def put_logo(img, cx, cy, w, halo=0.0):
+    """halo > 0: 로고 획 둘레를 어둡게 눌러 (그림자 테두리) 뒤 카드와 떨어져 보이게"""
     L = logo(int(w))
     img = img.convert('RGBA')
+    if halo:
+        a = L.getchannel('A').point(lambda v: 255 if v > 40 else 0)
+        a = a.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(w / 90))
+        sh = Image.new('RGBA', L.size, (4, 4, 8, 0))
+        sh.putalpha(a.point(lambda v: int(v * halo)))
+        img.alpha_composite(sh, (int(cx - L.width / 2), int(cy - L.height / 2)))
     img.alpha_composite(L, (int(cx - L.width / 2), int(cy - L.height / 2)))
     return img.convert('RGB')
+
+
+STYLE = 'deep'
+
+
+def back(im, lx, ly, lw, style):
+    """로고 뒤 처리 (임씨 11/29: 뒤 카드 때문에 이름이 잘 안 보임)
+    soft: 예전 (타원 어둡게) / deep: 더 넓고 진하게 + 흐림 + 획 그림자 / plate: 어두운 간판 판 + 금색 테 / band: 가운데 가로 띠를 어둡게"""
+    W, H = im.size
+    if style == 'soft':
+        im = shade(im, lx, ly, lw * 0.62, lw * 0.36, k=0.9, blur=W / 200)
+        return put_logo(im, lx, ly, lw)
+    if style == 'deep':
+        im = dim(im, 0.8)
+        im = shade(im, lx, ly, lw * 0.78, lw * 0.46, k=0.97, blur=W / 90)
+        return put_logo(im, lx, ly, lw, halo=0.9)
+    if style == 'plate':
+        im = dim(im, 0.75)
+        pw, ph = lw * 0.94, lw * 0.6
+        x0, y0 = lx - lw * 0.035 - pw / 2, ly - ph / 2
+        bl = im.filter(ImageFilter.GaussianBlur(W / 80))
+        m = Image.new('L', im.size, 0)
+        from PIL import ImageDraw
+        ImageDraw.Draw(m).rounded_rectangle([x0, y0, x0 + pw, y0 + ph], radius=ph * 0.12, fill=255)
+        im = Image.composite(dim(bl, 0.18), im, m)
+        sc = SS.Scene(W, H)
+        sc.ln(SS.rrect(x0, y0, x0 + pw, y0 + ph, ph * 0.12), SS.GOLD, max(1.5, W / 450), 0.75)
+        fr = sc.render(alpha=True, bg=None)
+        im = im.convert('RGBA')
+        im.alpha_composite(fr)
+        return put_logo(im.convert('RGB'), lx, ly, lw, halo=0.5)
+    if style == 'band':
+        yy = np.arange(H, dtype=np.float32)[:, None]
+        hh = lw * 0.36
+        m = np.clip(1.4 - np.abs(yy - ly) / hh, 0, 1) ** 1.2
+        a = np.asarray(im, np.float32)
+        b = np.asarray(im.filter(ImageFilter.GaussianBlur(W / 100)), np.float32)
+        a = a * (1 - m[..., None]) + b * m[..., None]
+        a *= (1 - m * 0.9)[..., None]
+        im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+        return put_logo(im, lx, ly, lw, halo=0.7)
 
 
 def compose(shot, box=BOARD):
@@ -74,13 +122,12 @@ def compose(shot, box=BOARD):
 
     Z = tuple(v * k for v in ZOOM)
 
-    def wide(W, H, logo_frac=0.5, side='center'):
+    def wide(W, H, logo_frac=0.5, side='center', style=STYLE):
         im = cover(src, Z, W, H, fx=0.5)
         lx = W * {'left': 0.27, 'right': 0.73}.get(side, 0.5)
         ly = H * 0.48
         lw = W * logo_frac
-        im = shade(im, lx, ly, lw * 0.62, lw * 0.36, k=0.9, blur=W / 200)
-        return put_logo(im, lx, ly, lw)
+        return back(im, lx, ly, lw, style)
 
     out['header_capsule'] = wide(920, 430, 0.56)
     out['library_header'] = out['header_capsule']
