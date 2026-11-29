@@ -415,7 +415,7 @@ void SPDBoardWidget::LoadUserData()
 			else if (Key == TEXT("EndlessBest")) GoalStats.EndlessBest = FMath::Max(0, FCString::Atoi(*Val));
 			else if (Key == TEXT("BossSeen")) Game.BossSeen |= (uint32)FCString::Strtoui64(*Val, nullptr, 10); // 도감 보스 판 (D-337)
 			else if (Key == TEXT("BossKilled")) Game.BossKilled |= (uint32)FCString::Strtoui64(*Val, nullptr, 10);
-			else if (Key == TEXT("Mut3")) Game.bMut3Kill = Game.bMut3Kill || FCString::Atoi(*Val) != 0;
+			else if (Key == TEXT("MutKill") || Key == TEXT("Mut3")) Game.bMutKill = Game.bMutKill || FCString::Atoi(*Val) != 0; // 변이 붙은 보스 (D-502, 예전 저장의 Mut3 = 변이 셋도 포함)
 			else if (Key == TEXT("Upg")) // 영구 강화 레벨 (D-230), 쉼표로 8개
 			{
 				TArray<FString> Parts;
@@ -466,8 +466,8 @@ void SPDBoardWidget::SaveProgress()
 	SavedBest = FMath::Max3(SavedBest, Game.BestWave, Game.Wave);
 	FString UpgS;
 	for (int32 U = 0; U < (int32)EPDUpgrade::Count; ++U) { if (U) UpgS += TEXT(","); UpgS += FString::FromInt(Game.Upg[U]); }
-	FFileHelper::SaveStringToFile(FString::Printf(TEXT("Discovered=%u\nBestWave=%d\nHints=%u\nModes=%u\nChips=%d\nUpg=%s\nUppers=%u\nCharms=%llu\nJokers=%u\nUpperOpen=%u\nRuns=%d\nTotalKills=%lld\nBestLevel=%d\nBestKills=%d\nTvSecret=%d\nAch=%u\nHandsEver=%u\nMaxFuse=%d\nEndlessBest=%d\nBossSeen=%u\nBossKilled=%u\nMut3=%d\n"), SavedDiscovered, SavedBest, HintSeen, ModesCleared, MetaChips, *UpgS, Game.UpperFound, (unsigned long long)Game.CharmUnlocked, Game.JokerUnlocked, Game.UpperUnlocked,
-		GoalStats.RunsPlayed, GoalStats.TotalKills, GoalStats.BestLevel, GoalStats.BestKills, bTvSecret ? 1 : 0, AchBits, GoalStats.HandsEver, GoalStats.MaxFuseLevel, GoalStats.EndlessBest, Game.BossSeen, Game.BossKilled, Game.bMut3Kill ? 1 : 0), *PDProgressPath());
+	FFileHelper::SaveStringToFile(FString::Printf(TEXT("Discovered=%u\nBestWave=%d\nHints=%u\nModes=%u\nChips=%d\nUpg=%s\nUppers=%u\nCharms=%llu\nJokers=%u\nUpperOpen=%u\nRuns=%d\nTotalKills=%lld\nBestLevel=%d\nBestKills=%d\nTvSecret=%d\nAch=%u\nHandsEver=%u\nMaxFuse=%d\nEndlessBest=%d\nBossSeen=%u\nBossKilled=%u\nMutKill=%d\n"), SavedDiscovered, SavedBest, HintSeen, ModesCleared, MetaChips, *UpgS, Game.UpperFound, (unsigned long long)Game.CharmUnlocked, Game.JokerUnlocked, Game.UpperUnlocked,
+		GoalStats.RunsPlayed, GoalStats.TotalKills, GoalStats.BestLevel, GoalStats.BestKills, bTvSecret ? 1 : 0, AchBits, GoalStats.HandsEver, GoalStats.MaxFuseLevel, GoalStats.EndlessBest, Game.BossSeen, Game.BossKilled, Game.bMutKill ? 1 : 0), *PDProgressPath());
 }
 
 // 프레임 제한 (D-120): 판이 2D 라 60이면 충분. 제한이 없으면 그래픽카드가 초당 수백 장을 그린다
@@ -1760,7 +1760,7 @@ void SPDBoardWidget::SyncGoalStats()
 	GoalStats.bUpgradesMax = bAllMax;
 	GoalStats.bSecretChannel = bTvSecret;
 	GoalStats.BossKilled = Game.BossKilled;
-	GoalStats.bMut3Kill = Game.bMut3Kill;
+	GoalStats.bMutKill = Game.bMutKill;
 }
 
 void SPDBoardWidget::CheckAchievements()

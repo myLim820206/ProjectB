@@ -162,7 +162,7 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("십만 명의 병정"), TEXT("A Hundred Thousand Soldiers"), TEXT("十万人の兵士"), TEXT("十万名士兵"), TEXT("十萬名士兵")},
 	{TEXT("모든 손님 상대"), TEXT("Every Guest Served"), TEXT("すべての客の相手"), TEXT("招待所有客人"), TEXT("招待所有客人")},
 	{TEXT("마지막 손님 셋"), TEXT("The Last Three Guests"), TEXT("最後の客3人"), TEXT("最后三位客人"), TEXT("最後三位客人")},
-	{TEXT("변이 셋"), TEXT("Triple Mutation"), TEXT("変異3つ"), TEXT("三重变异"), TEXT("三重變異")},
+	{TEXT("변이 손님"), TEXT("Mutant Guest"), TEXT("変異した客"), TEXT("变异客人"), TEXT("變異客人")},
 	{TEXT("30 모드 클리어"), TEXT("Clear 30 Mode"), TEXT("30モードクリア"), TEXT("通关30模式"), TEXT("通關30模式")},
 	{TEXT("60 모드 클리어"), TEXT("Clear 60 Mode"), TEXT("60モードクリア"), TEXT("通关60模式"), TEXT("通關60模式")},
 	{TEXT("100 모드 클리어"), TEXT("Clear 100 Mode"), TEXT("100モードクリア"), TEXT("通关100模式"), TEXT("通關100模式")},
