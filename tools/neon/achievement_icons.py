@@ -364,29 +364,33 @@ def g_kills100k():  # 카드병정 큰 무리, 100,000
     return out, SOLDIER
 
 
-def g_all_bosses():  # 도감 보스 판, 열아홉 칸이 다 참
-    out = L([rrect(14, 14, 86, 86, 6)], RED, 0.8)
-    k = 0
-    for r in range(4):
-        for c in range(5):
-            if k >= 19: break
-            x, y = 24 + c * 13, 26 + r * 16
-            out += L([rrect(x - 5, y - 6, x + 5, y + 6, 2)], RED, 0.45)
-            out += L([circle(x, y - 1.5, 2.2, 12)], RED, 0.4)
-            k += 1
-    out += L(suit('star')(76, 74, 5), RED, 0.5)
+def g_all_bosses():  # 도감 보스 판: 손님 열아홉이 다 찬 판, 19/19
+    out = L([rrect(10, 10, 90, 70, 6)], RED, 0.8)
+    for row, (n, y) in enumerate(((7, 25), (6, 42), (6, 59))):
+        for i in range(n):
+            x = 50 + (i - (n - 1) / 2) * 11
+            out += L(guest(x, y, 7.2), RED, 0.5)
+    out.append(('txt', '19/19', RED, 15, 50, 84))
     return out, RED
 
 
-def g_final_bosses():  # 바운서 · 하이롤러 · 더 하우스 실루엣
+def g_final_bosses():  # 바운서 · 하이롤러 · 더 하우스, 카드 석 장 (가운데가 앞)
     out = []
-    # 바운서: 넓은 어깨
-    out += L([circle(20, 46, 6, 20), [(7, 78), (9, 60), (31, 60), (33, 78)]], RED, 0.75)
-    # 하이롤러: 실크햇
-    out += L([circle(50, 40, 6.5, 20), [(40, 33), (60, 33)], [(44, 33), (44, 20), (56, 20), (56, 33)], arc(50, 74, 11, 180, 360, 16) + [(39, 74)]], RED, 0.75)
-    # 더 하우스: 왕관 + 큰 몸
-    out += L([circle(80, 46, 6, 20), [(67, 78), (69, 60), (91, 60), (93, 78)]] + crown(80, 34, 6, 6)[:1], RED, 0.75)
-    return out, RED
+
+    def put(cx, deg, figs):
+        c = card(cx, 52, 27, 44, deg, 4)
+        out.append(('erase', c))
+        out.append((c, GOLD, 0.75))
+        out.extend(L([rot_pts(p, cx, 52, deg) for p in figs], GOLD, 0.7))
+
+    bx = 19  # 바운서: 넓은 어깨 + 선글라스
+    put(bx, -12, [circle(bx, 44, 6, 20), [(bx - 5, 43), (bx - 1, 43)], [(bx + 1, 43), (bx + 5, 43)],
+                  [(bx - 11, 66), (bx - 10, 55), (bx + 10, 55), (bx + 11, 66)]])
+    hx = 81  # 더 하우스: 지붕 + 문
+    put(hx, 12, [[(hx - 10, 50), (hx, 38), (hx + 10, 50)], [(hx - 8, 48), (hx - 8, 66), (hx + 8, 66), (hx + 8, 48)], [(hx - 2.5, 66), (hx - 2.5, 58), (hx + 2.5, 58), (hx + 2.5, 66)]])
+    mx = 50  # 하이롤러: 실크햇 (앞)
+    put(mx, 0, [circle(mx, 48, 6, 20), [(mx - 9, 41), (mx + 9, 41)], [(mx - 5.5, 41), (mx - 5.5, 30), (mx + 5.5, 30), (mx + 5.5, 41)], arc(mx, 68, 9, 180, 360, 14) + [(mx - 9, 68)]])
+    return out, GOLD
 
 
 def g_mutant():  # 보라 네온 기운을 두른 보스 실루엣
