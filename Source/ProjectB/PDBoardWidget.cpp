@@ -703,7 +703,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 					for (int32 I = 0; I < 13; ++I) { FPDEnemy E; E.Type = Bs[I]; E.D = 3.f + I * 2.6f; E.Hp = E.MaxHp = E.BaseHp = 1e12f; E.Speed = 0.05f; E.Id = 900000 + I; E.Wave = 20; Game.Enemies.push_back(E); }
 				}
 				{ int32 RT = -1; if (FParse::Value(FCommandLine::Get(), TEXT("pdrank="), RT)) { bRanking = true; RankTab = RT; if (Ranking.Num() == 0) for (int32 I = 0; I < 13; ++I) { FRankEntry E; E.Wave = 40 - I * 2; E.Kills = 2000 - I * 97; E.Power = 900000.f / (I + 1); E.Time = FDateTime::Now().ToUnixTimestamp() - I * 86400; Ranking.Add(E); } LastRankPos = 2; } } // 시험용: 랭킹 창 (기록이 없으면 보기용 가짜, 저장 안 함)
-				GPDDebug.bShow = true;
+				GPDDebug.bShow = !FParse::Param(FCommandLine::Get(), TEXT("pdstore")); // -pdstore: 스팀 상품 이미지 촬영 (디버그 글자 없이)
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdnoworld"))) Settings.bWorldFx = false; // 비교용: 나이아가라 끔
 				if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"))) V->Set(0.f, ECVF_SetByCode);
 				if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync"))) V->Set(0, ECVF_SetByCode);
@@ -712,13 +712,16 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 			else if (StressT >= 0.f)
 			{
 				StressT += InDeltaTime;
-				Game.Speed = ForceHint >= 0 ? 1 : 10; // 도움말 촬영(-pdhint)은 웨이브를 돌리지 않는다
+				static const bool bStore = FParse::Param(FCommandLine::Get(), TEXT("pdstore")); // 스팀 상품 이미지 촬영: 2배속, 3초마다 한 장씩 (Saved/Screenshots/PDStore_NN)
+				Game.Speed = ForceHint >= 0 ? 1 : bStore ? 2 : 10; // 도움말 촬영(-pdhint)은 웨이브를 돌리지 않는다
 				static const bool bSlowTest = FParse::Param(FCommandLine::Get(), TEXT("pdslow")); // 시험용: 모든 적 둔화
 				if (bSlowTest) for (FPDEnemy& E : Game.Enemies) { E.SlowT = FMath::Max(E.SlowT, 0.5f); E.SlowAmt = FMath::Max(E.SlowAmt, 0.3f); }
 				if (Game.Phase == EPDPhase::Build && ForceHint < 0) Game.StartWave();
 				if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);
 				static bool bShot = false; // 게임 안 스크린샷 (Saved/Screenshots): 부하 시험 화면 확인용
-				if (!bShot && StressT > 8.f) { bShot = true; FScreenshotRequest::RequestScreenshot(TEXT("PDStress"), true, false); }
+				if (!bShot && StressT > 8.f && !bStore) { bShot = true; FScreenshotRequest::RequestScreenshot(TEXT("PDStress"), true, false); }
+				static int32 StoreShot = 0;
+				if (bStore && StressT >= 6.f + StoreShot * 3.f && StoreShot < 13) { FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("PDStore_%02d"), StoreShot), true, false); StoreShot++; }
 				if (StressT > 45.f) FPlatformMisc::RequestExit(false);
 			}
 		}

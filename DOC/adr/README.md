@@ -50,3 +50,4 @@
 | D-502 | [도전 과제: 무한 75 · 100웨이브, 변이 붙은 보스, 스팀 등록표](D-502-achievements-endless-steam-sheet.md) | 확정 |
 | D-503 | [스팀 업적 아이콘: A 간판 스타일](D-503-achievement-icons.md) | 확정 |
 | D-504 | [도전 과제를 게임 안에서 보기: 도감 책자 판 + 알림 아이콘](D-504-achievements-in-game.md) | 확정 |
+| D-505 | [스팀 상품 이미지: 게임 화면 + 간판 로고, 가운데 가로 띠](D-505-steam-store-images.md) | 확정 |

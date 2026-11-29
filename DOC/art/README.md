@@ -13,4 +13,5 @@
   - 그 밖의 선은 `FCanvas::Lines` 가 아틀라스의 선 스프라이트를 늘여 찍는다 (직접 Slate 선을 그리지 않는다). 판 배경처럼 판마다 다른 것만 실행 중에 굽는다. 글자는 Slate 글꼴 텍스처.
 - 나이아가라 · 머티리얼 에셋은 이펙트에만 쓰고, 화풍을 따른다. 월드 이펙트 층은 Slate 판 뒤에 그려진다 (D-092).
 - 게임 아이콘(실행파일 · 스팀)은 `python3 tools/neon/make_game_icon.py` 로 `Build/Windows` · `Build/Mac` 에 만든다 (D-501).
+- 스팀 상품 이미지(캡슐 · 라이브러리)는 게임 화면 + 간판 로고: `python3 tools/neon/steam_store_shots.py DOC/assets/steam-store/source/PDStore_02.jpg DOC/assets/steam-store` (D-505).
 - 새 그림은 `tools/neon/neon.py` 로 먼저 미리보기를 그려 보여 주고 언리얼에 옮긴다.
