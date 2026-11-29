@@ -1,8 +1,8 @@
 """스팀 상품 이미지: 게임 화면 + 간판 로고 (임씨 11/29 선택)
 
-    python3 tools/neon/steam_store_shots.py 스크린샷.png 출력폴더 [판영역 x0,y0,x1,y1]
+    python3 tools/neon/steam_store_shots.py DOC/assets/steam-store/source/PDStore_02.jpg DOC/assets/steam-store   (D-505)
 
-스크린샷은 -pdstress -pdstore 로 찍은 게임 화면 (Saved/Screenshots/PDStore_NN.png, 1280x720 배율 아무거나).
+스크린샷은 개발 빌드에서 -game -pdstress -pdstore -pdnosplash -windowed -ResX=3840 -ResY=2160 -ForceRes 로 찍은 게임 화면 (Saved/Screenshots/PDStore_NN.png, 1280x720 배율 아무거나).
 판영역 = 1280x720 기준 좌표의 전장(카드 타워 · 병정) 영역. 기본값은 가운데 판.
 로고는 steam_store.lay_logo (시작 화면 간판, 투명)를 얹는다. 로고 뒤는 어둡게 눌러 글자가 읽히게.
 """
@@ -72,7 +72,7 @@ def put_logo(img, cx, cy, w, halo=0.0):
     return img.convert('RGB')
 
 
-STYLE = 'deep'
+STYLE = 'band'  # 임씨 11/29 선택: 가운데 가로 띠
 
 
 def back(im, lx, ly, lw, style):
@@ -103,14 +103,24 @@ def back(im, lx, ly, lw, style):
         return put_logo(im.convert('RGB'), lx, ly, lw, halo=0.5)
     if style == 'band':
         yy = np.arange(H, dtype=np.float32)[:, None]
-        hh = lw * 0.36
-        m = np.clip(1.4 - np.abs(yy - ly) / hh, 0, 1) ** 1.2
+        d = np.abs(yy - ly) / lw  # 로고 폭 기준 거리
+        t = np.clip((0.31 - d) / 0.11, 0, 1)  # 0.2 안쪽은 꽉, 0.31 밖은 그대로 (위아래로 카드가 보이게, 임씨 11/29 다듬기)
+        m = t * t * (3 - 2 * t)
         a = np.asarray(im, np.float32)
         b = np.asarray(im.filter(ImageFilter.GaussianBlur(W / 100)), np.float32)
         a = a * (1 - m[..., None]) + b * m[..., None]
-        a *= (1 - m * 0.9)[..., None]
-        im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-        return put_logo(im, lx, ly, lw, halo=0.7)
+        a *= (1 - m * 0.84)[..., None]
+        im = vignette(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)))
+        return put_logo(im, lx, ly, lw, halo=0.75)
+
+
+def vignette(im, k=0.45):
+    """가장자리를 살짝 어둡게 (시선이 가운데 이름으로)"""
+    W, H = im.size
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.sqrt(((xx / W - 0.5) * 2) ** 2 + ((yy / H - 0.5) * 2) ** 2) / 1.414
+    a = np.asarray(im, np.float32) * (1 - np.clip(d - 0.45, 0, 1) * k * 1.8)[..., None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
 def compose(shot, box=BOARD):
@@ -129,17 +139,15 @@ def compose(shot, box=BOARD):
         lw = W * logo_frac
         return back(im, lx, ly, lw, style)
 
-    out['header_capsule'] = wide(920, 430, 0.56)
+    out['header_capsule'] = wide(920, 430, 0.54)
     out['library_header'] = out['header_capsule']
-    out['main_capsule'] = wide(1232, 706, 0.52)
+    out['main_capsule'] = wide(1232, 706, 0.6)
     im = cover(src, B, 462, 174)
-    im = shade(im, 231, 87, 230, 110, k=0.8, blur=2)
-    out['small_capsule'] = put_logo(im, 231, 87, 462 * 0.86)
+    out['small_capsule'] = back(im, 231, 87, 462 * 0.86, STYLE)
 
     def tall(W, H):
         im = cover(src, B, W, H, fx=0.5)
-        im = shade(im, W / 2, H * 0.24, W * 0.7, H * 0.26, k=0.9, blur=W / 160)
-        return put_logo(im, W / 2, H * 0.24, W * 0.95)
+        return back(im, W / 2, H * 0.24, W * 0.95, STYLE)
 
     out['vertical_capsule'] = tall(748, 896)
     out['library_capsule'] = tall(600, 900)
