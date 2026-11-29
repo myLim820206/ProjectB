@@ -48,3 +48,4 @@
 | D-500 | [조커를 합치면 경험치는 0 부터 (레벨은 높은 쪽, 상위 · 같은 종류 모두)](D-500-upper-merge-xp-zero.md) | 확정 |
 | D-501 | [게임 아이콘: 필기체 Alice + 왼쪽 위 BAR](D-501-game-icon.md) | 확정 |
 | D-502 | [도전 과제: 무한 75 · 100웨이브, 변이 붙은 보스, 스팀 등록표](D-502-achievements-endless-steam-sheet.md) | 확정 |
+| D-503 | [스팀 업적 아이콘: A 간판 스타일](D-503-achievement-icons.md) | 확정 |
