@@ -201,6 +201,36 @@ bool AchMet(EPDAch A, const FPDAchStats& S)
 	}
 }
 
+bool AchProgress(EPDAch A, const FPDAchStats& S, int& Cur, int& Goal)
+{
+	auto Bits = [](uint32_t V) { int N = 0; while (V) { N += V & 1u; V >>= 1; } return N; };
+	const uint32_t Reg = (1u << (BossKinds - 3)) - 1u, Fin = 7u << (BossKinds - 3);
+	long long C = 0;
+	switch (A)
+	{
+	case EPDAch::AllJokers: C = Bits(S.Discovered & 0x3FFu); Goal = 10; break;
+	case EPDAch::Level30: C = S.BestLevel; Goal = 30; break;
+	case EPDAch::Kills1000: C = S.BestKills; Goal = 1000; break;
+	case EPDAch::Bosses9: C = Bits(S.BossKilled); Goal = 9; break;
+	case EPDAch::Runs10: C = S.RunsPlayed; Goal = 10; break;
+	case EPDAch::Endless75: C = S.EndlessBest; Goal = 75; break;
+	case EPDAch::Endless100: C = S.EndlessBest; Goal = 100; break;
+	case EPDAch::AllHands: C = Bits(S.HandsEver & ((1u << (int)EPDHand::Count) - 1u)); Goal = (int)EPDHand::Count; break;
+	case EPDAch::FuseMax: C = S.MaxFuseLevel; Goal = MaxLevel; break;
+	case EPDAch::Uppers10: C = Bits(S.UpperFound); Goal = 10; break;
+	case EPDAch::AllUppers: C = Bits(S.UpperFound); Goal = UpperJokerCount; break;
+	case EPDAch::Charms30: C = S.CharmsOpen; Goal = 30; break;
+	case EPDAch::AllCharms: C = S.CharmsOpen; Goal = (int)EPDCharm::Count; break;
+	case EPDAch::Runs50: C = S.RunsPlayed; Goal = 50; break;
+	case EPDAch::TotalKills100k: C = S.TotalKills; Goal = 100000; break;
+	case EPDAch::AllBosses: C = Bits(S.BossKilled & Reg); Goal = BossKinds - 3; break;
+	case EPDAch::AllFinals: C = Bits(S.BossKilled & Fin); Goal = 3; break;
+	default: Cur = Goal = 0; return false; // 모드 클리어 · 처음 만들기 · 족보 하나 · 영구 강화 · 숨은 채널 · 변이 보스: 했다 / 안 했다
+	}
+	Cur = (int)std::clamp<long long>(C, 0, Goal);
+	return true;
+}
+
 const char* AchApiName(EPDAch A)
 {
 	static const char* N[(int)EPDAch::Count] = {"ACH_CLEAR_30", "ACH_CLEAR_60", "ACH_CLEAR_100", "ACH_FIRST_JOKER", "ACH_FIRST_UPPER", "ACH_ALL_JOKERS", "ACH_LEVEL_30", "ACH_KILLS_1000",

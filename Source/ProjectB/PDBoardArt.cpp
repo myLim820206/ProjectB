@@ -41,6 +41,38 @@ static UTexture2D* PDLoadPng(const FString& Name)
 	return Tex;
 }
 
+const FSlateBrush* SPDBoardWidget::AchBrush(int32 I, bool bOn) const
+{
+	if (AchArt.Num() == 0) // 처음 쓸 때 읽는다 (54장): [2I] = 달성, [2I+1] = 미달성
+	{
+		SPDBoardWidget* Self = const_cast<SPDBoardWidget*>(this);
+		Self->AchArt.SetNum((int32)EPDAch::Count * 2);
+		for (int32 K = 0; K < (int32)EPDAch::Count * 2; ++K)
+			if (UTexture2D* Tex = PDLoadPng(FString::Printf(TEXT("ach_%02d%s"), K / 2 + 1, K % 2 ? TEXT("_off") : TEXT(""))))
+			{
+				FSlateBrush& B = Self->AchArt[K];
+				B.SetResourceObject(Tex);
+				B.ImageSize = FVector2D(Tex->GetSizeX(), Tex->GetSizeY());
+				B.DrawAs = ESlateBrushDrawType::Image;
+			}
+	}
+	const int32 K = I * 2 + (bOn ? 0 : 1);
+	return AchArt.IsValidIndex(K) && AchArt[K].GetResourceObject() ? &AchArt[K] : nullptr;
+}
+
+void SPDBoardWidget::AchIcon(FCanvas& C, int32 I, bool bOn, bool bHide, float X, float Y, float S, float Alpha) const
+{
+	const FLinearColor Gold = Hex(TEXT("ffd26e")), Dim = Hex(TEXT("5f6878"));
+	const FSlateBrush* B = bHide ? nullptr : AchBrush(I, bOn);
+	if (B) C.Image(C.NextLayer(), B, X, Y, S, S, FLinearColor(1.f, 1.f, 1.f, Alpha));
+	else // 숨은 과제 · 그림 없음: 어두운 칸에 ?
+	{
+		C.Box(X, Y, S, S, Hex(TEXT("0c0c14"), Alpha));
+		C.TextCentered(TEXT("?"), X + S / 2.f, Y + S / 2.f, WithAlpha(Dim, Alpha), S * 0.5f, true);
+	}
+	C.Lines(FCanvas::RoundRectPoints(X, Y, S, S, FMath::Min(6.f, S * 0.1f)), WithAlpha(bOn ? Gold : Dim, (bOn ? 0.9f : 0.5f) * Alpha), S > 60.f ? 1.4f : 1.f);
+}
+
 bool SPDBoardWidget::CocktailArt(FCanvas& C, int32 Id, float GX, float BY, float H, float Alpha) const
 {
 	if (CockArt.Num() == 0) // 처음 쓸 때 읽는다 (60장)
