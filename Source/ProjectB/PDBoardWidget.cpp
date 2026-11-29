@@ -2012,6 +2012,13 @@ FReply SPDBoardWidget::OnMouseButtonDown(const FGeometry& MyGeometry, const FPoi
 	return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse);
 }
 
+// Slate 는 빨리 두 번 누르면 두 번째를 OnMouseButtonDown 대신 더블클릭으로만 보낸다 (SButton 도 이렇게 받는다).
+// 받지 않으면 빠른 클릭의 절반이 사라져, 숨은 채널(2.5초 안에 다이얼 7번)을 실제로는 14번 눌러야 했다.
+FReply SPDBoardWidget::OnMouseButtonDoubleClick(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	return OnMouseButtonDown(MyGeometry, MouseEvent);
+}
+
 #if !UE_BUILD_SHIPPING
 // 부하 시험 치트 (D-134, F4, 쉬핑 빌드에는 없음): 길 둘레 2칸 안 빈칸을 무작위 카드로 채우고(9칸마다 조커) 웨이브 20 직전으로.
 // 타워 배율 ×6 (조커 ×6·레벨 5), 적 체력·마리 수 ×3, 목숨 999 · 골드 99,999: 적이 길을 따라 오래 맞으며 타격 이펙트를 많이 낸다
