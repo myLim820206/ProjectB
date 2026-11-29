@@ -231,12 +231,22 @@ def g_kills1000():  # 카드병정 무리, 1,000
     return out, SOLDIER
 
 
-def g_bosses9():  # 손님 실루엣 아홉
+def boss_soldier(kind, cx, foot, R, k=0.25):
+    """게임 속 카드병정 보스 (soldiers.py) 를 가는 선으로"""
+    import soldiers as S  # noqa
+    return [(p, c, w * k) for p, c, w in (it for it in S.soldier(kind, cx, foot, R, 0.0) if not isinstance(it[0], str))]
+
+
+def g_bosses9():  # 카드병정 보스 셋, 9 (빛을 약하게: 여러 색이 겹쳐 세다, 임씨 11/29)
+    import soldiers as S
     out = []
-    for r in range(3):
-        for c in range(3):
-            out += L(guest(28 + c * 22, 26 + r * 24, 13), ORANGE, 0.7)
-    return out, ORANGE
+    for kind, x in ((S.BOSSES[0], 21), (S.BOSSES[7], 79), (S.BOSSES[6], 50)):
+        out += boss_soldier(kind, x, 72, 15.5)
+    out.append(('txt', '9', GOLD, 18, 50, 89))
+    return out, GOLD
+
+
+g_bosses9.glow = (0.12, 0.0)
 
 
 def g_runs10():  # 바 의자 하나, 단골 컵 받침
@@ -364,14 +374,19 @@ def g_kills100k():  # 카드병정 큰 무리, 100,000
     return out, SOLDIER
 
 
-def g_all_bosses():  # 도감 보스 판: 손님 열아홉이 다 찬 판, 19/19
-    out = L([rrect(10, 10, 90, 70, 6)], RED, 0.8)
-    for row, (n, y) in enumerate(((7, 25), (6, 42), (6, 59))):
-        for i in range(n):
-            x = 50 + (i - (n - 1) / 2) * 11
-            out += L(guest(x, y, 7.2), RED, 0.5)
-    out.append(('txt', '19/19', RED, 15, 50, 84))
+def g_all_bosses():  # 카드병정 보스 아홉 두 줄, 19/19
+    import soldiers as S
+    out = []
+    for kind, x in zip([S.BOSSES[2], S.BOSSES[5], S.BOSSES[8], S.BOSSES[11], S.NEW_BOSSES[2]], (14, 32, 50, 68, 86)):
+        out += boss_soldier(kind, x, 44, 8.5, 0.2)
+    for kind, x in zip([S.BOSSES[0], S.BOSSES[4], S.BOSSES[7], S.NEW_BOSSES[0]], (20, 40, 60, 80)):
+        out.append(('erase', rrect(x - 9, 50, x + 9, 74, 2)))
+        out += boss_soldier(kind, x, 74, 11, 0.225)
+    out.append(('txt', '19/19', RED, 13, 50, 89))
     return out, RED
+
+
+g_all_bosses.glow = (0.12, 0.0)
 
 
 def g_final_bosses():  # 바운서 · 하이롤러 · 더 하우스, 카드 석 장 (가운데가 앞)
@@ -478,7 +493,11 @@ def compose(style, gfn):
 
 
 # ------------------------------------------------------------- 그리기
-def render(style, gfn, N=256, locked=False, ss=4):
+def render(style, gfn, N=256, locked=False, ss=4, glow=None, core_k=None):
+    """glow: 빛번짐 세기 배율, core_k: 흰 심 세기 배율 (안 주면 그림 함수의 .glow, 없으면 1)"""
+    g0, c0 = getattr(gfn, 'glow', (1.0, 1.0))
+    glow = g0 if glow is None else glow
+    core_k = c0 if core_k is None else core_k
     items, bgk, col = compose(style, gfn)
     S = N * ss
     sc = S / 100
@@ -512,12 +531,12 @@ def render(style, gfn, N=256, locked=False, ss=4):
     a = np.asarray(core_s, np.float32)
     h = np.asarray(hot_s, np.float32)
     img = bg_brick(N) if bgk == 'brick' else bg_plain(N, col)
-    gk = 0.35 if locked else 1.0
+    gk = (0.35 if locked else 1.0) * glow
     for rad, amt in ((N * 0.012, 0.9), (N * 0.035, 0.7), (N * 0.08, 0.5)):
         g = np.asarray(core_s.filter(ImageFilter.GaussianBlur(max(0.6, rad))), np.float32)
         img += g * amt * gk
     img += a
-    hm = h.max(axis=2, keepdims=True) / 255
+    hm = h.max(axis=2, keepdims=True) / 255 * core_k
     img = img * (1 - hm) + h * hm + img * hm * 0.25
     img = np.clip(img, 0, 255)
     if locked:

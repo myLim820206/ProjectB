@@ -127,7 +127,7 @@ Steamworks 관리 페이지 → 도전 과제에 아래대로 넣는다. API 이
 | 6 | 조커 수집가 | <img src="../assets/achievements/ach_06.png" width="64"> | <img src="../assets/achievements/ach_06_off.png" width="64"> | 부채꼴로 편 조커 카드 열 장 |
 | 7 | 늦은 밤의 고수 | <img src="../assets/achievements/ach_07.png" width="64"> | <img src="../assets/achievements/ach_07_off.png" width="64"> | 달과 시계 (새벽 3시), 숫자 30 |
 | 8 | 천 명의 병정 | <img src="../assets/achievements/ach_08.png" width="64"> | <img src="../assets/achievements/ach_08_off.png" width="64"> | 카드병정 무리, 1,000 |
-| 9 | 아홉 손님 상대 | <img src="../assets/achievements/ach_09.png" width="64"> | <img src="../assets/achievements/ach_09_off.png" width="64"> | 손님 실루엣 아홉 |
+| 9 | 아홉 손님 상대 | <img src="../assets/achievements/ach_09.png" width="64"> | <img src="../assets/achievements/ach_09_off.png" width="64"> | 카드병정 보스 셋, 9 |
 | 10 | 단골손님 | <img src="../assets/achievements/ach_10.png" width="64"> | <img src="../assets/achievements/ach_10_off.png" width="64"> | 바 의자 하나, 단골 컵 받침 |
 | 11 | 끝나지 않는 밤 | <img src="../assets/achievements/ach_11.png" width="64"> | <img src="../assets/achievements/ach_11_off.png" width="64"> | 끝없이 이어지는 길과 밤하늘, 75 |
 | 12 | 새벽이 올 때까지 | <img src="../assets/achievements/ach_12.png" width="64"> | <img src="../assets/achievements/ach_12_off.png" width="64"> | 창밖으로 동이 트는 바, 100 |
@@ -143,7 +143,7 @@ Steamworks 관리 페이지 → 도전 과제에 아래대로 넣는다. API 이
 | 22 | 숨은 채널 | <img src="../assets/achievements/ach_22.png" width="64"> | <img src="../assets/achievements/ach_22_off.png" width="64"> | 지직거리는 채널 TV (숨김) |
 | 23 | 바의 터줏대감 | <img src="../assets/achievements/ach_23.png" width="64"> | <img src="../assets/achievements/ach_23_off.png" width="64"> | 이름 새긴 바 의자 |
 | 24 | 십만 명의 병정 | <img src="../assets/achievements/ach_24.png" width="64"> | <img src="../assets/achievements/ach_24_off.png" width="64"> | 카드병정 큰 무리, 100,000 |
-| 25 | 모든 손님 상대 | <img src="../assets/achievements/ach_25.png" width="64"> | <img src="../assets/achievements/ach_25_off.png" width="64"> | 도감 보스 판, 손님 열아홉 칸이 다 찬 모습 |
+| 25 | 모든 손님 상대 | <img src="../assets/achievements/ach_25.png" width="64"> | <img src="../assets/achievements/ach_25_off.png" width="64"> | 카드병정 보스 아홉이 두 줄로, 19/19 |
 | 26 | 마지막 손님 셋 | <img src="../assets/achievements/ach_26.png" width="64"> | <img src="../assets/achievements/ach_26_off.png" width="64"> | 바운서 · 하이롤러 · 더 하우스 실루엣 |
 | 27 | 변이 손님 | <img src="../assets/achievements/ach_27.png" width="64"> | <img src="../assets/achievements/ach_27_off.png" width="64"> | 보라 네온 기운을 두른 보스 실루엣 |
 
