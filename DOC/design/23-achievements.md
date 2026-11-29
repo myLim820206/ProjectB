@@ -115,37 +115,37 @@ Steamworks 관리 페이지 → 도전 과제에 아래대로 넣는다. API 이
 
 ### 아이콘
 
-스팀은 업적마다 **이룸 · 못 이룸 그림 두 장**을 받는다. 못 이룸은 이룸 그림을 흑백 · 어둡게 한 것. 크기 · 형식은 등록할 때 Steamworks 안내를 따른다. 화풍은 [DOC/art](../art/README.md) 규칙(네온 바, 어두운 벽돌 바탕)을 따르고, 파일은 `DOC/assets/achievements/ach_XX.png` · `ach_XX_off.png` (XX = 번호 두 자리)로 둔다. 256 × 256 PNG, A 간판 스타일(벽돌 벽 위 네온 그림만, D-503). 다시 만들기: `python3 tools/neon/achievement_icons.py all DOC/assets/achievements A` (한눈에 보기: `DOC/assets/images/achievement-icons.png`).
+스팀은 업적마다 **이룸 · 못 이룸 그림 두 장**을 받는다. 못 이룸은 이룸 그림을 흑백 · 어둡게 한 것. 크기 · 형식은 등록할 때 Steamworks 안내를 따른다. 화풍은 [DOC/art](../art/README.md) 규칙(네온 바, 어두운 벽돌 바탕)을 따르고, 파일은 `DOC/assets/achievements/ach_XX.png` · `ach_XX_off.png` (XX = 번호 두 자리)로 둔다. 256 × 256 PNG, A 간판 스타일(벽돌 벽 위 네온 그림만, D-503). 다시 만들기: `python3 tools/neon/achievement_icons.py all DOC/assets/achievements A` (한눈에 보기: 번호 · 이름 · 조건이 같이 있는 [achievement-icons-labeled.png](../assets/images/achievement-icons-labeled.png)).
 
-| # | 그림 |
-|---|---|
-| 1 | 문 앞 네온 "OPEN" 간판, 숫자 30 |
-| 2 | 마티니 잔 두 개, 숫자 60 |
-| 3 | 꺼져 가는 "CLOSED" 네온, 숫자 100 |
-| 4 | 조커 카드 한 장 |
-| 5 | 왕관 쓴 조커 카드 |
-| 6 | 부채꼴로 편 조커 카드 열 장 |
-| 7 | 달과 시계 (새벽 3시), 숫자 30 |
-| 8 | 카드병정 무리, 1,000 |
-| 9 | 손님 실루엣 아홉 |
-| 10 | 바 의자 하나, 단골 컵 받침 |
-| 11 | 끝없이 이어지는 길과 밤하늘, 75 |
-| 12 | 창밖으로 동이 트는 바, 100 |
-| 13 | 같은 무늬 10 J Q K A |
-| 14 | 같은 숫자 카드 다섯 장 (와일드 하나) |
-| 15 | 족보 메뉴판 |
-| 16 | 레벨 4 별이 붙은 타워 카드 |
-| 17 | 상위 조커 카드 열 장 |
-| 18 | 상위 조커 도감 책 |
-| 19 | 칵테일 잔이 놓인 선반 반 칸 |
-| 20 | 칵테일 잔이 꽉 찬 선반 |
-| 21 | 위쪽 끝까지 찬 강화 눈금 여덟 줄 |
-| 22 | 지직거리는 채널 TV (숨김) |
-| 23 | 이름 새긴 바 의자 |
-| 24 | 카드병정 큰 무리, 100,000 |
-| 25 | 도감 보스 판, 손님 열아홉 칸이 다 찬 모습 |
-| 26 | 바운서 · 하이롤러 · 더 하우스 실루엣 |
-| 27 | 보라 네온 기운을 두른 보스 실루엣 |
+| # | 이름 | 달성 | 미달성 | 그림 |
+|---|---|---|---|---|
+| 1 | 첫 손님 배웅 | <img src="../assets/achievements/ach_01.png" width="64"> | <img src="../assets/achievements/ach_01_off.png" width="64"> | 문 앞 네온 "OPEN" 간판, 숫자 30 |
+| 2 | 두 번째 잔 | <img src="../assets/achievements/ach_02.png" width="64"> | <img src="../assets/achievements/ach_02_off.png" width="64"> | 마티니 잔 두 개, 숫자 60 |
+| 3 | 마감까지 | <img src="../assets/achievements/ach_03.png" width="64"> | <img src="../assets/achievements/ach_03_off.png" width="64"> | 꺼져 가는 "CLOSED" 네온, 숫자 100 |
+| 4 | 첫 조커 | <img src="../assets/achievements/ach_04.png" width="64"> | <img src="../assets/achievements/ach_04_off.png" width="64"> | 조커 카드 한 장 |
+| 5 | 왕관의 무게 | <img src="../assets/achievements/ach_05.png" width="64"> | <img src="../assets/achievements/ach_05_off.png" width="64"> | 왕관 쓴 조커 카드 |
+| 6 | 조커 수집가 | <img src="../assets/achievements/ach_06.png" width="64"> | <img src="../assets/achievements/ach_06_off.png" width="64"> | 부채꼴로 편 조커 카드 열 장 |
+| 7 | 늦은 밤의 고수 | <img src="../assets/achievements/ach_07.png" width="64"> | <img src="../assets/achievements/ach_07_off.png" width="64"> | 달과 시계 (새벽 3시), 숫자 30 |
+| 8 | 천 명의 병정 | <img src="../assets/achievements/ach_08.png" width="64"> | <img src="../assets/achievements/ach_08_off.png" width="64"> | 카드병정 무리, 1,000 |
+| 9 | 아홉 손님 상대 | <img src="../assets/achievements/ach_09.png" width="64"> | <img src="../assets/achievements/ach_09_off.png" width="64"> | 손님 실루엣 아홉 |
+| 10 | 단골손님 | <img src="../assets/achievements/ach_10.png" width="64"> | <img src="../assets/achievements/ach_10_off.png" width="64"> | 바 의자 하나, 단골 컵 받침 |
+| 11 | 끝나지 않는 밤 | <img src="../assets/achievements/ach_11.png" width="64"> | <img src="../assets/achievements/ach_11_off.png" width="64"> | 끝없이 이어지는 길과 밤하늘, 75 |
+| 12 | 새벽이 올 때까지 | <img src="../assets/achievements/ach_12.png" width="64"> | <img src="../assets/achievements/ach_12_off.png" width="64"> | 창밖으로 동이 트는 바, 100 |
+| 13 | 로열 플러시 | <img src="../assets/achievements/ach_13.png" width="64"> | <img src="../assets/achievements/ach_13_off.png" width="64"> | 같은 무늬 10 J Q K A |
+| 14 | 파이브 카드 | <img src="../assets/achievements/ach_14.png" width="64"> | <img src="../assets/achievements/ach_14_off.png" width="64"> | 같은 숫자 카드 다섯 장 (와일드 하나) |
+| 15 | 족보 완성 | <img src="../assets/achievements/ach_15.png" width="64"> | <img src="../assets/achievements/ach_15_off.png" width="64"> | 족보 메뉴판 |
+| 16 | 최고 합성 | <img src="../assets/achievements/ach_16.png" width="64"> | <img src="../assets/achievements/ach_16_off.png" width="64"> | 레벨 4 별이 붙은 타워 카드 |
+| 17 | 상위 조커 열 장 | <img src="../assets/achievements/ach_17.png" width="64"> | <img src="../assets/achievements/ach_17_off.png" width="64"> | 상위 조커 카드 열 장 |
+| 18 | 상위 조커 도감 완성 | <img src="../assets/achievements/ach_18.png" width="64"> | <img src="../assets/achievements/ach_18_off.png" width="64"> | 상위 조커 도감 책 |
+| 19 | 칵테일 서른 잔 | <img src="../assets/achievements/ach_19.png" width="64"> | <img src="../assets/achievements/ach_19_off.png" width="64"> | 칵테일 잔이 놓인 선반 반 칸 |
+| 20 | 모든 칵테일 | <img src="../assets/achievements/ach_20.png" width="64"> | <img src="../assets/achievements/ach_20_off.png" width="64"> | 칵테일 잔이 꽉 찬 선반 |
+| 21 | 영구 강화 끝 | <img src="../assets/achievements/ach_21.png" width="64"> | <img src="../assets/achievements/ach_21_off.png" width="64"> | 위쪽 끝까지 찬 강화 눈금 여덟 줄 |
+| 22 | 숨은 채널 | <img src="../assets/achievements/ach_22.png" width="64"> | <img src="../assets/achievements/ach_22_off.png" width="64"> | 지직거리는 채널 TV (숨김) |
+| 23 | 바의 터줏대감 | <img src="../assets/achievements/ach_23.png" width="64"> | <img src="../assets/achievements/ach_23_off.png" width="64"> | 이름 새긴 바 의자 |
+| 24 | 십만 명의 병정 | <img src="../assets/achievements/ach_24.png" width="64"> | <img src="../assets/achievements/ach_24_off.png" width="64"> | 카드병정 큰 무리, 100,000 |
+| 25 | 모든 손님 상대 | <img src="../assets/achievements/ach_25.png" width="64"> | <img src="../assets/achievements/ach_25_off.png" width="64"> | 도감 보스 판, 손님 열아홉 칸이 다 찬 모습 |
+| 26 | 마지막 손님 셋 | <img src="../assets/achievements/ach_26.png" width="64"> | <img src="../assets/achievements/ach_26_off.png" width="64"> | 바운서 · 하이롤러 · 더 하우스 실루엣 |
+| 27 | 변이 손님 | <img src="../assets/achievements/ach_27.png" width="64"> | <img src="../assets/achievements/ach_27_off.png" width="64"> | 보라 네온 기운을 두른 보스 실루엣 |
 
 ## 클라우드 저장
 
