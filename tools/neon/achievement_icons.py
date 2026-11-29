@@ -307,22 +307,44 @@ def g_all_uppers():  # 상위 조커 도감 책
     return out, GOLD
 
 
-def g_charms30():  # 칵테일 잔이 놓인 선반 반 칸
-    return shelf(5, CYAN), CYAN
+def cup(kind, cx, base, s):
+    """칵테일 잔 네 가지: martini 역삼각 · coupe 넓은 잔 · high 긴 잔 + 빨대 · rocks 낮은 잔 + 얼음"""
+    if kind == 'martini':
+        return glass(cx, base, s)
+    if kind == 'coupe':
+        bowl = arc(cx, base - s * 1.55, s * 1.05, 0, 180, 16)
+        return [bowl + [bowl[0]], [(cx, base - s * 0.5), (cx, base)], [(cx - s * 0.6, base), (cx + s * 0.6, base)]]
+    if kind == 'high':
+        return [rrect(cx - s * 0.6, base - s * 2.4, cx + s * 0.6, base, s * 0.15), [(cx + s * 0.15, base - s * 1.6), (cx + s * 0.55, base - s * 3.0), (cx + s * 0.95, base - s * 3.0)]]
+    return [rrect(cx - s * 0.8, base - s * 1.3, cx + s * 0.8, base, s * 0.15), rrect(cx - s * 0.35, base - s * 0.95, cx + s * 0.25, base - s * 0.35, s * 0.08)]
 
 
-def g_all_charms():  # 칵테일 잔이 꽉 찬 선반
-    return shelf(10, CYAN), CYAN
+def g_charms30():  # 칵테일 잔이 놓인 선반 반 칸, 30
+    out = L([[(12, 62), (88, 62)], [(16, 62), (16, 68)], [(84, 62), (84, 68)]], CYAN, 0.8)
+    for k, x in (('martini', 30), ('high', 50), ('coupe', 70)):
+        out += L(cup(k, x, 60, 9), CYAN, 0.8)
+    out.append(('txt', '30', CYAN, 17, 50, 82))
+    return out, CYAN
 
 
-def g_upgrade_max():  # 위쪽 끝까지 찬 강화 눈금 여덟 줄
+def g_all_charms():  # 칵테일 잔이 꽉 찬 선반, 60
+    out = L([[(10, 42), (90, 42)], [(10, 70), (90, 70)], [(10, 14), (10, 74)], [(90, 14), (90, 74)]], CYAN, 0.8)
+    for row, base in enumerate((40, 68)):
+        kinds = ('martini', 'high', 'coupe', 'rocks', 'martini') if row == 0 else ('rocks', 'coupe', 'martini', 'high', 'coupe')
+        for i, k in enumerate(kinds):
+            out += L(cup(k, 21 + i * 14.5, base, 5.6), CYAN, 0.6)
+    out.append(('txt', '60', CYAN, 15, 50, 87))
+    return out, CYAN
+
+
+def g_upgrade_max():  # 위쪽 끝까지 찬 강화 눈금 여덟 줄, MAX
     out = []
     for i in range(8):
-        x = 20 + i * 8.6
-        out.append((rrect(x - 2.8, 20, x + 2.8, 80, 2), GREEN, 0.6))
-        for k in range(5):
-            out.append(([(x - 1, 74 - k * 12), (x + 1, 74 - k * 12)], GREEN, 0.5))
-    out += L(suit('star')(50, 12, 5), GREEN, 0.6)
+        x = 17 + i * 9.4
+        out.append(([(x, 40), (x, 80)], GREEN, 1.25))  # 위쪽 끝까지 찬 막대
+        out.append(([(x - 3, 34), (x + 3, 34)], GREEN, 0.6))  # 끝 눈금
+    out.append(([(10, 86), (90, 86)], GREEN, 0.6))
+    out.append(('txt', 'MAX', GREEN, 15, 50, 20))
     return out, GREEN
 
 
