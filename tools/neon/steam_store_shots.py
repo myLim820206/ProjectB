@@ -110,8 +110,24 @@ def back(im, lx, ly, lw, style):
         b = np.asarray(im.filter(ImageFilter.GaussianBlur(W / 100)), np.float32)
         a = a * (1 - m[..., None]) + b * m[..., None]
         a *= (1 - m * 0.84)[..., None]
+        if WALL:  # 띠 안을 시작 화면처럼 벽돌 벽으로 (임씨 11/29)
+            wall = np.asarray(brick_wall(W, H, lx, ly, lw), np.float32)
+            a = a * (1 - m[..., None]) + wall * m[..., None]
         im = vignette(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)))
-        return put_logo(im, lx, ly, lw, halo=0.75)
+        return put_logo(im, lx, ly, lw, halo=0.0 if WALL else 0.75)
+
+
+WALL = True
+
+
+def brick_wall(W, H, lx, ly, lw):
+    """시작 화면 벽: 간판 빛을 받은 어두운 벽돌 (steam_store.Scene 바탕 + 간판 자리의 색 빛)"""
+    s = lw / 1280 * min(1280 * 0.96 / 330, 720 * 0.96 / 245)  # lay_logo 의 간판 배율
+    sc = SS.Scene(W, H)
+    sc.sign(lx - 6 * s, ly - lw * 0.5625 * 0.06, s)
+    sc.lines, sc.texts = [], []  # 빛만 남김 (간판은 put_logo 가 얹음)
+    sc.lights = [(x, y, r * 1.15, c, k * 2.4) for x, y, r, c, k in sc.lights]  # 선이 없으니 간판 빛을 세게
+    return sc.render(brick_h=46 * s, vignette=0)
 
 
 def vignette(im, k=0.45):
