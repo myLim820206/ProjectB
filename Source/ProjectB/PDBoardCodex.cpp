@@ -7,8 +7,8 @@
 namespace
 {
 const FLinearColor CdxCover = FLinearColor(FColor::FromHex(TEXT("c98a5a"))); // 가죽 겉표지 느낌의 구릿빛 테
-const TCHAR* CdxTabName[4] = {TEXT("칵테일"), TEXT("조커"), TEXT("상위 조커"), TEXT("보스")};
-const TCHAR* CdxTabEn[4] = {TEXT("COCKTAILS"), TEXT("JOKERS"), TEXT("UPPER JOKERS"), TEXT("BOSSES")};
+const TCHAR* CdxTabName[5] = {TEXT("칵테일"), TEXT("조커"), TEXT("상위 조커"), TEXT("보스"), TEXT("도전 과제")}; // 탭 번호 순서 (4 = 도전 과제, D-504)
+const TCHAR* CdxTabEn[5] = {TEXT("COCKTAILS"), TEXT("JOKERS"), TEXT("UPPER JOKERS"), TEXT("BOSSES"), TEXT("ACHIEVEMENTS")};
 const TCHAR* CdxCockCol[5] = {TEXT("ff6aaa"), TEXT("e8eeff"), TEXT("ffd26e"), TEXT("8fe9ff"), TEXT("b48cff")}; // 칵테일 고르기 · 칵테일 칸과 같은 색표
 float CdxEase(float U) { U = FMath::Clamp(U, 0.f, 1.f); return U * U * (3.f - 2.f * U); }
 constexpr float CdxBuyW = 210.f, CdxBuyH = 40.f, CdxBuyX = PDDraw::CdxLX + PDDraw::CdxPgW / 2.f - CdxBuyW / 2.f, CdxBuyY = PDDraw::CdxBot - 50.f; // 잠금 해제 [열기] 버튼 (왼쪽 쪽 아래 가운데, D-356)
@@ -32,19 +32,19 @@ SPDBoardWidget::FCdxView SPDBoardWidget::CdxNow() const
 	FCdxView V;
 	V.Tab = UnlockTab; V.Page = UnlockPage;
 	const int32 First = UnlockPage * CdxPerPage, Last = FMath::Min(UnlCount(UnlockTab), First + CdxPerPage) - 1;
-	const int32 Hov = CdxShop() ? -1 : CdxRowAt(Mouse); // 잠금 해제는 마우스로 바뀌지 않게 (고른 줄의 [열기] 버튼을 누르러 가는 동안)
+	const int32 Hov = CdxShop() && UnlockTab != CdxAchTab ? -1 : CdxRowAt(Mouse); // 잠금 해제는 마우스로 바뀌지 않게 (고른 줄의 [열기] 버튼을 누르러 가는 동안)
 	V.Pick = Hov >= 0 ? Hov : CdxPick >= First && CdxPick <= Last ? CdxPick : First;
 	return V;
 }
 
 void SPDBoardWidget::CdxGo(int32 Tab, int32 Page)
 {
-	Tab = (Tab % CdxTabs() + CdxTabs()) % CdxTabs();
+	if (Tab < 0 || Tab > CdxAchTab || CdxSlotOf(Tab) >= CdxTabs() || (CdxShop() && Tab == 3)) Tab = 0; // 잠금 해제에는 보스 판이 없다
 	Page = FMath::Clamp(Page, 0, CdxPages(Tab) - 1);
 	if (Tab == UnlockTab && Page == UnlockPage) return;
 	CdxOld = CdxNow();
 	const bool bTab = Tab != UnlockTab;
-	CdxFlipDir = bTab ? (Tab > UnlockTab ? 1 : -1) : (Page > UnlockPage ? 1 : -1);
+	CdxFlipDir = bTab ? (CdxSlotOf(Tab) > CdxSlotOf(UnlockTab) ? 1 : -1) : (Page > UnlockPage ? 1 : -1);
 	CdxFlipN = bTab ? 3 : 1;
 	if (bTab) { CdxTabFrom = UnlockTab; CdxTabT0 = Clock; }
 	UnlockTab = Tab; UnlockPage = Page; CdxPick = -1;
@@ -57,7 +57,7 @@ void SPDBoardWidget::CdxGo(int32 Tab, int32 Page)
 void SPDBoardWidget::CdxClick(FVector2f P, bool bRight)
 {
 	if (bRight || InRect(P, CdxCloseX, CdxCloseY, CdxCloseW, CdxCloseH)) { if (CdxShop()) bUnlock = false; else bCodex = false; return; }
-	if (CdxShop() && !CdxFlipping() && InRect(P, CdxBuyX, CdxBuyY, CdxBuyW, CdxBuyH)) // 잠금 해제 [열기] (D-356)
+	if (CdxShop() && UnlockTab != CdxAchTab && !CdxFlipping() && InRect(P, CdxBuyX, CdxBuyY, CdxBuyW, CdxBuyH)) // 잠금 해제 [열기] (D-356)
 	{
 		const int32 K = CdxNow().Pick;
 		const FCdxItem It = CdxItem(UnlockTab, K);
@@ -66,7 +66,7 @@ void SPDBoardWidget::CdxClick(FVector2f P, bool bRight)
 		if (!bOk) UiSound(EPDSound::Denied);
 		return;
 	}
-	for (int32 I = 0; I < CdxTabs(); ++I) if (InRect(P, CdxIdxX - 4.f, CdxIdxY(I), CdxIdxW + 14.f, CdxIdxH)) { CdxGo(I, 0); return; } // 옆면 탭
+	for (int32 I = 0; I < CdxTabs(); ++I) if (InRect(P, CdxIdxX - 4.f, CdxIdxY(I), CdxIdxW + 14.f, CdxIdxH)) { CdxGo(CdxTabAt(I), 0); return; } // 옆면 탭 (자리 → 탭)
 	for (int32 Dir = -1; Dir <= 1; Dir += 2) if (InRect(P, CdxNavX(Dir), CdxNavY, CdxNavW, CdxNavH)) { CdxGo(UnlockTab, UnlockPage + Dir); return; } // ‹ ›
 	const int32 K = CdxRowAt(P);
 	if (K >= 0) { CdxPick = K; UiSound(EPDSound::Move); } // 줄 클릭 = 왼쪽에 고정
@@ -111,6 +111,17 @@ SPDBoardWidget::FCdxItem SPDBoardWidget::CdxItem(int32 Tab, int32 K) const
 		It.Note = It.bKnown ? FString::Printf(TEXT("%s + %s"), JokerName((int32)D.A), JokerName((int32)D.B)) : TrF(TEXT("%s + ?"), JokerName((int32)D.A));
 		It.Right = It.bKnown ? FString(Tr(TEXT("발견"))) : FString(TEXT("?"));
 		if (bShop) It.Right = It.bOpen ? FString(Tr(TEXT("열림"))) : !It.bMat ? FString(Tr(TEXT("재료 먼저"))) : FString::FromInt(It.Price);
+	}
+	else if (Tab == CdxAchTab) // 도전 과제 (D-504): 도감 · 잠금 해제 같음. 숨은 과제(22)는 이루기 전 ???
+	{
+		const bool bDone = (AchBits >> K) & 1u, bHide = AchHidden(K) && !bDone;
+		int32 Cu = 0, Go = 0;
+		const bool bCnt = !bDone && AchProgress((EPDAch)K, GoalStats, Cu, Go);
+		It.bKnown = !bHide; It.bOpen = It.bHave = bDone; It.bGoal = true; It.bMat = false; // 살 수 없음
+		It.Name = bHide ? FString(TEXT("???")) : FString(AchName(K));
+		It.Desc = bHide ? FString(Tr(TEXT("숨은 도전 과제. 이루면 열린다"))) : FString(AchDesc(K));
+		It.Note = K < (int32)EPDGoal::Count ? TrF(TEXT("보상 칵테일: %s"), CharmName((int32)GoalDef(K).Reward)) : FString();
+		It.Right = bDone ? FString(Tr(TEXT("달성"))) : bCnt ? FString::Printf(TEXT("%s / %s"), *CommaNum(Cu), *CommaNum(Go)) : bHide ? FString(TEXT("?")) : FString(Tr(TEXT("미달성")));
 	}
 	else
 	{
@@ -161,11 +172,12 @@ void SPDBoardWidget::PaintCdxPage(FCanvas& C, int32 Side, const FCdxView& V) con
 	{
 		const float CX = CdxRX + CdxPgW / 2.f;
 		C.TextCentered(CdxTabName[V.Tab], CX, CdxBY + 64.f, Pink, 28.f, true);
+		const float HalfT = FMath::Max(70.f, FCanvas::Measure(TrS(CdxTabName[V.Tab]), FCanvas::Font(28.f, true)).X / 2.f + 14.f); // 긴 제목(영어 Achievements)은 장식선을 바깥으로
 		int32 NOpen = 0;
 		if (V.Tab == 0) for (int32 J = 0; J < (int32)EPDCharm::Count; ++J) NOpen += (G.CharmUnlocked >> J) & 1u;
-		const FString Sub = V.Tab == 0 ? TrF(TEXT("칵테일 %d / %d 열림"), NOpen, (int32)EPDCharm::Count) : V.Tab == 1 ? TrF(TEXT("%d / 10 발견"), FMath::CountBits(G.Discovered)) : V.Tab == 2 ? TrF(TEXT("상위 조커 %d / 30 발견"), FMath::CountBits(G.UpperFound)) : TrF(TEXT("보스 %d / %d 처치"), FMath::CountBits(G.BossKilled), BossKinds);
-		C.TextCentered(CdxShop() ? FString::Printf(TEXT("%s  ·  %d"), CdxTabEn[V.Tab], UnlCount(V.Tab)) : FString::Printf(TEXT("%s  ·  %s"), CdxTabEn[V.Tab], *Sub), CX, CdxBY + 88.f, WithAlpha(Pink, 0.8f), 11.f, true);
-		for (const float S : {-1.f, 1.f}) C.Glow({FVector2f(CX + S * 70.f, CdxBY + 56.f), FVector2f(CX + S * 150.f, CdxBY + 56.f)}, WithAlpha(Pink, 0.8f), 1.1f, 0.4f);
+		const FString Sub = V.Tab == 0 ? TrF(TEXT("칵테일 %d / %d 열림"), NOpen, (int32)EPDCharm::Count) : V.Tab == 1 ? TrF(TEXT("%d / 10 발견"), FMath::CountBits(G.Discovered)) : V.Tab == 2 ? TrF(TEXT("상위 조커 %d / 30 발견"), FMath::CountBits(G.UpperFound)) : V.Tab == CdxAchTab ? TrF(TEXT("도전 과제 %d / %d 달성"), FMath::CountBits(AchBits), (int32)EPDAch::Count) : TrF(TEXT("보스 %d / %d 처치"), FMath::CountBits(G.BossKilled), BossKinds);
+		C.TextCentered(CdxShop() && V.Tab != CdxAchTab ? FString::Printf(TEXT("%s  ·  %d"), CdxTabEn[V.Tab], UnlCount(V.Tab)) : FString::Printf(TEXT("%s  ·  %s"), CdxTabEn[V.Tab], *Sub), CX, CdxBY + 88.f, WithAlpha(Pink, 0.8f), 11.f, true);
+		for (const float S : {-1.f, 1.f}) C.Glow({FVector2f(CX + S * HalfT, CdxBY + 56.f), FVector2f(CX + S * FMath::Max(150.f, HalfT + 60.f), CdxBY + 56.f)}, WithAlpha(Pink, 0.8f), 1.1f, 0.4f);
 		const bool bLive = !C.PW; // 넘어가는 장 위에는 마우스 줄 표시를 하지 않는다
 		const int32 Hov = bLive && !CdxFlipping() ? CdxRowAt(Mouse) : -1;
 		const float X0 = CdxRX + 36.f, X1 = CdxRX + CdxPgW - 36.f;
@@ -179,15 +191,16 @@ void SPDBoardWidget::PaintCdxPage(FCanvas& C, int32 Side, const FCdxView& V) con
 			const float IA = It.bKnown ? 1.f : 0.35f;
 			if (V.Tab == 0) { if (!CocktailArt(C, K, X0 + 12.f, Y + 30.f, 34.f, IA)) Glass(K % 3, X0 + 12.f, Y + 30.f, 0.3f, Hex(CdxCockCol[K % 5]), IA); } // 잔 그림 (D-424)
 			else if (V.Tab == 3) Boss(K, X0 + 12.f, Y + 6.f, 8.f, IA);
+			else if (V.Tab == CdxAchTab) AchIcon(C, K, It.bHave, !It.bKnown, X0 - 2.f, Y + 4.f, 28.f);
 			else C.JokerTower(V.Tab == 1 ? K : UpperBase + K, X0 + 12.f, Y + 18.f, 11.f, It.bKnown ? 0.95f : 0.35f, 0.f);
-			const bool bCan = CdxShop() && CdxCanBuy(It);
-			const FLinearColor NameBase = CdxShop() ? (It.bOpen ? Cyan : bCan ? Gold : Dim) : It.bHave ? Gold : It.bKnown ? Cyan : Dim;
+			const bool bCan = CdxShop() && CdxCanBuy(It), bShopRow = CdxShop() && V.Tab != CdxAchTab; // 도전 과제 판은 잠금 해제에서도 도감처럼
+			const FLinearColor NameBase = bShopRow ? (It.bOpen ? Cyan : bCan ? Gold : Dim) : It.bHave ? Gold : It.bKnown ? Cyan : Dim;
 			const FLinearColor NameCol = bH ? HotCol(NameBase) : NameBase; // 마우스 올림 = 같은 색 밝게 (D-382)
 			const bool bSub = V.Tab != 0; // 조커 · 상위 조커 · 보스는 이름 밑에 작은 글 (대장 족보 · 재료 · 보스 종류)
 			const float NY = bSub ? Base - 4.f : Base;
 			C.Text(It.Name, X0 + 34.f, NY, NameCol, 14.f, 0, true, 230.f);
-			if (bSub) C.Text(It.Note, X0 + 34.f, NY + 14.f, Dim, 10.f, 0, false, 260.f);
-			const FLinearColor RC = CdxShop() ? (It.bOpen ? Mint : bCan ? Gold : Dim) : It.bHave ? Gold : It.bKnown ? Mint : Dim;
+			if (bSub) C.Text(V.Tab == CdxAchTab ? It.Desc : It.Note, X0 + 34.f, NY + 14.f, Dim, 10.f, 0, false, V.Tab == CdxAchTab ? 380.f : 260.f); // 도전 과제 설명은 길어 넓게
+			const FLinearColor RC = V.Tab == CdxAchTab ? (It.bHave ? Gold : Fg) : bShopRow ? (It.bOpen ? Mint : bCan ? Gold : Dim) : It.bHave ? Gold : It.bKnown ? Mint : Dim;
 			C.Text(It.Right, X1, NY, RC, 13.f, 2, true);
 			const float NameW = FMath::Min(230.f, FCanvas::Measure(TrS(It.Name), FCanvas::Font(14.f, true)).X), RW = FCanvas::Measure(TrS(It.Right), FCanvas::Font(13.f, true)).X;
 			for (float Dx = X0 + 40.f + NameW; Dx < X1 - RW - 8.f; Dx += 6.f) C.Box(Dx, NY - 4.f, 1.2f, 1.2f, WithAlpha(Dim, 0.6f)); // 점선 리더
@@ -212,6 +225,26 @@ void SPDBoardWidget::PaintCdxPage(FCanvas& C, int32 Side, const FCdxView& V) con
 		C.TextCentered(Top, CdxBuyX + CdxBuyW / 2.f, CdxBuyY + 15.f, bH ? HotCol(Bc) : Bc, 15.f, true, CdxBuyW - 16.f);
 		if (!It.bOpen && It.bMat && !It.bGoal) C.TextCentered(bCan ? FString(Tr(TEXT("클릭해서 열기"))) : FString(Tr(TEXT("칩이 모자란다"))), CdxBuyX + CdxBuyW / 2.f, CdxBuyY + 31.f, bCan ? Pink : Dim, 10.f, true);
 	};
+	if (V.Tab == CdxAchTab) // 도전 과제 (D-504): 아이콘 크게 · 이름 · 보상 칵테일 · 설명 · 달성 / 진행 알약
+	{
+		const float S = 200.f;
+		AchIcon(C, V.Pick, It.bHave, !It.bKnown, CX - S / 2.f, CdxBY + 70.f, S);
+		if (It.bHave) C.Glow(FCanvas::RoundRectPoints(CX - S / 2.f - 4.f, CdxBY + 66.f, S + 8.f, S + 8.f, 10.f), WithAlpha(Gold, 0.5f + 0.2f * FMath::Sin(Clock * 3.f)), 1.4f, 0.5f);
+		float AY = CdxBY + 320.f;
+		NeonText(C, It.Name, CX, AY, Big, 30.f, 1, It.bKnown ? 1.f : 0.5f);
+		AY += 26.f;
+		if (!It.Note.IsEmpty()) { C.TextCentered(It.Note, CX, AY, Gold, 13.f, true, CdxPgW - 60.f); AY += 20.f; }
+		C.Lines({FVector2f(CX - 170.f, AY), FVector2f(CX + 170.f, AY)}, WithAlpha(Lav, 0.5f), 1.f);
+		AY += 30.f;
+		Wrap2(C, It.Desc, CX - 220.f, AY, Fg, 15.f, 440.f);
+		AY += 46.f;
+		const FLinearColor SC = It.bHave ? Gold : Fg;
+		const float PWd = FCanvas::Measure(TrS(It.Right), FCanvas::Font(14.f, true)).X + 40.f;
+		C.Glow(FCanvas::RoundRectPoints(CX - PWd / 2.f, AY - 4.f, PWd, 30.f, 15.f), WithAlpha(SC, 0.9f), 1.3f, It.bHave ? 0.5f : 0.25f);
+		C.TextCentered(It.Right, CX, AY + 11.f, SC, 14.f, true);
+		C.TextCentered(TEXT("스팀 도전 과제와 같다 · 앞의 열 가지는 이루면 칵테일이 열린다"), CX, CdxBot - 90.f, Dim, 11.f, false, CdxPgW - 60.f);
+		return;
+	}
 	// 상점의 조커 쪽은 레시피 밑 안내문이 [열기] 버튼에 겹치지 않게 그림부터 위로 올린다 (D-368)
 	const float Lift = V.Tab == 1 && CdxShop() ? 26.f : 0.f;
 	float Y = CdxBY + 320.f - Lift; // 그림 아래 (이름 기준선)
@@ -356,15 +389,17 @@ void SPDBoardWidget::PaintCodexBook(FCanvas& C) const
 	for (int32 K = 0; K < NR; ++K) C.Lines({FVector2f(CdxRX + CdxPgW + 4.f + K * 3.f, CdxTop + 6.f + K), FVector2f(CdxRX + CdxPgW + 4.f + K * 3.f, CdxBot - 6.f - K)}, WithAlpha(Lav, 0.35f), 0.8f);
 	// 옆면 색인 탭 (고른 탭은 0.2초 동안 밀려 나옴)
 	const float TabE = CdxEase((Clock - CdxTabT0) / 0.2f);
-	for (int32 I = 0; I < CdxTabs(); ++I)
+	for (int32 I = 0; I < CdxTabs(); ++I) // I = 옆면 자리, Tb = 탭 (잠금 해제 넷째 자리 = 도전 과제)
 	{
-		const bool bOn = I == UnlockTab, bWas = I == CdxTabFrom && I != UnlockTab;
+		const int32 Tb = CdxTabAt(I);
+		const bool bOn = Tb == UnlockTab, bWas = Tb == CdxTabFrom && Tb != UnlockTab;
 		const float W = CdxIdxW + (bOn ? 10.f * TabE : bWas ? 10.f * (1.f - TabE) : 0.f), Y0 = CdxIdxY(I), H = CdxIdxH, X = CdxIdxX;
 		const bool bH = InRect(Mouse, X - 4.f, Y0, W + 14.f, H);
 		const FLinearColor Col = bOn ? Pink : bH ? Fg : Lav;
 		if (bOn) C.Box(X - 2.f, Y0 + 3.f, W - 6.f, H - 6.f, Hex(TEXT("06060b"), 1.f)); // 고른 탭은 책 테와 이어진 듯 (경계선 가림)
 		C.Glow({FVector2f(X, Y0), FVector2f(X + W - 10.f, Y0), FVector2f(X + W, Y0 + 10.f), FVector2f(X + W, Y0 + H - 10.f), FVector2f(X + W - 10.f, Y0 + H), FVector2f(X, Y0 + H)}, WithAlpha(Col, bOn ? 1.f : 0.6f), bOn ? 1.8f : 1.2f, bOn ? 0.8f : 0.25f);
-		C.TextCentered(CdxTabName[I], X + W / 2.f + 2.f, Y0 + H / 2.f, bOn ? FLinearColor::White : Fg, CdxTabName[I][3] ? 12.f : 14.f, true, W - 6.f);
+		const float TabFs = CdxTabName[Tb][3] ? 12.f : 14.f, TabTw = FCanvas::Measure(TrS(CdxTabName[Tb]), FCanvas::Font(TabFs, true)).X; // 긴 번역(Achievements)은 줄여서 다 보이게
+		C.TextCentered(CdxTabName[Tb], X + W / 2.f + 2.f, Y0 + H / 2.f, bOn ? FLinearColor::White : Fg, TabTw > W - 10.f ? FMath::Max(8.f, TabFs * (W - 10.f) / TabTw) : TabFs, true, W - 6.f);
 	}
 	// 책등
 	const float Land = FMath::Clamp(1.f - (Clock - CdxLandT) / 0.15f, 0.f, 1.f); // 장이 내려앉으면 한 번 빛남

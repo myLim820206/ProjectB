@@ -567,6 +567,7 @@ struct FPDAchStats : FPDGoalStats
 };
 bool AchMet(EPDAch A, const FPDAchStats& S);
 const char* AchApiName(EPDAch A); // 스팀 도전 과제 이름 (Steamworks 에 같은 이름으로 등록)
+bool AchProgress(EPDAch A, const FPDAchStats& S, int& Cur, int& Goal); // 셀 수 있는 과제의 진행 (도감 도전 과제 탭, Cur 는 Goal 까지). 셀 수 없으면 false
 inline int CharmGoal(int J) { for (int I = 0; I < (int)EPDGoal::Count; ++I) if ((int)GoalDef(I).Reward == J) return I; return -1; } // 목표로 여는 칵테일이면 목표 번호, 아니면 -1 (칩으로 못 산다)
 inline float ModeGrowth(EPDMode M) { return M == EPDMode::W30 ? 1.37f : M == EPDMode::W60 ? 1.19f : M == EPDMode::W100 ? 1.1225f : 1.19f; } // D-497 · QA 38 (먹이기 · 처치 경험치 공유, 덤 10, 목표 30 95% · 60 70% · 100 30%): 30 96% · 60 69% · 100 35% (80판). 무한 1.19 (QA 39, #65: 중앙 63웨이브). 60 은 1.195 = 54%, 100 은 1.125 = 18% 로 아주 예민하다
 constexpr float FinalBossHpK = 3.f; // 목표 웨이브의 보스 = 최종 보스 (체력 ×3)

@@ -456,7 +456,12 @@ private:
 	// 잠금 해제(시작 화면)도 같은 책자 (D-356): bShop = 잠금 해제 (탭 셋, 가격 · [열기] 버튼), 아니면 도감 (탭 넷, 발견 · 가진 것)
 	void CdxOpen(int32 Tab, bool bShop = false) { if (bShop) bUnlock = true; else bCodex = true; UnlockTab = Tab; UnlockPage = 0; CdxPick = -1; CdxFlipT0 = CdxTabT0 = CdxLandT = -10.f; CdxTabFrom = Tab; }
 	bool CdxShop() const { return !bCodex; }
-	int32 CdxTabs() const { return CdxShop() ? 3 : 4; }
+	// 도전 과제 판 (D-504): 탭 번호는 늘 4, 옆면 자리는 도감 다섯째 · 잠금 해제 넷째 (잠금 해제에는 보스 판이 없다)
+	static constexpr int32 CdxAchTab = 4;
+	int32 CdxTabs() const { return CdxShop() ? 4 : 5; }
+	int32 CdxTabAt(int32 Slot) const { return CdxShop() && Slot == 3 ? CdxAchTab : Slot; } // 옆면 자리 → 탭
+	int32 CdxSlotOf(int32 Tab) const { return CdxShop() && Tab == CdxAchTab ? 3 : Tab; }
+	int32 CdxNextTab() const { return CdxTabAt((CdxSlotOf(UnlockTab) + 1) % CdxTabs()); } // Tab 키
 	bool CdxCanBuy(const FCdxItem& It) const;
 	void CdxClick(FVector2f P, bool bRight);
 	void PaintCodexBook(FCanvas& C) const;
@@ -473,6 +478,10 @@ private:
 	// 칵테일 잔 60장 (D-424, tools/ui_art/cocktails.py): 잔 = 칵테일 번호 % 12, 색 = 번호 % 5. 발(바닥) 가운데 (GX, BY), 그림 높이 H. 그림이 없으면 false
 	TArray<FSlateBrush> CockArt;
 	bool CocktailArt(FCanvas& C, int32 Id, float GX, float BY, float H, float Alpha) const;
+	// 도전 과제 아이콘 27 × 2장 (D-503, Content/UIArt/ach_XX.png · ach_XX_off.png, 256 불투명). 처음 쓸 때 읽는다. 없으면 nullptr
+	TArray<FSlateBrush> AchArt;
+	const FSlateBrush* AchBrush(int32 I, bool bOn) const;
+	void AchIcon(FCanvas& C, int32 I, bool bOn, bool bHide, float X, float Y, float S, float Alpha = 1.f) const; // 왼쪽 위 (X, Y), 한 변 S. 숨은 과제는 ? 칸
 	// 시작 화면 전구 벽빛 (D-465, 시안 tools/neon/title_wall_mock.py lamp G): 간판 관 모양을 색별로 크게 흐린 빛을 처음 한 번 구워(160 × 90)
 	// 더하기로 찍고, 벽돌 면 반사율 · 어두운 줄눈을 위에 그린다. 글자 묶음 밝기를 따라 깜빡인다
 	TArray<FSlateBrush> TitleLight;

@@ -318,7 +318,7 @@ void SPDBoardWidget::PaintAchToast(FCanvas& C) const
 	C.Box(X + 6.f, Y + 3.f, W - 12.f, H - 6.f, Hex(TEXT("06060b"), 0.92f));
 	C.BtnFill(X, Y, W, H, RadPill(H), Gold, false);
 	C.Glow(FCanvas::RoundRectPoints(X, Y, W, H, RadPill(H)), Gold, 2.f, 1.f);
-	C.Shape(EPDSuit::Wild, X + 26.f, Y + H / 2.f, 8.f, Gold, 1.4f, 0.8f);
-	C.Text(Tr(TEXT("도전 과제 달성")), X + 46.f, Y + 18.f, Gold, 10.f, 0, true);
-	C.Text(AchName(AchToast[0]), X + 46.f, Y + 34.f, FLinearColor::White, 13.f, 0, true, W - 70.f);
+	AchIcon(C, AchToast[0], true, false, X + 12.f, Y + 6.f, 32.f); // 도전 과제 아이콘 (D-503 · D-504)
+	C.Text(Tr(TEXT("도전 과제 달성")), X + 54.f, Y + 18.f, Gold, 10.f, 0, true);
+	C.Text(AchName(AchToast[0]), X + 54.f, Y + 34.f, FLinearColor::White, 13.f, 0, true, W - 80.f);
 }
