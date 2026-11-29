@@ -150,6 +150,9 @@ private:
 	enum class EHint : uint8 { Place, Synergy, FirstHand, StartWave, Fuse, Chain, Joker, Feed, HandFull, Swap, Boss, Shop, Reward, Upper, Sell, UpperHow, Menu, CellMenu, Codex, Count }; // Upper: 상위 조커 (D-231). Sell·UpperHow: 판매·상위 조커 조건 (D-243). Menu·CellMenu·Codex: 톱니바퀴 메뉴 · 타워 메뉴 버튼 · 도감 책자 (D-355). 순서 = 저장된 비트, 새 것은 Count 앞에
 	uint32 HintSeen = 0;                   // 본 도움말 (1 << EHint)
 	int32 HintNow = -1;                    // 지금 뜬 도움말 (-1 = 없음)
+	int32 ForceHint = -1;                  // 시험용 -pdhint=N / all: 도움말 카드를 강제로 띄움 (쉬핑 제외, 언어별 촬영)
+	bool bForceHintAll = false;            // -pdhint=all: 2초마다 다음 카드 + 게임 안 스크린샷
+	float ForceHintT = 0.f;
 	float HintAge = 0.f;
 	int32 HintSwaps0 = 0;                  // 자리바꿈 도움말을 띄울 때 자리바꿈 수
 	uint32 HintEv = 0;                     // 이번 틱에 난 사건 (1 << FPDEvent::EKind)

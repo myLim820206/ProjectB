@@ -695,6 +695,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdpause"))) bPaused = true; // 시험용: 일시정지 화면
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdwalk"))) { Game.Towers.clear(); Game.RebuildMods(); } // 시험용: 타워 없이 적이 걷는 모습
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdhandtip")) && Game.Hand.size() > 0) Mouse = FVector2f(HandCardX(0, (int32)Game.Hand.size()) + CardW / 2.f, HandY + CardH / 2.f); // 시험용: 첫 손패 카드에 마우스
+				{ FString HV; if (FParse::Value(FCommandLine::Get(), TEXT("pdhint="), HV)) { bForceHintAll = HV == TEXT("all"); ForceHint = bForceHintAll ? 0 : FMath::Clamp(FCString::Atoi(*HV), 0, (int32)EHint::Count - 1); GPDDebug.bShow = false; } } // 시험용: 도움말 카드 강제 (촬영)
 				{ int32 MH = -1; if (FParse::Value(FCommandLine::Get(), TEXT("pdmenuhover="), MH) && MH >= 0) Mouse = FVector2f(LX + LW / 2.f, HandMenuTop(MH) + 15.f); } // 시험용: 족보 메뉴판 그 줄에 마우스 (툴팁 촬영, D-496)
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdbosses"))) // 시험용: 보스 13종을 길 위에 줄 세움 (느리게 걷는다)
 				{
@@ -711,10 +712,10 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 			else if (StressT >= 0.f)
 			{
 				StressT += InDeltaTime;
-				Game.Speed = 10;
+				Game.Speed = ForceHint >= 0 ? 1 : 10; // 도움말 촬영(-pdhint)은 웨이브를 돌리지 않는다
 				static const bool bSlowTest = FParse::Param(FCommandLine::Get(), TEXT("pdslow")); // 시험용: 모든 적 둔화
 				if (bSlowTest) for (FPDEnemy& E : Game.Enemies) { E.SlowT = FMath::Max(E.SlowT, 0.5f); E.SlowAmt = FMath::Max(E.SlowAmt, 0.3f); }
-				if (Game.Phase == EPDPhase::Build) Game.StartWave();
+				if (Game.Phase == EPDPhase::Build && ForceHint < 0) Game.StartWave();
 				if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);
 				static bool bShot = false; // 게임 안 스크린샷 (Saved/Screenshots): 부하 시험 화면 확인용
 				if (!bShot && StressT > 8.f) { bShot = true; FScreenshotRequest::RequestScreenshot(TEXT("PDStress"), true, false); }
@@ -1134,6 +1135,21 @@ void SPDBoardWidget::UpdateHints(float Dt)
 {
 	const uint32 Ev = HintEv;
 	HintEv = 0;
+#if !UE_BUILD_SHIPPING
+	if (ForceHint >= 0) // 시험용 -pdhint (도움말 카드 촬영): 조건 없이 그 카드, all 이면 2초마다 다음 카드를 띄우고 1초 뒤 스크린샷 (Saved/Screenshots/PDHint_L언어_번호)
+	{
+		if (bForceHintAll)
+		{
+			static int32 Shot = 0; // 찍은 카드 수
+			ForceHintT += Dt;
+			ForceHint = FMath::Min((int32)(ForceHintT / 2.f), (int32)EHint::Count - 1);
+			if (Shot < (int32)EHint::Count && ForceHintT >= Shot * 2.f + 1.f) { FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("PDHint_L%d_%02d"), GPDLang, Shot), true, false); Shot++; }
+		}
+		HintNow = ForceHint;
+		HintAge = 0.f;
+		return;
+	}
+#endif
 	const bool bPlay = Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave || Game.Phase == EPDPhase::Reward;
 	if (!Settings.bHints || !bPlay || LoadT > 0.f) { HintNow = -1; return; }
 	auto Has = [Ev](FPDEvent::EKind K) { return ((Ev >> (int32)K) & 1u) != 0; };
