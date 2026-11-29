@@ -324,6 +324,18 @@ inline const TCHAR* AchName(int I)
 		TEXT("모든 손님 상대"), TEXT("마지막 손님 셋"), TEXT("변이 손님")};
 	return I >= 0 && I < (int)UE_ARRAY_COUNT(N) ? Tr(N[I]) : TEXT("");
 }
+// 도전 과제 설명 (EPDAch 순서): 스팀 등록표(DOC/design/23 설명 표)와 같은 글
+inline const TCHAR* AchDesc(int I)
+{
+	static const TCHAR* N[] = {TEXT("30 모드를 클리어한다"), TEXT("60 모드를 클리어한다"), TEXT("100 모드를 클리어한다"), TEXT("조커를 처음 만든다"), TEXT("상위 조커를 처음 만든다"),
+		TEXT("기본 조커 10종을 모두 만든다"), TEXT("한 판에 레벨 30을 찍는다"), TEXT("한 판에 적 1,000마리를 처치한다"), TEXT("서로 다른 보스 9종을 처치한다"), TEXT("10판을 끝낸다"),
+		TEXT("무한 모드에서 75웨이브에 이른다"), TEXT("무한 모드에서 100웨이브에 이른다"), TEXT("로열 스트레이트 플러시를 만든다"), TEXT("파이브 카드를 만든다"), TEXT("족보 10종을 모두 만들어 본다"),
+		TEXT("타워를 레벨 4까지 합성한다"), TEXT("상위 조커 10종을 발견한다"), TEXT("상위 조커 30종을 모두 발견한다"), TEXT("칵테일 30종을 연다"), TEXT("칵테일 60종을 모두 연다"),
+		TEXT("영구 강화 8종을 모두 20레벨까지 올린다"), TEXT("채널 TV 다이얼을 빠르게 7번 돌린다"), TEXT("50판을 끝낸다"), TEXT("모든 판을 합쳐 적 100,000마리를 처치한다"),
+		TEXT("일반 보스 19종을 모두 처치한다"), TEXT("최종 보스 셋(바운서 · 하이롤러 · 더 하우스)을 처치한다"), TEXT("변이가 붙은 보스를 처치한다")};
+	return I >= 0 && I < (int)UE_ARRAY_COUNT(N) ? Tr(N[I]) : TEXT("");
+}
+inline bool AchHidden(int I) { return I == (int)PD::EPDAch::SecretChannel; } // 스팀에서도 숨김 (이루기 전엔 이름 · 설명 ???)
 // 목표로 여는 칵테일의 목표 글 (D-321 ④, EPDGoal 순서)
 inline const TCHAR* GoalText(int I)
 {

@@ -1727,7 +1727,7 @@ bool SPDBoardWidget::MetaBuy(int32 U, int32 N)
 	return true;
 }
 
-int32 SPDBoardWidget::UnlCount(int32 Tab) const { return Tab == 0 ? (int32)EPDCharm::Count : Tab == 1 ? (int32)EPDJoker::Count : Tab == 2 ? UpperJokerCount : BossKinds; } // 3 = 도감 보스 판 (D-337)
+int32 SPDBoardWidget::UnlCount(int32 Tab) const { return Tab == 0 ? (int32)EPDCharm::Count : Tab == 1 ? (int32)EPDJoker::Count : Tab == 2 ? UpperJokerCount : Tab == CdxAchTab ? (int32)EPDAch::Count : BossKinds; } // 3 = 도감 보스 판 (D-337), 4 = 도전 과제 (D-504)
 int32 SPDBoardWidget::UnlPages() const { return FMath::Max(1, (UnlCount(UnlockTab) + UnlPerPage - 1) / UnlPerPage); }
 
 int32 SPDBoardWidget::UnlRowAt(FVector2f P) const
@@ -2114,7 +2114,7 @@ FReply SPDBoardWidget::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& I
 	if (bUnlock) // 시작 화면 키보다 먼저 받는다 (D-261). 잠금 해제 (D-239, D-261): Tab = 다음 탭, 왼쪽·오른쪽 = 쪽 넘기기
 	{
 		if (K == EKeys::Escape) bUnlock = false;
-		else if (K == EKeys::Tab) CdxGo(UnlockTab + 1, 0);
+		else if (K == EKeys::Tab) CdxGo(CdxNextTab(), 0);
 		else if (K == EKeys::Left || K == EKeys::Right) CdxGo(UnlockTab, UnlockPage + (K == EKeys::Left ? -1 : 1));
 		return FReply::Handled();
 	}
@@ -2142,7 +2142,7 @@ FReply SPDBoardWidget::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& I
 	if (bCodex)
 	{
 		if (K == EKeys::J || K == EKeys::Escape) bCodex = false;
-		else if (K == EKeys::Tab) CdxGo(UnlockTab + 1, 0); // 다음 탭 (D-354: 장이 겹쳐 넘어감)
+		else if (K == EKeys::Tab) CdxGo(CdxNextTab(), 0); // 다음 탭 (D-354: 장이 겹쳐 넘어감)
 		else if (K == EKeys::Left || K == EKeys::A || K == EKeys::Right || K == EKeys::D) CdxGo(UnlockTab, UnlockPage + (K == EKeys::Left || K == EKeys::A ? -1 : 1));
 		return FReply::Handled();
 	}

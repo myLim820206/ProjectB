@@ -1851,6 +1851,12 @@ static void UnitTests()
 			const bool bBoss = AchMet(EPDAch::AllBosses, B2) && AchMet(EPDAch::AllFinals, B2) && AchMet(EPDAch::MutBoss, B2) && !AchMet(EPDAch::AllBosses, A);
 			FPDAchStats E3; E3.EndlessBest = 75;
 			const bool bEndless = AchMet(EPDAch::Endless75, E3) && !AchMet(EPDAch::Endless100, E3) && (E3.EndlessBest = 100, AchMet(EPDAch::Endless100, E3)) && std::string(AchApiName(EPDAch::Endless75)) == "ACH_ENDLESS_75";
+			int Cu = 0, Go = 0;
+			bool bProg = AchProgress(EPDAch::Endless75, E3, Cu, Go) && Cu == 75 && Go == 75; // E3 은 100 → 목표까지만
+			bProg &= AchProgress(EPDAch::AllBosses, B2, Cu, Go) && Cu == 19 && Go == 19 && AchProgress(EPDAch::AllFinals, B2, Cu, Go) && Cu == 3 && Go == 3;
+			bProg &= AchProgress(EPDAch::AllHands, A, Cu, Go) && Cu == Go && !AchProgress(EPDAch::SecretChannel, A, Cu, Go) && !AchProgress(EPDAch::Clear30, A, Cu, Go);
+			for (int I = 0; I < (int)EPDAch::Count; ++I) { FPDAchStats Z; if (AchProgress((EPDAch)I, Z, Cu, Go)) bProg &= Cu == 0 && Go > 0; } // 처음엔 0 / 목표
+			Expect(bProg, "도전 과제 진행: 셀 수 있는 것만, 목표에서 멈춤 (도감 도전 과제 탭)");
 			Expect(bNone && bSome && bNames && bBoss && bEndless && (int)EPDAch::Count == 27, "도전 과제 27종: 처음엔 없음, 조건 맞으면 이룸, 스팀 이름 겹치지 않음, 보스 셋, 무한 75 · 100 (B8, D-337, D-502)");
 		}
 		long long Total = 0;
