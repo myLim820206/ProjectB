@@ -115,7 +115,7 @@ Steamworks 관리 페이지 → 도전 과제에 아래대로 넣는다. API 이
 
 ### 아이콘
 
-스팀은 업적마다 **이룸 · 못 이룸 그림 두 장**을 받는다. 못 이룸은 이룸 그림을 흑백 · 어둡게 한 것. 크기 · 형식은 등록할 때 Steamworks 안내를 따른다. 화풍은 [DOC/art](../art/README.md) 규칙(네온 바, 어두운 벽돌 바탕)을 따르고, 파일은 `DOC/assets/achievements/ach_XX.png` · `ach_XX_off.png` (XX = 번호 두 자리)로 둔다. 아직 그리지 않았다.
+스팀은 업적마다 **이룸 · 못 이룸 그림 두 장**을 받는다. 못 이룸은 이룸 그림을 흑백 · 어둡게 한 것. 크기 · 형식은 등록할 때 Steamworks 안내를 따른다. 화풍은 [DOC/art](../art/README.md) 규칙(네온 바, 어두운 벽돌 바탕)을 따르고, 파일은 `DOC/assets/achievements/ach_XX.png` · `ach_XX_off.png` (XX = 번호 두 자리)로 둔다. 256 × 256 PNG, A 간판 스타일(벽돌 벽 위 네온 그림만, D-503). 다시 만들기: `python3 tools/neon/achievement_icons.py all DOC/assets/achievements A` (한눈에 보기: `DOC/assets/images/achievement-icons.png`).
 
 | # | 그림 |
 |---|---|
