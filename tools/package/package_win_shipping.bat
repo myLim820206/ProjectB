@@ -15,7 +15,7 @@ if not exist "%UAT%" (
   echo 엔진 폴더를 인자로 넘겨 줘. 예: tools\package\package_win_shipping.bat "D:\Epic\UE_5.8"
   exit /b 1
 )
-call "%UAT%" BuildCookRun -project="%ROOT%\ProjectB.uproject" -platform=Win64 -clientconfig=Shipping ^
+call "%UAT%" BuildCookRun -project="%ROOT%\ProjectB.uproject" -target=ProjectB -platform=Win64 -clientconfig=Shipping ^
   -build -cook -stage -pak -archive -archivedirectory="%ROOT%\Build\Shipping" -prereqs -nodebuginfo -noP4 -utf8output
 if errorlevel 1 (
   echo [실패] 위 로그의 첫 번째 Error 줄을 알려 줘
