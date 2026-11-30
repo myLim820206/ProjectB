@@ -729,6 +729,62 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 			}
 		}
 	}
+	// 초반 화면 촬영 (-pdearly): 30 모드 새 판을 간단한 자동 손으로 놓고 2배속으로 돌리며, 빈 판 · 웨이브 1~6 중간을 한 장씩 (Saved/Screenshots/PDEarly_NN). 도움말 · 디버그 글자 없음
+	{
+		static const bool bEarly = FParse::Param(FCommandLine::Get(), TEXT("pdearly"));
+		static float EarlyT = -1.f;
+		static int32 EarlyShot = 0, EarlyWave = -1;
+		static float WaveT = 0.f;
+		if (bEarly)
+		{
+			if (EarlyT < 0.f && Clock > 2.f)
+			{
+				EndSplash();
+				Settings.bHints = false; HintNow = -1; GPDDebug.bShow = false;
+				Game.Mode = EPDMode::W30;
+				RestartRun();
+				LoadT = -1.f;
+				EarlyT = 0.f;
+			}
+			else if (EarlyT >= 0.f)
+			{
+				EarlyT += InDeltaTime;
+				Game.Speed = 2;
+				if (Game.Phase == EPDPhase::Reward) Game.TakeReward(0);
+				if (Game.Phase == EPDPhase::Build && EarlyT > 2.5f) // 손패를 길 옆에 붙여 놓는다: 숫자 · 무늬가 같은 타워 옆 > 아무 타워 옆 > 길 옆
+				{
+					for (int32 Guard = 0; Guard < 12 && !Game.Hand.empty(); ++Guard)
+					{
+						const FPDCard Cd = Game.Hand[0];
+						int32 BestK = -1, BestS = -1;
+						for (int32 Y = 0; Y < Rows; ++Y) for (int32 X = 0; X < Cols; ++X)
+						{
+							if (Game.Path.IsPath(X, Y) || Game.Towers.count(CellKey(X, Y))) continue;
+							bool bNearPath = false; int32 Sc = 0;
+							for (int32 Dy = -1; Dy <= 1; ++Dy) for (int32 Dx = -1; Dx <= 1; ++Dx)
+							{
+								const int32 NX = X + Dx, NY = Y + Dy;
+								if ((Dx == 0 && Dy == 0) || NX < 0 || NY < 0 || NX >= Cols || NY >= Rows) continue;
+								if (Game.Path.IsPath(NX, NY)) bNearPath = true;
+								if (Dx != 0 && Dy != 0) continue;
+								auto It = Game.Towers.find(CellKey(NX, NY));
+								if (It != Game.Towers.end()) Sc += (It->second.Card.Rank == Cd.Rank || It->second.Card.Suit == Cd.Suit) ? 10 : 3;
+							}
+							if (!bNearPath) continue;
+							Sc = Sc * 100 + ((X * 31 + Y * 17 + Game.Wave * 7) % 50);
+							if (Sc > BestS) { BestS = Sc; BestK = CellKey(X, Y); }
+						}
+						if (BestK < 0 || !Game.Place(0, BestK % Cols, BestK / Cols)) break;
+					}
+					if (EarlyShot == 0) { FScreenshotRequest::RequestScreenshot(TEXT("PDEarly_00"), true, false); EarlyShot = 1; } // 첫 카드를 놓은 판 (웨이브 시작 전)
+					else if (EarlyT > 4.f) Game.StartWave();
+				}
+				if (Game.Phase == EPDPhase::Wave) { if (EarlyWave != Game.Wave) { EarlyWave = Game.Wave; WaveT = 0.f; } WaveT += InDeltaTime; }
+				if (Game.Phase == EPDPhase::Wave && WaveT > 5.f && EarlyShot <= Game.Wave && EarlyShot <= 6) { FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("PDEarly_%02d"), EarlyShot), true, false); EarlyShot++; }
+				if (EarlyShot > 6 || EarlyT > 240.f) FPlatformMisc::RequestExit(false);
+			}
+		}
+	}
 #endif
 	const double TickT0 = FPlatformTime::Seconds();
 	const float Dt = FMath::Min(InDeltaTime, 0.05f);
