@@ -102,8 +102,36 @@ static void NearPathCell(const FPDGame& G, int& JX, int& JY, float& NearD)
 	float BestDist = 1e9f;
 	for (float D = 0.f; D < G.Path.Length; D += 0.1f) { const FPDPoint P = G.Path.At(D); const float Dist = std::hypot(P.X - JX - 0.5f, P.Y - JY - 0.5f); if (Dist < BestDist) { BestDist = Dist; NearD = D; } }
 }
+// 넥스트 페스트 데모 콘텐츠 고정 값 (D-507 · D-508, #106): 30 모드만, 기본 조커 10종, 상위 조커 험프티 덤프티 · 바다코끼리와 목수, 칵테일 기본, 강화 0
+static void DemoTests()
+{
+	std::printf("[데모 콘텐츠 (D-507)]\n");
+	FPDGame G(1);
+	G.JokerUnlocked = JokerStarterMask; G.UpperUnlocked = 0x3FFFFFFFu; G.CharmUnlocked = ~FPDCharmBits(0); G.Upg.fill(7); G.Mode = EPDMode::W100; // 정식판 저장을 흉내
+	ApplyDemoContent(G);
+	Expect(G.Mode == EPDMode::W30, "데모: 잠긴 모드면 30 모드로");
+	Expect(DemoModeOpen((int)EPDMode::W30) && !DemoModeOpen((int)EPDMode::W60) && !DemoModeOpen((int)EPDMode::W100) && !DemoModeOpen((int)EPDMode::Endless), "데모: 열린 모드는 30 하나");
+	bool bAllJokers = true;
+	for (int J = 0; J < (int)EPDJoker::Count; ++J) bAllJokers &= G.JokerOpen(J);
+	Expect(bAllJokers && G.JokerUnlocked == 0x3FFu, "데모: 기본 조커 10종 모두 열림");
+	int NUp = 0;
+	for (int U = 0; U < UpperJokerCount; ++U) NUp += G.UpperOpen(U);
+	Expect(NUp == 2 && G.UpperOpen(11) && G.UpperOpen(17), "데모: 상위 조커는 험프티 덤프티(11) · 바다코끼리와 목수(17) 둘");
+	Expect(UpperDef(11).A == EPDJoker::Mask && UpperDef(11).B == EPDJoker::Comedy, "데모: 11 = 웃는 가면 + 희비극 (험프티 덤프티)");
+	Expect(UpperDef(17).A == EPDJoker::Comedy && UpperDef(17).B == EPDJoker::Baton && UpperDef(17).bStarPlain, "데모: 17 = 희비극 + 지휘봉 ★ (바다코끼리와 목수)");
+	Expect(G.CharmUnlocked == CharmBaseMask, "데모: 칵테일은 기본 18종만");
+	bool bNoUpg = true;
+	for (int U : G.Upg) bNoUpg &= U == 0;
+	Expect(bNoUpg, "데모: 영구 강화 0");
+	G.Mode = EPDMode::W30;
+	G.NewGame(true);
+	Expect(G.Goal() == 30 && G.UpperUnlocked == DemoUpperMask, "데모: 새 판도 30 모드 · 상위 조커 2종 그대로");
+	Expect(PD::DemoBuild == (PD_DEMO != 0), "데모: DemoBuild = PD_DEMO");
+}
+
 static void UnitTests()
 {
+	DemoTests();
 	{ // 높은 레벨에서 경험치가 무한 반복에 빠지지 않는다 (D-268): 레벨 300 이어하기 판이 멈추던 것
 		FPDGame G;
 		G.NewGame(false);
@@ -1941,12 +1969,13 @@ static void BotSpend(FPDGame& G, bool bTree)
 static EPDMode GBotMode = EPDMode::Endless; // 봇 판의 모드 (D-229)
 static int GBotClears = 0;
 static int GBotUpgLv = 10;   // bUpg 일 때 영구 강화 레벨 (D-322 판당 칩 표)
-static int GBotContent = 0;  // 0 = 규칙 기본(기본 조커 전부 · 칵테일 기본 18), 1 = 처음 상태(조커 4종 · 상위 조커 맛보기 2종 · 칵테일 18), 2 = 전부 열림
+static int GBotContent = 0;  // 0 = 규칙 기본(기본 조커 전부 · 칵테일 기본 18), 1 = 처음 상태(조커 4종 · 상위 조커 맛보기 2종 · 칵테일 18), 2 = 전부 열림, 3 = 데모 (D-507: 30 모드 · 조커 10종 · 상위 조커 11 · 17 · 강화 0)
 // 조커 연구 (이슈 #5): study 명령에서만 켠다. 기본값이면 예전 봇과 똑같이 돈다
 static bool GStudy = false;      // 판마다 STUDY 한 줄 (tools/sim/joker_study.py 가 모은다)
 static bool GSmartJoker = false; // 조커: 열린 조커마다 BestJokerPicks 로 가장 좋은 재료를 따져 만든다 (예전: JokerGroups 첫 묶음들만)
 static bool GPursue = false;     // 놓기: 새로 만들 수 있게 되는 조커 레시피마다 판 위력 덤 (레시피를 노림)
 static float GJokerSlack = 0.f;  // 조커를 만드는 문턱: 판 위력이 이만큼(비율) 깎여도 만든다
+static long GUpperMask = -1;     // 열 상위 조커 (1 << 번호), -1 = 그대로 (study 의 16번째 인자, #106)
 static long GJokerMask = -1;     // 열 조커 (1 << EPDJoker), -1 = 그대로
 static int GSeedBase = 0;        // 판 씨앗 시작 (여러 프로세스로 나눠 돌리기)
 static bool GAimSF = false;      // 스트레이트 플러시 노림 (D-490): 같은 무늬 줄을 합성 · 먹이기 · 조커 재료로 쓰지 않고 지키며, 줄을 늘리는 자리에 덤
@@ -2075,6 +2104,8 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		if (GBotContent == 1) { G.JokerUnlocked = JokerStarterMask; G.UpperUnlocked = (1u << 11) | (1u << 18); }
 		if (GBotContent == 2) G.CharmUnlocked = ~FPDCharmBits(0);
 		if (GJokerMask >= 0) { G.JokerUnlocked = (uint32_t)GJokerMask; G.UpperUnlocked = 0; }
+		if (GBotContent == 3) ApplyDemoContent(G); // 데모 콘텐츠 (D-507): 모드는 30 으로, 강화 0
+		if (GUpperMask >= 0) G.UpperUnlocked = (uint32_t)GUpperMask; // 상위 조커 마스크 (#106)
 		G.NewGame(true);
 		G.RebuildMods();
 		G.bMuted = true;
@@ -2465,7 +2496,7 @@ int main(int Argc, char** Argv)
 		std::printf("   → CHIPS mode=%s upg=%d content=%d clear=%d/%d\n", Argv[3], GBotUpgLv, GBotContent, GBotClears, Runs);
 		GBotMode = EPDMode::Endless; GBotUpgLv = 10; GBotContent = 0;
 	}
-	else if (Runs > 0 && Argc > 9 && std::string(Argv[2]) == "study") // 조커 연구 (이슈 #5): study <모드> <강화> <해금> <조커 비트, -1 그대로> <씨앗 시작> <똑똑한 조커 0/1> <레시피 노림 0/1> [문턱] [스트레이트 플러시 노림 0/1] [행운의 한 장 1/0] [조커 덤, 기본 JokerBonus] [체력 증가율, 0 = 모드 기본]
+	else if (Runs > 0 && Argc > 9 && std::string(Argv[2]) == "study") // 조커 연구 (이슈 #5): study <모드> <강화> <해금> <조커 비트, -1 그대로> <씨앗 시작> <똑똑한 조커 0/1> <레시피 노림 0/1> [문턱] [스트레이트 플러시 노림 0/1] [행운의 한 장 1/0] [조커 덤, 기본 JokerBonus] [체력 증가율, 0 = 모드 기본] [상위 조커 비트, -1 그대로]. 해금 3 = 데모 콘텐츠 (D-507)
 	{
 		GStudy = true;
 		GBotMode = (EPDMode)std::atoi(Argv[3]); GBotUpgLv = std::atoi(Argv[4]); GBotContent = std::atoi(Argv[5]);
@@ -2475,6 +2506,7 @@ int main(int Argc, char** Argv)
 		GLuckyOn = Argc > 12 ? std::atoi(Argv[12]) != 0 : true;
 		GJokerBonus = Argc > 13 ? (float)std::atof(Argv[13]) : JokerBonus; // D-492 갈래
 		GModeGrowth = Argc > 14 ? (float)std::atof(Argv[14]) : 0.f; // D-492 갈래
+		GUpperMask = Argc > 15 ? std::atol(Argv[15]) : -1; // 상위 조커 마스크 (#106, 예: 데모 133120 = 11 · 17)
 		BotTest(Runs, false, false, true, true, true, GBotUpgLv > 0);
 	}
 	else if (Runs > 0) { BotTest(Runs, false); BotTest(Runs, false, false, true); BotTest(Runs, false, false, true, true); BotTest(Runs, false, false, true, true, true); BotTest(Runs, false, false, true, true, true, true); BotTest(Runs, false, true); BotTest(Runs, true); }

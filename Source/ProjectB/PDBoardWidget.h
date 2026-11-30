@@ -103,6 +103,21 @@ private:
 	bool ModeOpen(int32 M) const;
 	void StartMode(int32 M);
 	void PaintModeSel(FCanvas& C) const;
+	// 넥스트 페스트 데모 (D-507, PDBoardDemo.cpp): 정식판 안내 창 (잠긴 것을 눌렀을 때) · 데모 종료 화면 (판 끝 결과 화면 다음). 정식판에서는 늘 -1
+	int32 DemoCard = -1;                   // -1 없음, 0 정식판 안내 창, 1 데모 종료 화면
+	bool bDemoCleared = false;             // 종료 화면 위에 '30 모드 클리어!'
+	void OpenDemoCard(int32 Kind);
+	int32 DemoBtnCount() const { return DemoCard == 1 ? 3 : 2; }
+	int32 DemoBtnKind(int32 I) const { return DemoCard == 1 ? I : I == 0 ? 0 : 2; } // 0 위시리스트, 1 다시 하기, 2 나가기 · 닫기
+	FVector2f DemoBtnPos(int32 I) const;
+	FVector2f DemoWishPos() const;         // 시작 화면 작은 '정식판 위시리스트' 버튼
+	static constexpr float DemoWishW = 300.f, DemoWishH = 34.f;
+	void DemoAction(int32 Kind);
+	void DemoCardClick(FVector2f P, bool bRight);
+	void DemoCardKey(const FKey& K);
+	void PaintDemoCard(FCanvas& C) const;
+	void PaintDemoTitleWish(FCanvas& C) const;
+	static void DemoLock(FCanvas& C, float CX, float Y, const FLinearColor& Col, float S = 1.f); // 자물쇠 그림 (Y = 고리 위 끝)
 	int32 NewlyOpened = -1;                // 방금 클리어로 열린 모드 (클리어 화면 안내, -1 = 없음)
 	// 영구 강화 (D-230): 판이 끝나면 칩, 시작 화면 '영구 강화'에서 8종을 칩으로 올린다 (진행 파일에 저장)
 	int32 MetaChips = 0;
@@ -441,7 +456,7 @@ private:
 	bool bCodex = false;                   // 조커 도감 화면
 	// 도감 책자 (D-354, PDBoardCodex.cpp): 왼쪽 쪽 = 고른 항목 크게, 오른쪽 쪽 = 12줄 목록, 오른쪽 옆면 탭 넷(칵테일 · 조커 · 상위 조커 · 보스). 쪽 · 탭을 바꾸면 장이 휘며 넘어간다
 	struct FCdxView { int32 Tab = 0, Page = 0, Pick = 0; };
-	struct FCdxItem { FString Name, Desc, Note, Right; int32 Price = 0; bool bKnown = true, bHave = false, bOpen = false, bMat = true, bGoal = false; };
+	struct FCdxItem { FString Name, Desc, Note, Right; int32 Price = 0; bool bKnown = true, bHave = false, bOpen = false, bMat = true, bGoal = false, bLocked = false; }; // bLocked: 데모에서 정식판 몫 (자물쇠, D-507)
 	FCdxView CdxOld, CdxNew;               // 넘기기 전 · 뒤 (넘기는 동안 양쪽 쪽과 넘어가는 장의 두 면이 이걸로 그려진다)
 	int32 CdxPick = -1;                    // 클릭으로 고른 항목 (왼쪽 상세), -1 = 쪽 첫 항목
 	float CdxFlipT0 = -10.f, CdxTabT0 = -10.f, CdxLandT = -10.f;

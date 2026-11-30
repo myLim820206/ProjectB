@@ -88,6 +88,7 @@ SPDBoardWidget::FCdxItem SPDBoardWidget::CdxItem(int32 Tab, int32 K) const
 		if (!It.bOpen && !bShop) It.Note = TrF(TEXT("잠금 해제에서 %d칩"), CharmPrice(K)); // 잠긴 것도 효과는 보여 준다 (D-283)
 		It.Right = It.bHave ? FString(Tr(TEXT("가진 칵테일"))) : It.bOpen ? FString(Tr(TEXT("열림"))) : FString(Tr(TEXT("잠김")));
 		if (bShop) { It.bKnown = true; It.bHave = false; It.Right = It.bOpen ? FString(Tr(TEXT("열림"))) : It.bGoal ? FString(Tr(TEXT("목표"))) : FString::FromInt(It.Price); }
+		if (PD::DemoBuild && !It.bOpen) { It.Note = Tr(TEXT("정식판에서 열린다")); It.Right = Tr(TEXT("정식판")); It.bLocked = true; } // 데모 (D-507): 효과는 보여 주고 '정식판'
 	}
 	else if (Tab == 1)
 	{
@@ -111,6 +112,11 @@ SPDBoardWidget::FCdxItem SPDBoardWidget::CdxItem(int32 Tab, int32 K) const
 		It.Note = It.bKnown ? FString::Printf(TEXT("%s + %s"), JokerName((int32)D.A), JokerName((int32)D.B)) : TrF(TEXT("%s + ?"), JokerName((int32)D.A));
 		It.Right = It.bKnown ? FString(Tr(TEXT("발견"))) : FString(TEXT("?"));
 		if (bShop) It.Right = It.bOpen ? FString(Tr(TEXT("열림"))) : !It.bMat ? FString(Tr(TEXT("재료 먼저"))) : FString::FromInt(It.Price);
+		if (PD::DemoBuild && !It.bOpen) // 데모 (D-507): 못 만드는 28종은 실루엣 + '정식판', 레시피 힌트 없음
+		{
+			It.bKnown = false; It.bLocked = true;
+			It.Name = TEXT("???"); It.Desc = Tr(TEXT("정식판에서 만날 수 있는 상위 조커")); It.Note = Tr(TEXT("정식판")); It.Right = Tr(TEXT("정식판"));
+		}
 	}
 	else if (Tab == CdxAchTab) // 도전 과제 (D-504): 도감 · 잠금 해제 같음. 숨은 과제(22)는 이루기 전 ???
 	{
@@ -122,6 +128,7 @@ SPDBoardWidget::FCdxItem SPDBoardWidget::CdxItem(int32 Tab, int32 K) const
 		It.Desc = bHide ? FString(Tr(TEXT("숨은 도전 과제. 이루면 열린다"))) : FString(AchDesc(K));
 		It.Note = K < (int32)EPDGoal::Count ? TrF(TEXT("보상 칵테일: %s"), CharmName((int32)GoalDef(K).Reward)) : FString();
 		It.Right = bDone ? FString(Tr(TEXT("달성"))) : bCnt ? FString::Printf(TEXT("%s / %s"), *CommaNum(Cu), *CommaNum(Go)) : bHide ? FString(TEXT("?")) : FString(Tr(TEXT("미달성")));
+		if (PD::DemoBuild) { It.Right = Tr(TEXT("정식판")); It.Note.Reset(); It.bLocked = true; } // 데모 (D-507): 목록만, 달성은 정식판에서
 	}
 	else
 	{
@@ -202,6 +209,7 @@ void SPDBoardWidget::PaintCdxPage(FCanvas& C, int32 Side, const FCdxView& V) con
 			if (bSub) C.Text(V.Tab == CdxAchTab ? It.Desc : It.Note, X0 + 34.f, NY + 14.f, Dim, 10.f, 0, false, V.Tab == CdxAchTab ? 380.f : 260.f); // 도전 과제 설명은 길어 넓게
 			const FLinearColor RC = V.Tab == CdxAchTab ? (It.bHave ? Gold : Fg) : bShopRow ? (It.bOpen ? Mint : bCan ? Gold : Dim) : It.bHave ? Gold : It.bKnown ? Mint : Dim;
 			C.Text(It.Right, X1, NY, RC, 13.f, 2, true);
+			if (It.bLocked) DemoLock(C, X1 - FCanvas::Measure(TrS(It.Right), FCanvas::Font(13.f, true)).X - 14.f, NY - 14.f, Dim, 0.8f); // 데모: 자물쇠 (D-507)
 			const float NameW = FMath::Min(230.f, FCanvas::Measure(TrS(It.Name), FCanvas::Font(14.f, true)).X), RW = FCanvas::Measure(TrS(It.Right), FCanvas::Font(13.f, true)).X;
 			for (float Dx = X0 + 40.f + NameW; Dx < X1 - RW - 8.f; Dx += 6.f) C.Box(Dx, NY - 4.f, 1.2f, 1.2f, WithAlpha(Dim, 0.6f)); // 점선 리더
 			if (bH || bSel) C.Glow({FVector2f(X0 + 34.f, Y + CdxRowH - 3.f), FVector2f(X1, Y + CdxRowH - 3.f)}, WithAlpha(Pink, bH ? 1.f : 0.5f), 1.1f, bH ? 0.5f : 0.2f);
@@ -242,7 +250,7 @@ void SPDBoardWidget::PaintCdxPage(FCanvas& C, int32 Side, const FCdxView& V) con
 		const float PWd = FCanvas::Measure(TrS(It.Right), FCanvas::Font(14.f, true)).X + 40.f;
 		C.Glow(FCanvas::RoundRectPoints(CX - PWd / 2.f, AY - 4.f, PWd, 30.f, 15.f), WithAlpha(SC, 0.9f), 1.3f, It.bHave ? 0.5f : 0.25f);
 		C.TextCentered(It.Right, CX, AY + 11.f, SC, 14.f, true);
-		C.TextCentered(TEXT("스팀 도전 과제와 같다 · 앞의 열 가지는 이루면 칵테일이 열린다"), CX, CdxBot - 90.f, Dim, 11.f, false, CdxPgW - 60.f);
+		C.TextCentered(PD::DemoBuild ? TEXT("도전 과제는 정식판에서 (스팀 도전 과제 27종)") : TEXT("스팀 도전 과제와 같다 · 앞의 열 가지는 이루면 칵테일이 열린다"), CX, CdxBot - 90.f, Dim, 11.f, false, CdxPgW - 60.f);
 		return;
 	}
 	// 상점의 조커 쪽은 레시피 밑 안내문이 [열기] 버튼에 겹치지 않게 그림부터 위로 올린다 (D-368)

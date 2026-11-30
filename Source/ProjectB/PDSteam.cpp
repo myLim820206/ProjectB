@@ -3,6 +3,7 @@
 //  2) 아래 함수에서 IOnlineSubsystem::Get()->GetAchievementsInterface()->WriteAchievements(...) 또는 SteamUserStats()->SetAchievement(ApiName) + StoreStats()
 //  3) Steamworks 관리 페이지에 PD::AchApiName 의 이름 27개를 등록 (D-341, D-502) (등록표 DOC/design/23-achievements.md: 이름 · 설명 5개 언어, 숨김, 아이콘)
 #include "PDSteam.h"
+#include "HAL/PlatformProcess.h"
 
 namespace PDSteam
 {
@@ -10,4 +11,10 @@ namespace PDSteam
 void UnlockAchievement(const char* ApiName) { (void)ApiName; }
 void SyncAchievements(uint32 Bits) { (void)Bits; }
 bool IsAvailable() { return false; }
+void OpenFullGameStore()
+{
+	// 스팀 연결 뒤 (#105): IsAvailable() 이면 SteamFriends()->ActivateGameOverlayToStore(FullAppId, k_EOverlayToStoreFlag_None) 로 바꾼다
+	const FString Url = FullAppId ? FString::Printf(TEXT("https://store.steampowered.com/app/%u/"), FullAppId) : FString(TEXT("https://store.steampowered.com/search/?term=Bar%20Alice%20Late%20Night%20Poker"));
+	FPlatformProcess::LaunchURL(*Url, nullptr, nullptr);
+}
 }
