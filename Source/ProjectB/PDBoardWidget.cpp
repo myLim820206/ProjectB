@@ -781,7 +781,9 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 				}
 				if (Game.Phase == EPDPhase::Wave) { if (EarlyWave != Game.Wave) { EarlyWave = Game.Wave; WaveT = 0.f; } WaveT += InDeltaTime; }
 				if (Game.Phase == EPDPhase::Wave && WaveT > 5.f && EarlyShot <= Game.Wave && EarlyShot <= 6) { FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("PDEarly_%02d"), EarlyShot), true, false); EarlyShot++; }
-				if (EarlyShot > 6 || EarlyT > 240.f) FPlatformMisc::RequestExit(false);
+				static float EarlyDoneT = -1.f; // 마지막 장(06)을 요청한 프레임에 바로 끄면 그 장이 저장되지 않는다: 1.5초 기다렸다 끈다
+				if (EarlyShot > 6 && EarlyDoneT < 0.f) EarlyDoneT = EarlyT;
+				if ((EarlyDoneT >= 0.f && EarlyT > EarlyDoneT + 1.5f) || EarlyT > 240.f) FPlatformMisc::RequestExit(false);
 			}
 		}
 	}
