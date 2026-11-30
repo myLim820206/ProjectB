@@ -218,16 +218,16 @@ int32 SPDBoardWidget::PaintAtlas(const FGeometry& AllottedGeometry, FSlateWindow
 static TArray<TArray<FVector2f>> BoardFrameParts(const FPDGame& G, const TArray<FVector2f>& P)
 {
 	if (G.Path.Points.empty()) return {P};
-	const float Gap = 22.f, LX = FX, RX = FX + Cols * CS;
+	const float Gap = 22.f, BLX = FX, BRX = FX + Cols * CS; // PDDraw::LX · RX(패널 위치)와 이름이 겹치면 C4459 (데모 · 쉬핑 빌드에서 오류)
 	const float IY = CellPx(0.f, G.Path.Points.front().Y).Y, OY = CellPx(0.f, G.Path.Points.back().Y).Y;
 	TArray<FVector2f> Low, High;
-	Low.Add(FVector2f(RX, OY + Gap)); // 출구 아래 → 오른쪽 아래 · 왼쪽 아래 모서리 → 입구 아래
+	Low.Add(FVector2f(BRX, OY + Gap)); // 출구 아래 → 오른쪽 아래 · 왼쪽 아래 모서리 → 입구 아래
 	for (int32 I = 9; I <= 26; ++I) Low.Add(P[I]);
-	Low.Add(FVector2f(LX, IY + Gap));
-	High.Add(FVector2f(LX, IY - Gap)); // 입구 위 → 왼쪽 위 · 오른쪽 위 모서리 → 출구 위
+	Low.Add(FVector2f(BLX, IY + Gap));
+	High.Add(FVector2f(BLX, IY - Gap)); // 입구 위 → 왼쪽 위 · 오른쪽 위 모서리 → 출구 위
 	for (int32 I = 27; I <= 35; ++I) High.Add(P[I]);
 	for (int32 I = 0; I <= 8; ++I) High.Add(P[I]);
-	High.Add(FVector2f(RX, OY - Gap));
+	High.Add(FVector2f(BRX, OY - Gap));
 	return {Low, High};
 }
 
@@ -508,7 +508,7 @@ void SPDBoardWidget::PaintField(FCanvas& F, bool bStatic) const
 		// 밝기 물결이 흐르는 방향(왼쪽 → 오른쪽)으로 지나간다. 크기는 판 전체에서도 보이게 높이 24 · 굵기 2.4
 		if (!G.Path.Points.empty())
 		{
-			const float IY = CellPx(0.f, G.Path.Points.front().Y).Y, OY = CellPx(0.f, G.Path.Points.back().Y).Y, RX = FX + Cols * CS;
+			const float IY = CellPx(0.f, G.Path.Points.front().Y).Y, OY = CellPx(0.f, G.Path.Points.back().Y).Y, BRX = FX + Cols * CS;
 			const FLinearColor InC = Hex(TEXT("7fd6ff")), OutC = Hex(TEXT("ff6a6a"));
 			constexpr float CH = 12.f, CW = 6.f, Step = 15.f; // 셰브론 반 높이 · 반 너비 · 간격
 			for (int32 K = 0; K < 3; ++K)
@@ -516,13 +516,13 @@ void SPDBoardWidget::PaintField(FCanvas& F, bool bStatic) const
 				const float A = 0.35f + 0.65f * (0.5f + 0.5f * FMath::Sin(Clock * 5.f - K * 1.3f)); // 흐르는 밝기
 				for (int32 Side = 0; Side < 2; ++Side)
 				{
-					const float CX = Side == 0 ? FX + 9.f + K * Step : RX - 39.f + K * Step, CY = Side == 0 ? IY : OY;
+					const float CX = Side == 0 ? FX + 9.f + K * Step : BRX - 39.f + K * Step, CY = Side == 0 ? IY : OY;
 					F.Glow(TArray<FVector2f>{FVector2f(CX - CW, CY - CH), FVector2f(CX + CW, CY), FVector2f(CX - CW, CY + CH)}, WithAlpha(Side == 0 ? InC : OutC, A), 2.4f, 1.f);
 				}
 			}
 			for (int32 Side = 0; Side < 2; ++Side) // 끊긴 틀 끝 문설주
 			{
-				const float X = Side == 0 ? FX : RX, Y = Side == 0 ? IY : OY;
+				const float X = Side == 0 ? FX : BRX, Y = Side == 0 ? IY : OY;
 				const FLinearColor Cc = WithAlpha(Side == 0 ? InC : OutC, 0.85f);
 				for (const float S : {-22.f, 22.f}) F.Glow(TArray<FVector2f>{FVector2f(X - 6.f, Y + S), FVector2f(X + 6.f, Y + S)}, Cc, 1.8f, 0.8f);
 			}
@@ -2294,7 +2294,7 @@ void SPDBoardWidget::PaintPanels(FCanvas& C) const
 		}
 	}
 	// ---- 배속 표시 (D-124): 2배속 이상이면 판 오른쪽 위에 크게 (빠를수록 주황 → 빨강)
-	if (G.Speed > 1 && (G.Phase == EPDPhase::Wave || G.Phase == EPDPhase::Build))
+	if (G.Speed > 1 && !bCleanShot && (G.Phase == EPDPhase::Wave || G.Phase == EPDPhase::Build)) // 촬영(-pdearly) 중에는 숨김
 	{
 		const FLinearColor SC = G.Speed >= 10 ? Hex(TEXT("ff6a6a")) : G.Speed >= 5 ? Hex(TEXT("ffa86a")) : Cyan;
 		const float RXb = FX + Cols * CS - 16.f, Yb = FY + 30.f, A = G.Phase == EPDPhase::Wave ? 0.75f + 0.25f * Pulse : 0.5f;
