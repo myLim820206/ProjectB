@@ -213,43 +213,6 @@ int32 SPDBoardWidget::PaintAtlas(const FGeometry& AllottedGeometry, FSlateWindow
 	return Layer;
 }
 
-// 화면 가장자리 비네팅 (D-511): 가운데는 그대로, 바깥으로 갈수록 검게. 코드로 만든 작은 알파 텍스처 하나를 화면 크기로 늘여 찍는다 (D-139)
-// 어둡기 = VignetteK × smoothstep(R0, R1, 타원 거리). 타원 거리: 가운데 0, 변 가운데 1, 모서리 약 1.41. 시안 tools/neon/vignette_mock.py
-static constexpr float VignetteK = 0.30f, VignetteR0 = 0.55f, VignetteR1 = 1.35f;
-static const FSlateBrush* VignetteBrush()
-{
-	static FSlateBrush Br;
-	static bool bTried = false;
-	if (bTried) return Br.GetResourceObject() ? &Br : nullptr;
-	bTried = true;
-	constexpr int32 W = 256, H = 144;
-	TArray<FColor> Px; Px.SetNumUninitialized(W * H);
-	for (int32 Y = 0; Y < H; ++Y)
-		for (int32 X = 0; X < W; ++X)
-		{
-			const float NX = (X + 0.5f) / W * 2.f - 1.f, NY = (Y + 0.5f) / H * 2.f - 1.f;
-			const float T = FMath::Clamp((FMath::Sqrt(NX * NX + NY * NY) - VignetteR0) / (VignetteR1 - VignetteR0), 0.f, 1.f);
-			Px[Y * W + X] = FColor(0, 0, 0, (uint8)FMath::RoundToInt(VignetteK * T * T * (3.f - 2.f * T) * 255.f));
-		}
-	UTexture2D* Tex = UTexture2D::CreateTransient(W, H, PF_B8G8R8A8);
-	if (!Tex) return nullptr;
-	Tex->SRGB = false; // 알파만 쓴다
-	Tex->Filter = TF_Bilinear;
-	Tex->LODGroup = TEXTUREGROUP_UI;
-	Tex->AddToRoot();
-	if (FTexturePlatformData* PD = Tex->GetPlatformData())
-	{
-		void* Dst = PD->Mips[0].BulkData.Lock(LOCK_READ_WRITE);
-		FMemory::Memcpy(Dst, Px.GetData(), (SIZE_T)W * H * sizeof(FColor));
-		PD->Mips[0].BulkData.Unlock();
-		Tex->UpdateResource();
-	}
-	Br.SetResourceObject(Tex);
-	Br.ImageSize = FVector2D(W, H);
-	Br.DrawAs = ESlateBrushDrawType::Image;
-	return &Br;
-}
-
 // 판 틀을 길 입구 · 출구 자리만 끊은 두 줄 (D-510): 길이 왼쪽 끝으로 들어와 오른쪽 끝으로 나가는 게 보이게
 // P = FCanvas::RoundRectPoints(FX, FY, Cols * CS, Rows * CS, 8.f): 위 가운데 → 오른쪽 위 모서리부터 시계 방향, 모서리마다 9점
 static TArray<TArray<FVector2f>> BoardFrameParts(const FPDGame& G, const TArray<FVector2f>& P)
@@ -408,8 +371,6 @@ void SPDBoardWidget::PaintAll(FCanvas& C, FCanvas& F) const
 	Part(2);
 	PaintPanels(C); Part(4);
 	PaintBoardUi(F); Part(3); // 판 위 UI 를 패널 뒤에 그려 툴팁이 패널 위로 나갈 수 있게 (D-150)
-	if (Game.Phase != EPDPhase::Title) // 비네팅 (D-511): 판 · 패널 위, 툴팁 · 창 아래
-		if (const FSlateBrush* VB = VignetteBrush()) C.Image(C.NextLayer(), VB, 0.f, 0.f, DesignW, DesignH, FLinearColor::White);
 	PaintHandTip(C); // 손패 툴팁은 판 위 UI 위에 (D-214)
 	PaintHandMenuTip(C); // 족보 메뉴판 설명 툴팁 (D-496)
 	PaintFuseCursorTag(C); // 합성 모드 커서 꼬리표 (D-373)
