@@ -213,6 +213,24 @@ int32 SPDBoardWidget::PaintAtlas(const FGeometry& AllottedGeometry, FSlateWindow
 	return Layer;
 }
 
+// 판 틀을 길 입구 · 출구 자리만 끊은 두 줄 (D-510): 길이 왼쪽 끝으로 들어와 오른쪽 끝으로 나가는 게 보이게
+// P = FCanvas::RoundRectPoints(FX, FY, Cols * CS, Rows * CS, 8.f): 위 가운데 → 오른쪽 위 모서리부터 시계 방향, 모서리마다 9점
+static TArray<TArray<FVector2f>> BoardFrameParts(const FPDGame& G, const TArray<FVector2f>& P)
+{
+	if (G.Path.Points.empty()) return {P};
+	const float Gap = 22.f, LX = FX, RX = FX + Cols * CS;
+	const float IY = CellPx(0.f, G.Path.Points.front().Y).Y, OY = CellPx(0.f, G.Path.Points.back().Y).Y;
+	TArray<FVector2f> Low, High;
+	Low.Add(FVector2f(RX, OY + Gap)); // 출구 아래 → 오른쪽 아래 · 왼쪽 아래 모서리 → 입구 아래
+	for (int32 I = 9; I <= 26; ++I) Low.Add(P[I]);
+	Low.Add(FVector2f(LX, IY + Gap));
+	High.Add(FVector2f(LX, IY - Gap)); // 입구 위 → 왼쪽 위 · 오른쪽 위 모서리 → 출구 위
+	for (int32 I = 27; I <= 35; ++I) High.Add(P[I]);
+	for (int32 I = 0; I <= 8; ++I) High.Add(P[I]);
+	High.Add(FVector2f(RX, OY - Gap));
+	return {Low, High};
+}
+
 // 판 배경 굽기 (D-143): 격자·길 점선·판 테두리. 그림 좌표는 판 왼쪽 위에서 BgPad 만큼 바깥이 원점
 int32 SPDBoardWidget::PaintBoardBg(const FGeometry& AllottedGeometry, FSlateWindowElementList& OutDrawElements, int32 LayerId) const
 {
@@ -234,8 +252,12 @@ int32 SPDBoardWidget::PaintBoardBg(const FGeometry& AllottedGeometry, FSlateWind
 	for (const FPDPoint& Pt : G.Path.Points) PathPts.Add(CellPx(Pt.X, Pt.Y));
 	F.Dashed(PathPts, Hex(TEXT("7fd6ff"), 0.35f), 2.f);
 	// D-461: 시안 판 틀은 심 477379 에 안팎 5 ~ 10 넓게 번진다 (족보 메뉴판 테와 같은 세기, D-460)
-	F.Glow(FCanvas::RoundRectPoints(FX, FY, Cols * CS, Rows * CS, 8.f), Hex(TEXT("3a8290")), 5.f, 1.f);
-	F.Lines(FCanvas::RoundRectPoints(FX, FY, Cols * CS, Rows * CS, 8.f), Hex(TEXT("4f7e86")), 1.2f); // D-455: 참고 그림의 차분한 청록 틀 (예전 46c8e6) // 하늘빛 틀을 판에 붙여 (Alice 시안 D-410: 262 ~ 1030 × 86 ~ 566)
+	for (const TArray<FVector2f>& Fr : BoardFrameParts(G, FCanvas::RoundRectPoints(FX, FY, Cols * CS, Rows * CS, 8.f))) // 길 입구 · 출구 자리는 끊는다 (D-510)
+	{
+		F.Glow(Fr, Hex(TEXT("3a8290")), 5.f, 1.f);
+		F.Lines(Fr, Hex(TEXT("4f7e86")), 1.2f);
+	}
+	// D-455: 참고 그림의 차분한 청록 틀 (예전 46c8e6) // 하늘빛 틀을 판에 붙여 (Alice 시안 D-410: 262 ~ 1030 × 86 ~ 566)
 	return Layer;
 }
 
@@ -468,7 +490,7 @@ void SPDBoardWidget::PaintField(FCanvas& F, bool bStatic) const
 	TArray<FVector2f> PathPts;
 	for (const FPDPoint& Pt : G.Path.Points) PathPts.Add(CellPx(Pt.X, Pt.Y));
 	F.Dashed(PathPts, Hex(TEXT("7fd6ff"), 0.35f), 2.f);
-	F.Glow(FCanvas::RoundRectPoints(FX, FY, Cols * CS, Rows * CS, 8.f), Hex(TEXT("46c8e6"), 0.85f), 1.6f, 0.5f); // 하늘빛 틀을 판에 붙여 (Alice 시안 D-410: 262 ~ 1030 × 86 ~ 566)
+	for (const TArray<FVector2f>& Fr : BoardFrameParts(G, FCanvas::RoundRectPoints(FX, FY, Cols * CS, Rows * CS, 8.f))) F.Glow(Fr, Hex(TEXT("46c8e6"), 0.85f), 1.6f, 0.5f); // 입구 · 출구 자리는 끊는다 (D-510) // 하늘빛 틀을 판에 붙여 (Alice 시안 D-410: 262 ~ 1030 × 86 ~ 566)
 	}
 	if (!bStatic) // 길 위를 흐르는 에너지 (움직이는 층)
 	{
@@ -481,6 +503,27 @@ void SPDBoardWidget::PaintField(FCanvas& F, bool bStatic) const
 			const FVector2f P = CellPx(Pt.X, Pt.Y);
 			F.BoxAt(L, P.X - 4.f, P.Y - 4.f, 8.f, 8.f, Hex(TEXT("7fd6ff"), 0.12f));
 			F.BoxAt(L, P.X - 1.5f, P.Y - 1.5f, 3.f, 3.f, Hex(TEXT("bfeaff"), 0.8f));
+		}
+		// 길 입구 · 출구 표시 (D-510): 입구는 하늘색 아치 문, 출구는 금 간 빨간 하트 (닿으면 목숨이 깎이는 곳). 끊긴 판 틀 자리에 걸친다
+		if (!G.Path.Points.empty())
+		{
+			const float Br = 0.85f + 0.15f * FMath::Sin(Clock * 2.4f); // 숨쉬기
+			const float IY = CellPx(0.f, G.Path.Points.front().Y).Y, OY = CellPx(0.f, G.Path.Points.back().Y).Y;
+			const FLinearColor In = Hex(TEXT("7fd6ff"), Br), Out = Hex(TEXT("ff6a6a"), Br);
+			constexpr float AR = 13.f; // 아치 반 너비
+			TArray<FVector2f> Arch;
+			Arch.Add(FVector2f(FX - AR, IY + 22.f));
+			for (int32 K = 0; K <= 12; ++K)
+			{
+				const float A = FMath::DegreesToRadians(180.f + K * 15.f);
+				Arch.Add(FVector2f(FX + FMath::Cos(A) * AR, IY - 24.f + AR + FMath::Sin(A) * AR));
+			}
+			Arch.Add(FVector2f(FX + AR, IY + 22.f));
+			F.Glow(Arch, In, 2.2f, 1.f);
+			F.Glow(TArray<FVector2f>{FVector2f(FX - 2.f, IY - 4.f), FVector2f(FX + 5.f, IY + 3.f), FVector2f(FX - 2.f, IY + 10.f)}, In, 2.f, 0.8f); // 안쪽 셰브론: 들어오는 방향
+			const float HX = FX + Cols * CS;
+			F.Glow(FCanvas::HeartPoints(HX, OY + 3.f, 20.f, 1.f, 0.f), Out, 2.2f, 1.f);
+			F.Glow(TArray<FVector2f>{FVector2f(HX - 1.f, OY - 10.f), FVector2f(HX + 4.f, OY - 1.f), FVector2f(HX - 3.f, OY + 6.f), FVector2f(HX + 1.f, OY + 14.f)}, Out, 1.6f, 0.7f); // 금
 		}
 	}
 
