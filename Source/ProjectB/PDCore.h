@@ -16,8 +16,15 @@
 
 #include "PDSynth.h"
 
+// 넥스트 페스트 데모 빌드 (D-507, DOC/design/44): 데모 Target(ProjectBDemo) 만 PD_DEMO=1 로 컴파일한다 (ProjectB.Build.cs).
+// 실행 중에 켜고 끌 수 없다 (명령줄 · 설정 파일 없음). 정식판 · 에디터 · 시험은 0
+#ifndef PD_DEMO
+#define PD_DEMO 0
+#endif
+
 namespace PD
 {
+constexpr bool DemoBuild = PD_DEMO != 0;
 constexpr int Cols = 16;
 constexpr int Rows = 10;
 constexpr int HandMaxBase = 7;
@@ -753,4 +760,19 @@ private:
 	bool bReapply = false; // 조커 레벨업으로 족보 효과를 다시 계산해야 함
 	float KillSfxT = 0.f;
 };
+
+// 데모 콘텐츠 (D-507, DOC/design/44 4절): 30 모드만, 기본 조커 10종 전부, 상위 조커는 험프티 덤프티(11) · 바다코끼리와 목수(17)만.
+// 칵테일 · 영구 강화는 정식판 새 판의 처음 상태 (해금 · 강화 없음). 진행 파일의 해금 값은 무시한다
+constexpr uint32_t DemoJokerMask = 0x3FFu;
+constexpr uint32_t DemoUpperMask = (1u << 11) | (1u << 17);
+constexpr uint32_t DemoModeMask = 1u << (int)EPDMode::W30;
+inline bool DemoModeOpen(int M) { return M >= 0 && M < 32 && ((DemoModeMask >> M) & 1u) != 0; }
+inline void ApplyDemoContent(FPDGame& G)
+{
+	G.JokerUnlocked = DemoJokerMask;
+	G.UpperUnlocked = DemoUpperMask;
+	G.CharmUnlocked = CharmBaseMask;
+	G.Upg.fill(0);
+	if (!DemoModeOpen((int)G.Mode)) G.Mode = EPDMode::W30;
+}
 } // namespace PD
