@@ -2294,7 +2294,7 @@ void SPDBoardWidget::PaintPanels(FCanvas& C) const
 		}
 	}
 	// ---- 배속 표시 (D-124): 2배속 이상이면 판 오른쪽 위에 크게 (빠를수록 주황 → 빨강)
-	if (G.Speed > 1 && (G.Phase == EPDPhase::Wave || G.Phase == EPDPhase::Build))
+	if (G.Speed > 1 && !bCleanShot && (G.Phase == EPDPhase::Wave || G.Phase == EPDPhase::Build)) // 촬영(-pdearly) 중에는 숨김
 	{
 		const FLinearColor SC = G.Speed >= 10 ? Hex(TEXT("ff6a6a")) : G.Speed >= 5 ? Hex(TEXT("ffa86a")) : Cyan;
 		const float RXb = FX + Cols * CS - 16.f, Yb = FY + 30.f, A = G.Phase == EPDPhase::Wave ? 0.75f + 0.25f * Pulse : 0.5f;

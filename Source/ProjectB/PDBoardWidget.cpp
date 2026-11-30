@@ -750,6 +750,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 			{
 				EarlyT += InDeltaTime;
 				Game.Speed = 2;
+				bCleanShot = true; Mouse = FVector2f(-500.f, -500.f); HoverX = HoverY = -1; // 툴팁 · 마우스 올림 없이
 				if (Game.Phase == EPDPhase::Reward) Game.TakeReward(0);
 				if (Game.Phase == EPDPhase::Build && EarlyT > 2.5f) // 손패를 길 옆에 붙여 놓는다: 숫자 · 무늬가 같은 타워 옆 > 아무 타워 옆 > 길 옆
 				{
@@ -776,8 +777,8 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 						}
 						if (BestK < 0 || !Game.Place(0, BestK % Cols, BestK / Cols)) break;
 					}
-					if (EarlyShot == 0) { FScreenshotRequest::RequestScreenshot(TEXT("PDEarly_00"), true, false); EarlyShot = 1; } // 첫 카드를 놓은 판 (웨이브 시작 전)
-					else if (EarlyT > 4.f) Game.StartWave();
+					if (EarlyShot == 0) { if (EarlyT > 4.5f) { FScreenshotRequest::RequestScreenshot(TEXT("PDEarly_00"), true, false); EarlyShot = 1; } } // 첫 카드를 놓은 판 (놓는 연출이 끝난 뒤, 웨이브 시작 전)
+					else if (EarlyT > 5.5f) Game.StartWave();
 				}
 				if (Game.Phase == EPDPhase::Wave) { if (EarlyWave != Game.Wave) { EarlyWave = Game.Wave; WaveT = 0.f; } WaveT += InDeltaTime; }
 				if (Game.Phase == EPDPhase::Wave && WaveT > 5.f && EarlyShot <= Game.Wave && EarlyShot <= 6) { FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("PDEarly_%02d"), EarlyShot), true, false); EarlyShot++; }

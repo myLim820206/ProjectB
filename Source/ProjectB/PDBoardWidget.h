@@ -104,6 +104,7 @@ private:
 	void StartMode(int32 M);
 	void PaintModeSel(FCanvas& C) const;
 	// 넥스트 페스트 데모 (D-507, PDBoardDemo.cpp): 정식판 안내 창 (잠긴 것을 눌렀을 때) · 데모 종료 화면 (판 끝 결과 화면 다음). 정식판에서는 늘 -1
+	bool bCleanShot = false;               // 시험용 촬영(-pdearly): 배속 표시를 숨기고 마우스를 화면 밖에
 	int32 DemoCard = -1;                   // -1 없음, 0 정식판 안내 창, 1 데모 종료 화면
 	bool bDemoCleared = false;             // 종료 화면 위에 '30 모드 클리어!'
 	void OpenDemoCard(int32 Kind);
