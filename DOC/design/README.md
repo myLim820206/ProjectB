@@ -32,6 +32,7 @@
 | [21-bar-alice.md](21-bar-alice.md) | 게임 이름과 세계관 (바 앨리스) |
 | [03-steam-release.md](03-steam-release.md) | Steam 출시 계획과 체크리스트 |
 | [43-korea-rating-research.md](43-korea-rating-research.md) | 한국 등급분류(심의) · 한국어 출시 조사: 한국어 넣고 GCRB 등급 받기 추천 (약 18만~36만원, 15일) |
+| [44-next-fest-demo.md](44-next-fest-demo.md) | 넥스트 페스트 데모 범위: 별도 무료 데모 앱, 30 모드만, 상위 조커 험프티 덤프티 · 바다코끼리와 목수, 잠김 표시 · 종료 화면 · 개발 항목 (D-507) |
 | [04-roadmap.md](04-roadmap.md) | 로드맵과 다음 단계 |
 | [20-sales-review.md](20-sales-review.md) | 판매 점검 2차 |
 | [24-review-1116.md](24-review-1116.md) | 2026-11-16 작업 점검 메모 |
