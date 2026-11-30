@@ -54,3 +54,4 @@
 | D-506 | [도전 과제 달성 알림을 오른쪽 아래로](D-506-ach-toast-bottom-right.md) | 확정 |
 | D-507 | [넥스트 페스트 데모 범위: 30 모드 + 상위 조커 가장 강한 2종](D-507-next-fest-demo-scope.md) | 확정 |
 | D-508 | [데모는 별도 Target + 컴파일 상수, 저장은 SaveGames/Demo](D-508-demo-build-target.md) | 확정 |
+| D-509 | [넥스트 페스트는 2027년 2월 회차에 나간다](D-509-next-fest-feb-2027.md) | 확정 |
