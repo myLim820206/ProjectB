@@ -3264,12 +3264,15 @@ void SPDBoardWidget::PaintTitle(FCanvas& C) const
 		for (const float Bx : {P.X + 3.f + TitleBtnH / 4.f, P.X + TitleBtnW - 3.f - TitleBtnH / 4.f})
 			C.Lines(FCanvas::CirclePoints(FVector2f(Bx, P.Y + TitleBtnH / 2.f), 2.2f, 10), Hex(TEXT("787d8c"), 0.7f), 1.f);
 		const FLinearColor TxC = bSel ? FLinearColor(FMath::Min(1.f, Col.R * 1.15f + 0.08f), FMath::Min(1.f, Col.G * 1.15f + 0.08f), FMath::Min(1.f, Col.B * 1.15f + 0.08f), 1.f) : WithAlpha(Col, 0.78f); // 흰색으로 바뀌지 않고 같은 색이 밝아진다
-		C.TextCentered(Labels[I], P.X + TitleBtnW / 2.f, P.Y + TitleBtnH / 2.f, TxC, 18.f, true);
-		if (PD::DemoBuild && (I == (int32)ETitleItem::Upgrades || I == (int32)ETitleItem::Unlock)) // 데모: 칩 상점은 자물쇠 + 정식판 (D-507)
+		if (PD::DemoBuild && (I == (int32)ETitleItem::Upgrades || I == (int32)ETitleItem::Unlock)) // 데모: 칩 상점은 자물쇠 + 정식판 (D-507). 이름은 자물쇠와 '정식판' 사이 칸 안에서만 (긴 번역은 줄어든다)
 		{
+			const float TagR = P.X + TitleBtnW - 30.f, TagW = FMath::Min(70.f, FCanvas::Measure(TrS(TEXT("정식판")), FCanvas::Font(11.f, true)).X);
+			const float L0 = P.X + 52.f, R0 = TagR - TagW - 10.f;
 			DemoLock(C, P.X + 34.f, P.Y + TitleBtnH / 2.f - 11.f, Hex(TEXT("8a94a6")));
-			C.Text(TEXT("정식판"), P.X + TitleBtnW - 30.f, P.Y + TitleBtnH / 2.f + 4.f, Hex(TEXT("8a94a6")), 11.f, 2, true, 70.f);
+			C.Text(TEXT("정식판"), TagR, P.Y + TitleBtnH / 2.f + 4.f, Hex(TEXT("8a94a6")), 11.f, 2, true, 70.f);
+			C.TextCentered(Labels[I], (L0 + R0) / 2.f, P.Y + TitleBtnH / 2.f, TxC, 18.f, true, R0 - L0);
 		}
+		else C.TextCentered(Labels[I], P.X + TitleBtnW / 2.f, P.Y + TitleBtnH / 2.f, TxC, 18.f, true);
 		if (I == (int32)ETitleItem::Unlock && bCanBuy) // 살 게 있으면 반짝이는 점 (D-321 ③)
 		{
 			const FVector2f Dp(P.X + TitleBtnW - 10.f, P.Y + 4.f);
