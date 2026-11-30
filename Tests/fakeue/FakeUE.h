@@ -1120,6 +1120,7 @@ struct FPlatformMisc
 struct FPlatformProcess
 {
 	static void Sleep(float Seconds) { (void)Seconds; }
+	static void LaunchURL(const TCHAR* URL, const TCHAR* Parms, FString* Error) { (void)URL; (void)Parms; (void)Error; }
 };
 struct FMemory
 {

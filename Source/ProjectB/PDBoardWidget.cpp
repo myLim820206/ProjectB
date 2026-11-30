@@ -1218,9 +1218,9 @@ void SPDBoardWidget::UpdateHints(float Dt)
 		case EHint::Boss: bOn = bBuild && Game.Wave > 0 && Game.NextBossWave() == Game.Wave + 1; break;
 		case EHint::Shop: bOn = (bBuild || bWave) && Game.Wave > 0 && CanShop(); break;
 		case EHint::Reward: bOn = Game.Phase == EPDPhase::Reward; break;
-		case EHint::Upper: bOn = (bBuild || bWave) && AnyUpper(); break;
+		case EHint::Upper: bOn = (bBuild || bWave) && AnyUpper() && (!PD::DemoBuild || ((HintSeen >> (int32)EHint::UpperHow) & 1u)); break; // 데모는 상위 조커 조건을 먼저 (D-507)
 		case EHint::Sell: bOn = bBuild && Game.Wave >= 3 && Game.Towers.size() >= 4; break;
-		case EHint::UpperHow: bOn = bBuild && BaseJokers() >= 2 && !AnyUpper(); break;
+		case EHint::UpperHow: bOn = PD::DemoBuild ? (bBuild || bWave) && AnyUpper() : bBuild && BaseJokers() >= 2 && !AnyUpper(); break; // 데모 (D-507, #103): 재료 둘(희비극 + 웃는 가면 · 지휘봉)이 처음 맞닿으면 한 번
 		case EHint::Menu: bOn = bBuild && Game.Wave >= 2; break; // 톱니바퀴 = 메뉴, 설정 · 도감은 메뉴 안 (D-349, D-355)
 		case EHint::CellMenu: bOn = bBuild && Game.Wave >= 1 && Game.Towers.size() >= 2 && ((HintSeen >> (int32)EHint::Place) & 1u); break; // 타워 클릭 = 할 일 버튼 (D-350)
 		case EHint::Codex: bOn = bBuild && Game.Discovered != 0; break; // 첫 조커를 만들면 도감 책자 안내 (D-354)
@@ -1257,7 +1257,9 @@ bool SPDBoardWidget::HintTarget(int32 H, FBox2f& Out) const
 	case EHint::Boss: Out = FBox2f(FVector2f(WaveBoxX, WaveBoxY), FVector2f(WaveBoxX + WaveBoxW, WaveBoxY + WaveBoxH)); return true; // WAVE 숫자 상자 (Alice 시안 D-403)
 	case EHint::Shop: Out = FBox2f(FVector2f(TreeBtnX, TreeBtnY), FVector2f(TreeBtnX + RBtnW, TreeBtnY + TreeBtnH)); return true;
 	case EHint::Sell: for (const auto& KV : Game.Towers) if (!KV.second.IsJoker()) return Cells({KV.first}); return false;
-	case EHint::UpperHow: return Row(JokerFilterId);
+	case EHint::UpperHow: // 데모 (D-507): 맞닿은 두 조커 사이 금색 버튼을 가리킨다
+		if (PD::DemoBuild) for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) { const FVector2f B = MergeButtonCenter(M.Cells); Out = FBox2f(B - FVector2f(MergeW / 2.f, MergeH / 2.f), B + FVector2f(MergeW / 2.f, MergeH / 2.f)); return true; }
+		return Row(JokerFilterId);
 	case EHint::Menu: case EHint::Codex: Out = FBox2f(FVector2f(SetOpenX, HudBtnY), FVector2f(SetOpenX + HudBtnS, HudBtnY + HudBtnS)); return true; // 톱니바퀴 (D-355)
 	case EHint::CellMenu: for (const auto& KV : Game.Towers) return Cells({KV.first}); return false;
 	case EHint::Upper: for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) { const FVector2f B = MergeButtonCenter(M.Cells); Out = FBox2f(B - FVector2f(MergeW / 2.f, MergeH / 2.f), B + FVector2f(MergeW / 2.f, MergeH / 2.f)); return true; } return false;
@@ -1419,6 +1421,7 @@ void SPDBoardWidget::Click(FVector2f P, bool bRight)
 {
 	if (LoadT > 0.f) return; // 로딩 중엔 입력 없음 (D-153)
 	if (bSplash) { EndSplash(); return; } // 회사 로고: 누르면 넘김 (D-385)
+	if (DemoCard >= 0) { DemoCardClick(P, bRight); return; } // 데모: 정식판 안내 창 · 종료 화면 (D-507)
 	if (CineActive() && !bMenu && !bSettings && (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave)) { SkipCine(); return; } // 완성 연출: 클릭하면 바로 건너뜀 (D-314 ④)
 	if (bRanking) // 랭킹 (D-168): 탭 · 닫기, 창 밖·오른쪽 클릭 = 닫기
 	{
@@ -1473,15 +1476,18 @@ void SPDBoardWidget::Click(FVector2f P, bool bRight)
 		if (!InRect(P, TutX, TutY, TutW, TutH)) bModeSel = false;
 		return;
 	}
+	if (Game.Phase == EPDPhase::Clear && PD::DemoBuild) { OpenDemoCard(1); return; } // 데모: 결과 화면 다음 종료 화면 (D-507)
 	if (Game.Phase == EPDPhase::Clear) { Game.NewGame(false); TitleSel = (int32)ETitleItem::Start; UiSound(EPDSound::Move); return; } // 클리어 화면 → 시작 화면
 	if (Game.Phase == EPDPhase::Title) // 시작 화면 (D-153): 버튼 클릭
 	{
+		if (PD::DemoBuild && !bRight && InRect(P, DemoWishPos().X, DemoWishPos().Y, DemoWishW, DemoWishH)) { PDSteam::OpenFullGameStore(); UiSound(EPDSound::Win); return; } // 데모: 정식판 위시리스트 (D-507)
 		for (int32 I = 0; I < (int32)ETitleItem::Count && !bRight; ++I)
 			if (InRect(P, TitleBtnPos(I, bHasRunSave).X, TitleBtnPos(I, bHasRunSave).Y, TitleBtnW, TitleBtnH)) { TitleSelect(I); break; }
 		return;
 	}
 	if (Game.Phase == EPDPhase::Over) // 게임 오버 (D-293): [메인 메뉴로] 버튼, 그 밖은 다시 한 판
 	{
+		if (PD::DemoBuild) { OpenDemoCard(1); return; } // 데모: [계속] → 종료 화면 (다시 하기 · 나가기는 거기서, D-507)
 		if (InRect(P, OverMenuX, OverBtnY, OverBtnW, OverBtnH)) { Game.NewGame(false); TitleSel = bHasRunSave ? (int32)ETitleItem::Continue : (int32)ETitleItem::Start; UiSound(EPDSound::Move); return; }
 		RestartRun(); return;
 	}
@@ -1815,6 +1821,7 @@ int32 SPDBoardWidget::ApplyGoals()
 TArray<FString> SPDBoardWidget::AffordableNames() const
 {
 	TArray<FString> Out;
+	if (PD::DemoBuild) return Out; // 데모는 살 수 있는 게 없다 (D-507)
 	for (int32 J = 0; J < (int32)EPDCharm::Count; ++J)
 		if (!((Game.CharmUnlocked >> J) & 1u) && CharmGoal(J) < 0 && CharmPrice(J) <= MetaChips) Out.Add(CharmName(J));
 	for (int32 J = 0; J < (int32)EPDJoker::Count; ++J)
@@ -1883,7 +1890,7 @@ bool SPDBoardWidget::ModeOpen(int32 M) const
 
 void SPDBoardWidget::StartMode(int32 M)
 {
-	if (!ModeOpen(M)) { UiSound(EPDSound::Denied); return; }
+	if (!ModeOpen(M)) { if (PD::DemoBuild) OpenDemoCard(0); else UiSound(EPDSound::Denied); return; } // 데모: 잠긴 모드 = 정식판 안내 창 (D-507)
 	Game.Mode = (EPDMode)M;
 	bModeSel = false;
 	bLoadContinue = false;
@@ -1981,8 +1988,8 @@ void SPDBoardWidget::TitleSelect(int32 Item)
 	{
 	case ETitleItem::Continue: if (!bHasRunSave) return; bLoadContinue = true; LoadT = LoadDur; LoadTip = FMath::RandRange(0, 5); UiSound(EPDSound::Start); break;
 	case ETitleItem::Start: bModeSel = true; ModeSel = ModeOpen((int32)Game.Mode) ? (int32)Game.Mode : 0; UiSound(EPDSound::Move); break; // 모드 고르기 창 (D-229)
-	case ETitleItem::Upgrades: bUpg = true; UiSound(EPDSound::Move); break;
-	case ETitleItem::Unlock: CdxOpen(0, true); UiSound(EPDSound::Move); break;
+	case ETitleItem::Upgrades: if (PD::DemoBuild) { OpenDemoCard(0); break; } bUpg = true; UiSound(EPDSound::Move); break; // 데모: 칩 상점은 정식판 (D-507)
+	case ETitleItem::Unlock: if (PD::DemoBuild) { OpenDemoCard(0); break; } CdxOpen(0, true); UiSound(EPDSound::Move); break;
 	case ETitleItem::Settings: bSettings = true; SetSel = 0; UiSound(EPDSound::Move); break;
 	case ETitleItem::Quit:
 		if (OnQuit) OnQuit();
@@ -2094,6 +2101,7 @@ FReply SPDBoardWidget::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& I
 #endif
 	const FKey Nums[9] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine};
 	if (LoadT > 0.f) return FReply::Handled(); // 로딩 중 (D-153)
+	if (DemoCard >= 0) { DemoCardKey(K); return FReply::Handled(); } // 데모 창 (D-507)
 	if (bRanking) // 랭킹 (D-168): ←→ 탭, Esc·Enter 닫기
 	{
 		if (K == EKeys::Right || K == EKeys::D || K == EKeys::Tab) RankTab = (RankTab + 1) % (int32)EPDMode::Count;
@@ -2141,12 +2149,12 @@ FReply SPDBoardWidget::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& I
 	}
 	if (Game.Phase == EPDPhase::Clear) // 클리어 화면 (D-229)
 	{
-		if (K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Escape) { Game.NewGame(false); TitleSel = (int32)ETitleItem::Start; }
+		if (K == EKeys::Enter || K == EKeys::SpaceBar || K == EKeys::Escape) { if (PD::DemoBuild) OpenDemoCard(1); else { Game.NewGame(false); TitleSel = (int32)ETitleItem::Start; } }
 		return FReply::Handled();
 	}
 	if (Game.Phase == EPDPhase::Over)
 	{
-		if (K == EKeys::R || K == EKeys::Enter) { RestartRun(); return FReply::Handled(); }
+		if (K == EKeys::R || K == EKeys::Enter) { if (PD::DemoBuild) OpenDemoCard(1); else RestartRun(); return FReply::Handled(); }
 		if (K == EKeys::Escape) { OpenMenu(); return FReply::Handled(); }
 		return FReply::Unhandled();
 	}

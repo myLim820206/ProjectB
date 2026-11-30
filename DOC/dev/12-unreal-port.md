@@ -42,6 +42,10 @@
 - 데모 콘텐츠는 컴파일 상수라 명령줄 · 설정 파일로 못 바꾼다 (`-pdunlock` 도 데모에서는 안 먹는다). 코드에서는 `PD::DemoBuild`.
 - 빌드: `Build.bat ProjectBDemo Win64 Development -Project="...\ProjectB.uproject"` → `Binaries\Win64\ProjectBDemo.exe`. 데모 쉬핑 패키징은 #107 (스팀 데모 App ID 뒤).
 - 저장: `Saved/SaveGames/Demo/` (진행 · 랭킹 · 중단 저장). 정식판 `Saved/SaveGames/` 와 섞이지 않는다. 환경 설정(GameUserSettings)만 같이 쓴다.
+- 화면 (`PDBoardDemo.cpp`, #101 · #102): 잠긴 모드 · 칩 상점(영구 강화 · 잠금 해제)은 자물쇠 + "정식판", 누르면 정식판 안내 창. 판 끝 결과 화면의 [계속] 다음에 데모 종료 화면 ([위시리스트에 추가] · [다시 하기] · [나가기]). 시작 화면에 "정식판 위시리스트" 버튼. 도감의 못 만드는 상위 조커 28칸 · 도전 과제 판은 "정식판".
+- 위시리스트 버튼은 `PDSteam::OpenFullGameStore()` (지금은 브라우저로 스토어, App ID 뒤 #105 에서 오버레이 · 정식판 App ID).
+- 데모 도움말 (#103): 상위 조커 재료 둘이 처음 맞닿으면 `UpperHow` 카드를 한 번.
+- 봇: `./Tests/run.sh N study 0 0 3 -1 1 1 1` (해금 3 = 데모 콘텐츠). 데모 상수 시험은 단위 시험 `[데모 콘텐츠]`.
 
 ## 2. 구조
 
@@ -54,6 +58,7 @@ Source/ProjectB/
   PDBoardWidget.h / .cpp       Slate 위젯: 틱, 마우스·키 입력, 메뉴, 합성 위치 고르기
   PDBoardFx.cpp                게임 사건 → Slate 이펙트(파티클·파동·별빛)와 월드 이펙트(나이아가라) 요청
   PDBoardPaint.cpp             그리기: 판, 적, 발사체, 이펙트, 버튼, 패널, 창
+  PDBoardDemo.cpp              넥스트 페스트 데모 화면: 정식판 안내 창 · 데모 종료 화면 · 위시리스트 버튼 (D-507)
   PDBoardDraw.h                그리기 도우미: 배치 상수, 색, 글자 표, 붓(FCanvas: 네온 선, 무늬·카드·조커 그림)
   PDGameMode.h / .cpp          게임 시작 시 위젯을 화면에 붙이고 효과음 재생
   PDSynth.h / .cpp             효과음 합성기 (사운드 파일 없음)

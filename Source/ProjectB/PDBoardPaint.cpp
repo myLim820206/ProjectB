@@ -395,7 +395,7 @@ void SPDBoardWidget::PaintAll(FCanvas& C, FCanvas& F) const
 		if (LastBonus > 0) RcRows.Add({Tr(TEXT("첫 클리어 덤")), FString::Printf(TEXT("+%d"), LastBonus)}); // D-321
 		const float RcB = Receipt(C, DesignW / 2.f, 300.f, RcRows, FString::Printf(TEXT("+ %d"), LastChips), TrF(TEXT("모은 칩 %s"), *CommaNum(MetaChips)));
 		PaintRunUnlocks(C, RcB + 16.f);
-		TubeBtn(C, ClearBtnX, ClearBtnY, 230.f, 44.f, Tr(TEXT("시작 화면으로")), true, CyanC, 0.5f + 0.5f * FMath::Sin(Clock * 4.f));
+		TubeBtn(C, ClearBtnX, ClearBtnY, 230.f, 44.f, PD::DemoBuild ? Tr(TEXT("계속")) : Tr(TEXT("시작 화면으로")), true, CyanC, 0.5f + 0.5f * FMath::Sin(Clock * 4.f)); // 데모: 종료 화면으로 (D-507)
 	}
 	else if (G.Phase == EPDPhase::Over) // 게임 오버 (D-293): 꺼져 가는 'LAST CALL' 간판 + 영수증 + [다시 한 판] [메인 메뉴로]
 	{
@@ -416,9 +416,14 @@ void SPDBoardWidget::PaintAll(FCanvas& C, FCanvas& F) const
 		const float RcB = Receipt(C, DesignW / 2.f, 196.f, RcRows, FString::Printf(TEXT("+ %d"), LastChips), TrF(TEXT("모은 칩 %s"), *CommaNum(MetaChips)));
 		PaintRunUnlocks(C, RcB + 14.f);
 		const float Pul = 0.5f + 0.5f * FMath::Sin(Clock * 4.f);
-		TubeBtn(C, OverRestartX, OverBtnY, OverBtnW, OverBtnH, Tr(TEXT("다시 한 판 (R)")), !InRect(Mouse, OverMenuX, OverBtnY, OverBtnW, OverBtnH), BtnColPrimary(), Pul); // 주 행동 초록 (D-382)
-		TubeBtn(C, OverMenuX, OverBtnY, OverBtnW, OverBtnH, Tr(TEXT("메인 메뉴로")), InRect(Mouse, OverMenuX, OverBtnY, OverBtnW, OverBtnH), BtnColDefault(), Pul);
+		if (PD::DemoBuild) TubeBtn(C, DesignW / 2.f - OverBtnW / 2.f, OverBtnY, OverBtnW, OverBtnH, Tr(TEXT("계속")), true, BtnColPrimary(), Pul); // 데모: 종료 화면에서 다시 하기 · 나가기 (D-507)
+		else
+		{
+			TubeBtn(C, OverRestartX, OverBtnY, OverBtnW, OverBtnH, Tr(TEXT("다시 한 판 (R)")), !InRect(Mouse, OverMenuX, OverBtnY, OverBtnW, OverBtnH), BtnColPrimary(), Pul); // 주 행동 초록 (D-382)
+			TubeBtn(C, OverMenuX, OverBtnY, OverBtnW, OverBtnH, Tr(TEXT("메인 메뉴로")), InRect(Mouse, OverMenuX, OverBtnY, OverBtnW, OverBtnH), BtnColDefault(), Pul);
+		}
 	}
+	PaintDemoCard(C); // 데모: 정식판 안내 창 · 종료 화면 (D-507, 정식판은 그리지 않음)
 	if (bMenu) PaintMenu(C);
 	if (bSettings) PaintSettings(C);
 	if (bRanking) PaintRanking(C);
@@ -3194,7 +3199,7 @@ void SPDBoardWidget::PaintTitle(FCanvas& C) const
 
 	// ---- 튜브 버튼 (D-381): 색 규칙 = 시작 · 이어하기 초록, 종료 분홍, 나머지 하늘색. 고른 것은 같은 색으로 밝아지고 밑에 같은 모양 빛 판, 왼쪽 하트도 그 색
 	static const TCHAR* Labels[] = {TEXT("이어하기"), TEXT("새 게임"), TEXT("영구 강화"), TEXT("잠금 해제"), TEXT("환경 설정"), TEXT("게임 종료")};
-	const bool bCanBuy = AffordableNames().Num() > 0;
+	const bool bCanBuy = AffordableNames().Num() > 0; // 데모는 늘 비어 있다
 	float LastBtnBot = 0.f;
 	for (int32 I = 0; I < (int32)ETitleItem::Count; ++I)
 	{
@@ -3215,6 +3220,11 @@ void SPDBoardWidget::PaintTitle(FCanvas& C) const
 			C.Lines(FCanvas::CirclePoints(FVector2f(Bx, P.Y + TitleBtnH / 2.f), 2.2f, 10), Hex(TEXT("787d8c"), 0.7f), 1.f);
 		const FLinearColor TxC = bSel ? FLinearColor(FMath::Min(1.f, Col.R * 1.15f + 0.08f), FMath::Min(1.f, Col.G * 1.15f + 0.08f), FMath::Min(1.f, Col.B * 1.15f + 0.08f), 1.f) : WithAlpha(Col, 0.78f); // 흰색으로 바뀌지 않고 같은 색이 밝아진다
 		C.TextCentered(Labels[I], P.X + TitleBtnW / 2.f, P.Y + TitleBtnH / 2.f, TxC, 18.f, true);
+		if (PD::DemoBuild && (I == (int32)ETitleItem::Upgrades || I == (int32)ETitleItem::Unlock)) // 데모: 칩 상점은 자물쇠 + 정식판 (D-507)
+		{
+			DemoLock(C, P.X + 34.f, P.Y + TitleBtnH / 2.f - 11.f, Hex(TEXT("8a94a6")));
+			C.Text(TEXT("정식판"), P.X + TitleBtnW - 30.f, P.Y + TitleBtnH / 2.f + 4.f, Hex(TEXT("8a94a6")), 11.f, 2, true, 70.f);
+		}
 		if (I == (int32)ETitleItem::Unlock && bCanBuy) // 살 게 있으면 반짝이는 점 (D-321 ③)
 		{
 			const FVector2f Dp(P.X + TitleBtnW - 10.f, P.Y + 4.f);
@@ -3223,6 +3233,7 @@ void SPDBoardWidget::PaintTitle(FCanvas& C) const
 		}
 	}
 	if (Game.BestWave > 0) C.Text(TrF(TEXT("최고 기록 %d웨이브"), Game.BestWave), TitleBtnX, LastBtnBot + 26.f, Grey, 12.f, 0, false); // 버튼 묶음 아래 (D-381)
+	PaintDemoTitleWish(C); // 데모: 정식판 위시리스트 버튼 (D-507)
 	C.TextCentered(TEXT("위아래 키 또는 마우스로 고르기 · Enter 또는 클릭으로 결정"), DesignW / 2.f, DesignH - 20.f, Dim, 11.f, false);
 }
 
@@ -3235,7 +3246,7 @@ void SPDBoardWidget::PaintModeSel(FCanvas& C) const
 	const FLinearColor PinkM = Hex(TEXT("ff6aaa"));
 	C.Box(0.f, 0.f, DesignW, DesignH, Hex(TEXT("06060b"), 0.88f));
 	BulbSign(C, DesignW / 2.f, TutY - 10.f, 380.f, 70.f, TEXT("PICK A BOOTH"), Gold, 26.f, Clock);
-	C.TextCentered(TEXT("목표 웨이브를 버티면 클리어. 30 을 깨면 60 과 무한이, 60 을 깨면 100 이 열린다"), DesignW / 2.f, TutY + 86.f, Fg, 12.f, false, TutW - 60.f);
+	C.TextCentered(PD::DemoBuild ? TEXT("데모는 30 모드만. 60 · 100 · 무한은 정식판에서 열린다") : TEXT("목표 웨이브를 버티면 클리어. 30 을 깨면 60 과 무한이, 60 을 깨면 100 이 열린다"), DesignW / 2.f, TutY + 86.f, Fg, 12.f, false, TutW - 60.f);
 	static const TCHAR* Big[(int32)EPDMode::Count] = {TEXT("30"), TEXT("60"), TEXT("100"), TEXT("∞")};
 	static const TCHAR* Sub[(int32)EPDMode::Count] = {TEXT("웨이브 버티기"), TEXT("웨이브 버티기"), TEXT("웨이브 버티기"), TEXT("끝없이")};
 	static const TCHAR* Need[(int32)EPDMode::Count] = {TEXT(""), TEXT("30 웨이브를 클리어하면 열림"), TEXT("60 웨이브를 클리어하면 열림"), TEXT("30 웨이브를 클리어하면 열림")};
@@ -3266,7 +3277,12 @@ void SPDBoardWidget::PaintModeSel(FCanvas& C) const
 		}
 		NeonText(C, Big[M], P.X + ModeCardW / 2.f, P.Y + 108.f, bOpen ? Col : Dim, 48.f, 1, bOpen ? 1.f : 0.45f);
 		C.TextCentered(Sub[M], P.X + ModeCardW / 2.f, P.Y + 128.f, bOpen ? Fg : Dim, 13.f, false, ModeCardW - 16.f);
-		if (!bOpen)
+		if (!bOpen && PD::DemoBuild) // 데모 (D-507): 조건 대신 '정식판'
+		{
+			C.TextCentered(TEXT("정식판"), P.X + ModeCardW / 2.f, P.Y + 160.f, WithAlpha(Hex(TEXT("ffd26e")), 0.9f), 14.f, true, ModeCardW - 14.f);
+			C.TextCentered(TEXT("눌러서 알아보기"), P.X + ModeCardW / 2.f, P.Y + 180.f, Dim, 10.f, false, ModeCardW - 14.f);
+		}
+		else if (!bOpen)
 			C.TextCentered(Need[M], P.X + ModeCardW / 2.f, P.Y + 162.f, WithAlpha(Red, 0.8f), 10.f, false, ModeCardW - 14.f);
 		else
 		{
@@ -3454,6 +3470,7 @@ float SPDBoardWidget::Receipt(FCanvas& C, float CX, float Y, const TArray<TPair<
 void SPDBoardWidget::PaintRunUnlocks(FCanvas& C, float Y) const
 {
 	const FLinearColor Mint = Hex(TEXT("8affc4")), Gold = Hex(TEXT("ffd26e"));
+	if (PD::DemoBuild) { C.TextCentered(TEXT("칩은 정식판에서 강화에 써요 (데모에서는 모이기만 해요)"), DesignW / 2.f, Y, WithAlpha(Gold, 0.85f), 12.f, true, 560.f); return; } // 데모 (D-507)
 	if (NewGoals.Num())
 	{
 		FString Names;
@@ -3636,7 +3653,7 @@ void SPDBoardWidget::PaintHint(FCanvas& C) const
 		{TEXT("칵테일(판 내내 효과)이나 즉시 보상 중 하나를 고르거나"), TEXT("S로 넘기세요. 칵테일 칸은 5개예요")},
 		{TEXT("맞닿은 두 조커를 합쳐 상위 조커를 만들 수 있어요"), TEXT("두 조커 사이의 금색 버튼이나 '조커' 목록에서 합쳐요")},
 		{TEXT("필요 없는 타워는 클릭 → [판매] 버튼"), TEXT("팔면 레벨 경험치를 받아요 (조커는 더 많이)")},
-		{TEXT("다른 조커 둘이 맞닿으면 합쳐요 (★ 대표는 둘 다 레벨 10)"), TEXT("상위 조커는 시작 화면 [잠금 해제]에서 열어요")},
+		{TEXT("다른 조커 둘이 맞닿으면 합쳐요 (★ 대표는 둘 다 레벨 10)"), PD::DemoBuild ? TEXT("데모에서는 험프티 덤프티 · 바다코끼리와 목수를 만들 수 있어요") : TEXT("상위 조커는 시작 화면 [잠금 해제]에서 열어요")},
 		{TEXT("오른쪽 위 톱니바퀴를 누르면 메뉴가 열려요"), TEXT("설정과 도감도 메뉴 안에 있어요 (Esc)")},
 		{TEXT("판의 타워를 누르면 할 일 버튼이 떠요"), TEXT("합성 · 조커 · 먹이기 · 판매를 여기서 바로 할 수 있어요")},
 		{TEXT("도감이 열렸어요: 메뉴 → 도감 (J)"), TEXT("칵테일 · 조커 · 상위 조커 · 보스를 책처럼 넘겨 봐요")}};
