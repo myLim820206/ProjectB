@@ -52,3 +52,4 @@
 | D-504 | [도전 과제를 게임 안에서 보기: 도감 책자 판 + 알림 아이콘](D-504-achievements-in-game.md) | 확정 |
 | D-505 | [스팀 상품 이미지: 게임 화면 + 간판 로고, 가운데 벽돌 벽 띠](D-505-steam-store-images.md) | 확정 |
 | D-506 | [도전 과제 달성 알림을 오른쪽 아래로](D-506-ach-toast-bottom-right.md) | 확정 |
+| D-507 | [넥스트 페스트 데모 범위: 30 모드 + 상위 조커 가장 강한 2종](D-507-next-fest-demo-scope.md) | 확정 |
