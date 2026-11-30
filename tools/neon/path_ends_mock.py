@@ -4,7 +4,7 @@
 
 판(1280×720 기준 좌표, FX 262 · FY 86 · 칸 48, 16×10)에 길 점선을 그리고
 입구(왼쪽 끝) · 출구(오른쪽 끝) 표시를 세 가지로 그려 나란히 비교한다.
-  A 셰브론: 판 틀을 길 폭만큼 끊고, 입구는 하늘색 ›››, 출구는 빨간 ››› (흐르듯 밝기가 지나감)
+  A 셰브론 (채택, D-511): 판 틀을 길 폭만큼 끊고, 입구는 하늘색 ›››, 출구는 빨간 ››› (흐르듯 밝기가 지나감)
   B 문 + 하트: 입구는 하늘색 아치 문, 출구는 빨간 하트(목숨이 깎이는 곳)
   C 포털 + 경고 띠: 입구는 동심 반원 포털, 출구는 빨간 사선 경고 띠 + 하트
 """
@@ -100,15 +100,15 @@ def ends_none(M):
 
 def ends_a(M):
     iy, oy = cell(*PATH[0])[1], cell(*PATH[-1])[1]
-    frame(M, [('L', iy - 20, iy + 20), ('R', oy - 20, oy + 20)], fr_col(M))
+    frame(M, [('L', iy - 22, iy + 22), ('R', oy - 22, oy + 22)], fr_col(M))
     cy, cr = M.hx(CYAN), M.hx(RED)
     for k, a in enumerate((0.35, 0.65, 1.0)):  # 입구: 판 안쪽으로 밝아지는 셰브론 셋
-        chevron(M, FX + 10 + k * 15, iy, 10, tuple(int(v * a) for v in cy), 2.4)
+        chevron(M, FX + 9 + k * 15, iy, 12, tuple(int(v * a) for v in cy), 2.4)
     for k, a in enumerate((1.0, 0.65, 0.35)):  # 출구: 판 밖으로 빠져나가는 빨간 셰브론
-        chevron(M, FX + COLS * CS - 40 + k * 15, oy, 10, tuple(int(v * a) for v in cr), 2.4)
+        chevron(M, FX + COLS * CS - 39 + k * 15, oy, 12, tuple(int(v * a) for v in cr), 2.4)
     for x, c in ((FX, cy), (FX + COLS * CS, cr)):  # 끊긴 틀 끝에 짧은 문설주
         y = iy if c == cy else oy
-        M.ln([(x - 5, y - 20), (x + 5, y - 20)], c, 1.6); M.ln([(x - 5, y + 20), (x + 5, y + 20)], c, 1.6)
+        M.ln([(x - 6, y - 22), (x + 6, y - 22)], c, 1.8); M.ln([(x - 6, y + 22), (x + 6, y + 22)], c, 1.8)
 
 
 def ends_b(M):

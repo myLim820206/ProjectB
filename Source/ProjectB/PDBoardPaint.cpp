@@ -504,26 +504,28 @@ void SPDBoardWidget::PaintField(FCanvas& F, bool bStatic) const
 			F.BoxAt(L, P.X - 4.f, P.Y - 4.f, 8.f, 8.f, Hex(TEXT("7fd6ff"), 0.12f));
 			F.BoxAt(L, P.X - 1.5f, P.Y - 1.5f, 3.f, 3.f, Hex(TEXT("bfeaff"), 0.8f));
 		}
-		// 길 입구 · 출구 표시 (D-510): 입구는 하늘색 아치 문, 출구는 금 간 빨간 하트 (닿으면 목숨이 깎이는 곳). 끊긴 판 틀 자리에 걸친다
+		// 길 입구 · 출구 표시 (D-511): 끊긴 판 틀 자리에 셰브론 셋. 입구는 하늘색으로 판 안쪽, 출구는 빨간색으로 판 밖 (닿으면 목숨이 깎이는 곳)
+		// 밝기 물결이 흐르는 방향(왼쪽 → 오른쪽)으로 지나간다. 크기는 판 전체에서도 보이게 높이 24 · 굵기 2.4
 		if (!G.Path.Points.empty())
 		{
-			const float Br = 0.85f + 0.15f * FMath::Sin(Clock * 2.4f); // 숨쉬기
-			const float IY = CellPx(0.f, G.Path.Points.front().Y).Y, OY = CellPx(0.f, G.Path.Points.back().Y).Y;
-			const FLinearColor In = Hex(TEXT("7fd6ff"), Br), Out = Hex(TEXT("ff6a6a"), Br);
-			constexpr float AR = 13.f; // 아치 반 너비
-			TArray<FVector2f> Arch;
-			Arch.Add(FVector2f(FX - AR, IY + 22.f));
-			for (int32 K = 0; K <= 12; ++K)
+			const float IY = CellPx(0.f, G.Path.Points.front().Y).Y, OY = CellPx(0.f, G.Path.Points.back().Y).Y, RX = FX + Cols * CS;
+			const FLinearColor InC = Hex(TEXT("7fd6ff")), OutC = Hex(TEXT("ff6a6a"));
+			constexpr float CH = 12.f, CW = 6.f, Step = 15.f; // 셰브론 반 높이 · 반 너비 · 간격
+			for (int32 K = 0; K < 3; ++K)
 			{
-				const float A = FMath::DegreesToRadians(180.f + K * 15.f);
-				Arch.Add(FVector2f(FX + FMath::Cos(A) * AR, IY - 24.f + AR + FMath::Sin(A) * AR));
+				const float A = 0.35f + 0.65f * (0.5f + 0.5f * FMath::Sin(Clock * 5.f - K * 1.3f)); // 흐르는 밝기
+				for (int32 Side = 0; Side < 2; ++Side)
+				{
+					const float CX = Side == 0 ? FX + 9.f + K * Step : RX - 39.f + K * Step, CY = Side == 0 ? IY : OY;
+					F.Glow(TArray<FVector2f>{FVector2f(CX - CW, CY - CH), FVector2f(CX + CW, CY), FVector2f(CX - CW, CY + CH)}, WithAlpha(Side == 0 ? InC : OutC, A), 2.4f, 1.f);
+				}
 			}
-			Arch.Add(FVector2f(FX + AR, IY + 22.f));
-			F.Glow(Arch, In, 2.2f, 1.f);
-			F.Glow(TArray<FVector2f>{FVector2f(FX - 2.f, IY - 4.f), FVector2f(FX + 5.f, IY + 3.f), FVector2f(FX - 2.f, IY + 10.f)}, In, 2.f, 0.8f); // 안쪽 셰브론: 들어오는 방향
-			const float HX = FX + Cols * CS;
-			F.Glow(FCanvas::HeartPoints(HX, OY + 3.f, 20.f, 1.f, 0.f), Out, 2.2f, 1.f);
-			F.Glow(TArray<FVector2f>{FVector2f(HX - 1.f, OY - 10.f), FVector2f(HX + 4.f, OY - 1.f), FVector2f(HX - 3.f, OY + 6.f), FVector2f(HX + 1.f, OY + 14.f)}, Out, 1.6f, 0.7f); // 금
+			for (int32 Side = 0; Side < 2; ++Side) // 끊긴 틀 끝 문설주
+			{
+				const float X = Side == 0 ? FX : RX, Y = Side == 0 ? IY : OY;
+				const FLinearColor Cc = WithAlpha(Side == 0 ? InC : OutC, 0.85f);
+				for (const float S : {-22.f, 22.f}) F.Glow(TArray<FVector2f>{FVector2f(X - 6.f, Y + S), FVector2f(X + 6.f, Y + S)}, Cc, 1.8f, 0.8f);
+			}
 		}
 	}
 
