@@ -55,4 +55,5 @@
 | D-507 | [넥스트 페스트 데모 범위: 30 모드 + 상위 조커 가장 강한 2종](D-507-next-fest-demo-scope.md) | 확정 |
 | D-508 | [데모는 별도 Target + 컴파일 상수, 저장은 SaveGames/Demo](D-508-demo-build-target.md) | 확정 |
 | D-509 | [넥스트 페스트는 2027년 2월 회차에 나간다](D-509-next-fest-feb-2027.md) | 확정 |
-| D-510 | [판에 적 길 입구 · 출구 표시: 하늘색 아치 문 + 금 간 빨간 하트](D-510-path-entry-exit-markers.md) | 확정 |
+| D-510 | [판에 적 길 입구 · 출구 표시: 하늘색 아치 문 + 금 간 빨간 하트](D-510-path-entry-exit-markers.md) | 폐기 (D-511 로 대체) |
+| D-511 | [길 입구 · 출구 표시를 셰브론으로 (하늘색 › 입구, 빨간 › 출구)](D-511-path-markers-chevrons.md) | 확정 |
