@@ -6,6 +6,7 @@
 
 namespace PDSteam
 {
+// 데모 (D-507): PD_DEMO 빌드는 SPDBoardWidget::CheckAchievements 가 여기를 부르지 않는다. 스팀을 연결할 때도 PD_DEMO 면 도전 과제 · 통계 호출을 하지 않게 둔다 (#105)
 void UnlockAchievement(const char* ApiName) { (void)ApiName; }
 void SyncAchievements(uint32 Bits) { (void)Bits; }
 bool IsAvailable() { return false; }

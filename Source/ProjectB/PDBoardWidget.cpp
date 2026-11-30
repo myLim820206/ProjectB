@@ -332,9 +332,11 @@ void SPDBoardWidget::TickSplash(float Dt)
 namespace
 {
 const TCHAR* const PDSetSection = TEXT("ProjectB.Settings");
-FString PDProgressPath() { return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames"), TEXT("Progress.txt")); }
-FString PDRankPath() { return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames"), TEXT("Ranking.txt")); } // 개인 랭킹 (D-168)
-FString PDRunSavePath() { return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames"), TEXT("Run.txt")); } // 중단 저장 (D-162)
+// 데모 저장은 따로 (D-507, #100): 데모 앱과 정식판은 같은 Saved 폴더(%LOCALAPPDATA%/ProjectB)를 쓰므로 SaveGames/Demo 아래에 둔다. 정식판 진행과 섞이지 않는다
+FString PDSaveDir() { return PD::DemoBuild ? FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames"), TEXT("Demo")) : FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames")); }
+FString PDProgressPath() { return FPaths::Combine(PDSaveDir(), TEXT("Progress.txt")); }
+FString PDRankPath() { return FPaths::Combine(PDSaveDir(), TEXT("Ranking.txt")); } // 개인 랭킹 (D-168)
+FString PDRunSavePath() { return FPaths::Combine(PDSaveDir(), TEXT("Run.txt")); } // 중단 저장 (D-162)
 }
 
 void SPDBoardWidget::LoadUserData()
@@ -423,14 +425,15 @@ void SPDBoardWidget::LoadUserData()
 				for (int32 U = 0; U < Parts.Num() && U < (int32)EPDUpgrade::Count; ++U) Game.Upg[U] = FMath::Clamp(FCString::Atoi(*Parts[U]), 0, UpgradeMaxCleared);
 			}
 		}
+	if (PD::DemoBuild) { ApplyDemoContent(Game); ModesCleared &= DemoModeMask; MetaChips = FMath::Max(0, MetaChips); } // 데모 (D-507, #99): 저장 파일의 해금 · 강화 값은 무시하고 데모 콘텐츠로 고정
 	SavedDiscovered = Game.Discovered;
 	SavedUpper = Game.UpperFound;
 	SavedBest = Game.BestWave;
 	SyncGoalStats();
-	ApplyGoals(); // 예전 저장에서 이미 이룬 목표도 연다
-	if (!bHadAch) for (int32 I = 0; I < (int32)EPDAch::Count; ++I) if (AchMet((EPDAch)I, GoalStats)) AchBits |= 1u << I; // 도전 과제 전 저장: 이미 이룬 것은 알림 없이 (스팀에는 다음 저장 때 SyncAchievements)
+	if (!PD::DemoBuild) ApplyGoals(); // 예전 저장에서 이미 이룬 목표도 연다 (데모는 목표 해금 없음)
+	if (!bHadAch && !PD::DemoBuild) for (int32 I = 0; I < (int32)EPDAch::Count; ++I) if (AchMet((EPDAch)I, GoalStats)) AchBits |= 1u << I; // 도전 과제 전 저장: 이미 이룬 것은 알림 없이 (스팀에는 다음 저장 때 SyncAchievements)
 #if !UE_BUILD_SHIPPING
-	if (FParse::Param(FCommandLine::Get(), TEXT("pdunlock"))) ModesCleared = 0xF; // 시험용: 모드 모두 열기
+	if (FParse::Param(FCommandLine::Get(), TEXT("pdunlock")) && !PD::DemoBuild) ModesCleared = 0xF; // 시험용: 모드 모두 열기 (데모에서는 안 됨)
 #if !UE_BUILD_SHIPPING
 	if (FParse::Param(FCommandLine::Get(), TEXT("pdsettings"))) bSettings = true; // 시험용: 환경 설정 창을 연 채 시작 (화면 찍어 보기, D-393)
 #endif
@@ -636,7 +639,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 		GoalStats.BestKills = FMath::Max(GoalStats.BestKills, Game.Kills);
 		if (Game.Mode == EPDMode::Endless) GoalStats.EndlessBest = FMath::Max(GoalStats.EndlessBest, Game.Wave);
 		SyncGoalStats();
-		ApplyGoals();
+		if (!PD::DemoBuild) ApplyGoals(); // 데모는 목표 해금 없음 (D-507)
 		NowAffordable.Reset();
 		for (const FString& S : AffordableNames()) if (!CouldBuy.Contains(S) && NowAffordable.Num() < 3) NowAffordable.Add(S);
 		SaveProgress();
@@ -1716,7 +1719,7 @@ TArray<int32> SPDBoardWidget::RankList(int32 Mode) const
 
 bool SPDBoardWidget::MetaBuy(int32 U, int32 N)
 {
-	if (Game.Phase != EPDPhase::Title || U < 0 || U >= (int32)EPDUpgrade::Count) return false;
+	if (PD::DemoBuild || Game.Phase != EPDPhase::Title || U < 0 || U >= (int32)EPDUpgrade::Count) return false; // 데모는 영구 강화 없음 (D-507)
 	int32 Done = 0;
 	while (Done < N && Game.Upg[U] < UpgCap() && MetaChips >= UpgradeCost(Game.Upg[U]))
 	{
@@ -1785,6 +1788,7 @@ void SPDBoardWidget::SyncGoalStats()
 void SPDBoardWidget::CheckAchievements()
 {
 	SyncGoalStats();
+	if (PD::DemoBuild) return; // 데모는 도전 과제 없음 (D-507): 게임 안 알림도, 스팀 업적도 부르지 않는다
 	for (int32 I = 0; I < (int32)EPDAch::Count; ++I)
 	{
 		if ((AchBits >> I) & 1u || !AchMet((EPDAch)I, GoalStats)) continue;
@@ -1825,6 +1829,7 @@ TArray<FString> SPDBoardWidget::AffordableNames() const
 
 bool SPDBoardWidget::BuyCharm(int32 J)
 {
+	if (PD::DemoBuild) return false; // 데모는 잠금 해제 없음 (D-507)
 	if (Game.Phase != EPDPhase::Title || J < 0 || J >= (int32)EPDCharm::Count || ((Game.CharmUnlocked >> J) & 1u)) return false;
 	if (CharmGoal(J) >= 0) return false; // 목표로 여는 칵테일은 칩으로 못 산다 (D-321)
 	const int32 Price = CharmPrice(J);
@@ -1838,6 +1843,7 @@ bool SPDBoardWidget::BuyCharm(int32 J)
 
 bool SPDBoardWidget::BuyUpper(int32 U)
 {
+	if (PD::DemoBuild) return false;
 	if (Game.Phase != EPDPhase::Title || U < 0 || U >= UpperJokerCount || Game.UpperOpen(U)) return false;
 	const FPDUpperDef& D = UpperDef(U);
 	if (!Game.JokerOpen((int32)D.A) || !Game.JokerOpen((int32)D.B)) return false;
@@ -1852,6 +1858,7 @@ bool SPDBoardWidget::BuyUpper(int32 U)
 
 bool SPDBoardWidget::BuyJoker(int32 J)
 {
+	if (PD::DemoBuild) return false;
 	if (Game.Phase != EPDPhase::Title || J < 0 || J >= (int32)EPDJoker::Count || Game.JokerOpen(J)) return false;
 	const int32 Price = JokerPrice(J);
 	if (MetaChips < Price) return false;
@@ -1864,6 +1871,7 @@ bool SPDBoardWidget::BuyJoker(int32 J)
 
 bool SPDBoardWidget::ModeOpen(int32 M) const
 {
+	if (PD::DemoBuild) return DemoModeOpen(M); // 데모는 30 모드만 (D-507)
 	switch ((EPDMode)M)
 	{
 	case EPDMode::W30: return true;

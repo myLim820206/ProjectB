@@ -37,6 +37,12 @@
 - macOS: `tools/package/package_mac_shipping.sh` → `Build/Shipping/Mac/ProjectB.app` (다른 맥에 배포하려면 서명·공증 필요)
 - 에디터 메뉴로 할 때: 플랫폼 → Windows → Shipping 고르고 → 프로젝트 패키지
 
+### 넥스트 페스트 데모 빌드 (D-507, D-508)
+- 데모는 별도 Target `ProjectBDemo` (`Source/ProjectBDemo.Target.cs`). 같은 게임 모듈을 `PD_DEMO=1` 로 컴파일한다 (`ProjectB.Build.cs`). 정식판 `ProjectB` · 에디터는 `PD_DEMO=0`.
+- 데모 콘텐츠는 컴파일 상수라 명령줄 · 설정 파일로 못 바꾼다 (`-pdunlock` 도 데모에서는 안 먹는다). 코드에서는 `PD::DemoBuild`.
+- 빌드: `Build.bat ProjectBDemo Win64 Development -Project="...\ProjectB.uproject"` → `Binaries\Win64\ProjectBDemo.exe`. 데모 쉬핑 패키징은 #107 (스팀 데모 App ID 뒤).
+- 저장: `Saved/SaveGames/Demo/` (진행 · 랭킹 · 중단 저장). 정식판 `Saved/SaveGames/` 와 섞이지 않는다. 환경 설정(GameUserSettings)만 같이 쓴다.
+
 ## 2. 구조
 
 ```
