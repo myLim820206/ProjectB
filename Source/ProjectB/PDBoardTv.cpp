@@ -308,12 +308,14 @@ void SPDBoardWidget::PaintJukebox(FCanvas& C) const
 	}
 }
 
-// 도전 과제 알림 (B8): 화면 위 가운데에 금색 알약이 내려왔다 3초 뒤 올라간다
+// 도전 과제 알림 (B8): 오른쪽 아래(손패 오른쪽 빈자리, 스킬 · 웨이브 버튼 왼쪽)로 금색 알약이 아래에서 올라왔다 3초 뒤 내려간다.
+// 예전엔 화면 위 가운데라 WAVE 간판 · 웨이브 숫자를 가렸다 (D-506)
 void SPDBoardWidget::PaintAchToast(FCanvas& C) const
 {
 	if (!AchToast.Num()) return;
 	const float T = AchToastT, In = FMath::Clamp(T / 0.3f, 0.f, 1.f), Out = FMath::Clamp((T - 2.8f) / 0.4f, 0.f, 1.f);
-	const float Y = -50.f + 70.f * (1.f - (1.f - In) * (1.f - In)) - 70.f * Out * Out, W = 380.f, H = 44.f, X = DesignW / 2.f - W / 2.f;
+	constexpr float W = 320.f, H = 44.f, X = 1028.f - W, Y0 = 650.f; // 판 오른쪽 끝(1030)에 맞춤, 손패 카드(~700) · 스킬 버튼(1036~) 사이
+	const float Slide = DesignH - Y0 + 10.f, Y = Y0 + Slide * (1.f - In) * (1.f - In) + Slide * Out * Out; // 아래에서 올라왔다 아래로 (옆 버튼을 지나가지 않게)
 	const FLinearColor Gold = Hex(TEXT("ffd26e"));
 	C.Box(X + 6.f, Y + 3.f, W - 12.f, H - 6.f, Hex(TEXT("06060b"), 0.92f));
 	C.BtnFill(X, Y, W, H, RadPill(H), Gold, false);
