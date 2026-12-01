@@ -761,16 +761,16 @@ U 또는 Esc · 오른쪽 클릭: 닫기   (여는 동안 게임은 멈춘다)	U
 조커는 족보에 들어가지 않아요. 자리바꿈(X)을 누르고	Jokers don't count in hands. Press Swap (X)	ジョーカーは役に入りません。入れ替え(X)を押して	小丑不计入牌型。按下换位(X)	小丑不計入牌型。按下換位(X)	PDBoardPaint.cpp
 조커를 판 구석으로 옮기면 족보 자리가 넓어져요	and move Jokers to a corner to free room for hands	ジョーカーを隅に移すと役を作る場所が広がります	把小丑移到角落，就有更多地方组牌型	把小丑移到角落，就有更多地方組牌型	PDBoardPaint.cpp
 다음 웨이브에 보스가 나와요	A boss comes next wave	次のウェーブにボスが出ます	下一波会出现首领	下一波會出現首領	PDBoardPaint.cpp
-채널 TV 다음 화 예고에 보스 이름이 나와요	The boss name appears in the TV channel's next-episode preview	チャンネルTVの次回予告にボスの名前が出ます	频道电视的下集预告里会出现首领名字	頻道電視的下集預告裡會出現首領名字	PDBoardPaint.cpp
+채널 TV 다음 화 예고에 보스 이름이 나와요	Its name shows in the TV's next-episode preview	チャンネルTVの次回予告にボスの名前が出ます	频道电视的下集预告里会出现首领名字	頻道電視的下集預告裡會出現首領名字	PDBoardPaint.cpp
 레벨이 올라 포인트가 생겼어요	You leveled up and got a point	レベルが上がってポイントを得た	升级了，获得了点数	升級了，獲得了點數	PDBoardPaint.cpp
 스킬 트리(K)에서 노드를 찍어 보세요	Spend it on a node in the Skill Tree (K)	スキルツリー(K)でノードを取ろう	在技能树(K)中点亮节点吧	在技能樹(K)中點亮節點吧	PDBoardPaint.cpp
-칵테일(판 내내 효과)이나 즉시 보상 중 하나를 고르거나	Pick one: a cocktail (lasts the whole run) or an instant reward,	カクテル（ラン中ずっと効果）か即時報酬から一つ選ぶか	从鸡尾酒（整局有效）或即时奖励中选择一个，	從雞尾酒（整局有效）或即時獎勵中選擇一個，	PDBoardPaint.cpp
+칵테일(판 내내 효과)이나 즉시 보상 중 하나를 고르거나	Pick a cocktail (whole run) or an instant reward,	カクテル（ラン中ずっと効果）か即時報酬から一つ選ぶか	从鸡尾酒（整局有效）或即时奖励中选择一个，	從雞尾酒（整局有效）或即時獎勵中選擇一個，	PDBoardPaint.cpp
 S로 넘기세요. 칵테일 칸은 5개예요	or press S to skip. You have 5 cocktail slots	Sでスキップ。カクテル枠は5つです	或按S跳过。鸡尾酒栏位共5个	或按S跳過。雞尾酒欄位共5個	PDBoardPaint.cpp
-맞닿은 두 조커를 합쳐 상위 조커를 만들 수 있어요	You can combine two adjacent jokers into an Upper Joker	隣り合う2体のジョーカーを合わせて上位ジョーカーを作れます	可以把相邻的两个小丑合成为上位小丑	可以把相鄰的兩個小丑合成為上位小丑	PDBoardPaint.cpp
+맞닿은 두 조커를 합쳐 상위 조커를 만들 수 있어요	You can combine two adjacent jokers into an Upper Joker	隣り合うジョーカー2体で上位ジョーカーを作れます	可以把相邻的两个小丑合成为上位小丑	可以把相鄰的兩個小丑合成為上位小丑	PDBoardPaint.cpp
 두 조커 사이의 금색 버튼이나 '조커' 목록에서 합쳐요	Use the gold button between them or the 'Joker' list	二つの間の金色ボタンか「ジョーカー」リストで合体します	点击两者之间的金色按钮或在「小丑」列表中合成	點擊兩者之間的金色按鈕或在「小丑」列表中合成	PDBoardPaint.cpp
 필요 없는 타워는 클릭 → [판매] 버튼	Click a tower you don't need → [Sell] button	不要なタワーはクリック → [売却] ボタン	不需要的塔点击 → [出售] 按钮	不需要的塔點擊 → [出售] 按鈕	PDBoardPaint.cpp
 팔면 레벨 경험치를 받아요 (조커는 더 많이)	Selling gives level XP (more for jokers)	売るとレベル経験値がもらえます（ジョーカーはもっと）	出售可获得等级经验（小丑更多）	出售可獲得等級經驗（小丑更多）	PDBoardPaint.cpp
-다른 조커 둘이 맞닿으면 합쳐요 (★ 대표는 둘 다 레벨 10)	Two different jokers touching can merge (★ signatures need both at level 10)	異なるジョーカー2枚が隣り合うと合体 (★代表は両方レベル10)	两张不同小丑相邻即可合并 (★代表需都到10级)	兩張不同小丑相鄰即可合併 (★代表需都到10級)	PDBoardPaint.cpp
+다른 조커 둘이 맞닿으면 합쳐요 (★ 대표는 둘 다 레벨 10)	Two different jokers touching merge (★: both Lv 10)	別のジョーカー2枚が隣り合うと合体 (★代表は両方Lv10)	两张不同小丑相邻即可合并 (★代表需都到10级)	兩張不同小丑相鄰即可合併 (★代表需都到10級)	PDBoardPaint.cpp
 데모에서는 험프티 덤프티 · 바다코끼리와 목수를 만들 수 있어요	In the demo you can make Humpty Dumpty and The Walrus and the Carpenter	デモではハンプティ・ダンプティとセイウチと大工を作れます	试玩版中可以合成矮胖子和海象与木匠	試玩版中可以合成矮胖子和海象與木匠	PDBoardPaint.cpp
 상위 조커는 시작 화면 [잠금 해제]에서 열어요	Unlock upper jokers first in [Unlocks] on the title screen	上位ジョーカーはタイトル画面の［解放］で開放します	上位小丑需在标题画面的 [解锁] 中解锁	上位小丑需在標題畫面的 [解鎖] 中解鎖	PDBoardPaint.cpp
 오른쪽 위 톱니바퀴를 누르면 메뉴가 열려요	The gear at the top right opens the menu	右上の歯車でメニューが開きます	点击右上角齿轮打开菜单	點擊右上角齒輪打開選單	PDBoardPaint.cpp
@@ -778,7 +778,7 @@ S로 넘기세요. 칵테일 칸은 5개예요	or press S to skip. You have 5 co
 판의 타워를 누르면 할 일 버튼이 떠요	Click a tower on the board to show action buttons	盤のタワーをクリックすると操作ボタンが出ます	点击场上的塔会出现操作按钮	點擊場上的塔會出現操作按鈕	PDBoardPaint.cpp
 합성 · 조커 · 먹이기 · 판매를 여기서 바로 할 수 있어요	Fuse · Joker · Feed · Sell right from there	合成 · ジョーカー · 餌やり · 売却がそこからすぐできます	可以直接在这里合成 · 小丑 · 喂食 · 出售	可以直接在這裡合成 · 小丑 · 餵食 · 出售	PDBoardPaint.cpp
 도감이 열렸어요: 메뉴 → 도감 (J)	The Codex is open: Menu → Codex (J)	図鑑が開きました: メニュー → 図鑑 (J)	图鉴已开启: 菜单 → 图鉴 (J)	圖鑑已開啟: 選單 → 圖鑑 (J)	PDBoardPaint.cpp
-칵테일 · 조커 · 상위 조커 · 보스를 책처럼 넘겨 봐요	Flip through cocktails · jokers · upper jokers · bosses like a book	カクテル · ジョーカー · 上位ジョーカー · ボスを本のようにめくれます	像翻书一样浏览鸡尾酒 · 小丑 · 上位小丑 · 首领	像翻書一樣瀏覽雞尾酒 · 小丑 · 上位小丑 · 首領	PDBoardPaint.cpp
+칵테일 · 조커 · 상위 조커 · 보스를 책처럼 넘겨 봐요	Browse cocktails · jokers · upper jokers · bosses	カクテル · ジョーカー · 上位ジョーカー · ボスを本のようにめくれます	像翻书一样浏览鸡尾酒 · 小丑 · 上位小丑 · 首领	像翻書一樣瀏覽雞尾酒 · 小丑 · 上位小丑 · 首領	PDBoardPaint.cpp
 도움말	Hints	ヒント	提示	提示	PDBoardPaint.cpp
 알겠어	Got it	わかった	知道了	知道了	PDBoardPaint.cpp
 도움말 끄기	Turn off hints	ヒントを切る	关闭提示	關閉提示	PDBoardPaint.cpp
@@ -836,7 +836,7 @@ S로 넘기세요. 칵테일 칸은 5개예요	or press S to skip. You have 5 co
 처음부터 다시	Reset hints	最初から	重新开始	重新開始	PDBoardPaint.cpp
 남은 적 %d/%d	Enemies left %d/%d	残りの敵 %d/%d	剩余敌人 %d/%d	剩餘敵人 %d/%d	PDBoardTv.cpp
 웨이브 %d 준비	Wave %d ready	ウェーブ %d 準備	第%d波 准备	第%d波 準備	PDBoardTv.cpp
-처치 %d · 놓침 %d	Kills %d · Leaked %d	撃破 %d · 突破 %d	击杀 %d · 漏掉 %d	擊殺 %d · 漏掉 %d	PDBoardTv.cpp
+처치 %d · 놓침 %d	Kills %d · Leak %d	撃破 %d · 突破 %d	击杀 %d · 漏掉 %d	擊殺 %d · 漏掉 %d	PDBoardTv.cpp
 최종화	Finale	最終話	大结局	大結局	PDBoardTv.cpp
 제%d화	Episode %d	第%d話	第%d集	第%d集	PDBoardTv.cpp
 지금 방송 중 · %s	On Air · %s	放送中 · %s	正在播出 · %s	正在播出 · %s	PDBoardTv.cpp
