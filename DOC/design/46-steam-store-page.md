@@ -147,22 +147,22 @@
 - 디버그 글자 · 마우스 툴팁 · 도움말 카드 없이 (`-pdstore` 처럼).
 - 목숨 999 · 레벨 300 같은 시험 숫자가 안 보이게 실제 진행 판에서 찍는다.
 
-### 5.1 고른 10장 (12/1 2차 촬영, 4K PNG 는 MainPC `E:\work\PB_check_pkg\store_final\{ko,en}\ss_01~10.png`)
+### 5.1 고른 10장 (12/1 3차 촬영, 4K PNG 는 MainPC `E:\work\PB_check_pkg\store_final\{ko,en}\ss_01~10.png`)
+
+3차 촬영은 봇이 판 전체에 고르게 놓게 고친 뒤(PR #128) 찍어서, 후반 판 오른쪽까지 타워가 찬다.
 
 | 순서 | 한국어 | English | 장면 |
 |---|---|---|---|
-| 1 | PDShow_043_boss | PDShow_053_boss | 후반 보스 웨이브, 조커 · 족보가 판을 채움 |
-| 2 | PDShow_031_upper | PDShow_031_upper | 상위 조커 깨어나는 연출 (하얀 기사 / 바다코끼리와 목수) |
-| 3 | PDShow_052_boss | PDShow_040_board | 30웨이브 최종 보스 바운서 / 후반 판 |
-| 4 | PDShow_017_cocktail | PDShow_017_cocktail | 칵테일 셋 중 하나 고르기 |
-| 5 | PDShow_016_boss | PDShow_016_boss | 10웨이브 보스 |
-| 6 | PDShow_027_board | PDShow_041_board | 중반 판 |
-| 7 | PDShow_025_boss | PDShow_024_boss | 15웨이브 보스 |
-| 8 | PDShow_054_clear | PDShow_055_clear | 클리어 영수증 (CHEERS) |
-| 9 | title | title | 시작 화면 간판 |
-| 10 | codex_joker | codex_joker | 조커 도감 |
-
-봇 진행이라 판 오른쪽이 비는 편이다. 더 꽉 찬 판이 필요하면 임씨가 직접 한 판 두고 찍는 게 가장 낫다.
+| 1 | PDShow_049_boss | PDShow_049_boss | 30웨이브 최종 보스, 판 전체가 조커 · 족보로 참 |
+| 2 | PDShow_041_upper | PDShow_043_upper | 상위 조커 깨어나는 연출 |
+| 3 | PDShow_045_board | PDShow_047_board | 후반 판 (웨이브 28) |
+| 4 | PDShow_040_cocktail | PDShow_042_cocktail | 칵테일 셋 중 하나 고르기 |
+| 5 | PDShow_030_boss | PDShow_033_boss | 20웨이브 보스 |
+| 6 | PDShow_033_board | PDShow_035_board | 중반 판 (웨이브 21) |
+| 7 | PDShow_022_boss | PDShow_024_boss | 15웨이브 보스 |
+| 8 | PDShow_050_clear | PDShow_051_clear | 클리어 영수증 (CHEERS) |
+| 9 | title | title | 시작 화면 간판 (1차 촬영) |
+| 10 | codex_joker | codex_joker | 조커 도감 (1차 촬영) |
 
 ## 6. 트레일러 (1편, 45초 안팎)
 
@@ -179,7 +179,7 @@
 | 36~40 | 칵테일 고르기 · 도감 · 모드 고르기 빠르게 | 30 · 60 · 100 · 무한 / 30 · 60 · 100 · Endless |
 | 40~45 | 시작 화면 간판이 켜지고 로고, 위시리스트 문구 | 바 앨리스: 늦은 밤의 포커 · 위시리스트에 추가하세요 / Bar Alice: Late Night Poker · Wishlist now |
 
-- **만든 것 (12/1)**: `tools/trailer/make_trailer.py` 가 `-pdshowcase` 녹화 한 편 + 시작 화면 그림 + 게임 재즈 곡 'Neon Rain Bossa'(`Tests/render_jazz.cpp` 로 뽑음)로 43~44초 영상을 자른다. 컷 시각은 2차 촬영 원본 기준. 1080p60 · 2160p60, 한 · 영 두 편. 효과음은 없다 (녹화에 소리가 안 담겨서, 곡만).
+- **만든 것 (12/1)**: `tools/trailer/make_trailer.py` 가 `-pdshowcase` 녹화 한 편 + 시작 화면 그림 + 게임 재즈 곡 'Neon Rain Bossa'(`Tests/render_jazz.cpp` 로 뽑음)로 약 40초 영상을 자른다. 컷 시각은 3차 촬영 원본 기준 (합치기 · 조커 장면은 화면이 어두워지는 연출이 끝난 뒤부터 잘라 판이 보이게). 1080p60 · 2160p60, 한 · 영 두 편. 효과음은 없다 (녹화에 소리가 안 담겨서, 곡만).
 - 화면 글자는 스크립트가 언어별로 얹는다 (위 표의 글자와 조금 다름: 스크립트 CLIPS 가 기준).
 - 화면 글자는 영상에 넣지 않고 **언어별로 두 편**(한국어 · 영어)을 만든다. 일 · 중 페이지에는 영어판을 쓴다.
 - 3절의 GIF 3장은 이 영상에서 잘라 만든다 (616px 폭, 5초 안팎).
