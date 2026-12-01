@@ -108,7 +108,7 @@ private:
 	// 스팀 상점 촬영 (-pdshowcase, PDBoardShowcase.cpp, DOC/design/46): 봇이 30 모드를 진행하며 장면마다 스크린샷. 개발 빌드만
 	bool bShowcase = false;                // 켜지면 진행 저장 안 함
 	float ShowT = -1.f, ShowActT = 0.f, ShowWaveT = 0.f, ShowRewardT = 0.f, ShowEndT = 0.f, ShowPendingT = 0.f;
-	int32 ShowShotN = 0, ShowWaveShot = -1, ShowBossShot = -1, ShowFeedWave = -1;
+	int32 ShowShotN = 0, ShowWaveShot = -1, ShowBossShot = -1, ShowFeedWave = -10, ShowJokerWave = -10;
 	bool bShowFused = false, bShowRewardShot = false, bShowEndShot = false;
 	const TCHAR* ShowPending = TEXT("");
 	void TickShowcase(float InDeltaTime);

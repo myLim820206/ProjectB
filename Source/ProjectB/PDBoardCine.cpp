@@ -305,5 +305,5 @@ void SPDBoardWidget::PaintCineOne(FCanvas& C, const FCine& Cn, bool bTail) const
 		break;
 	}
 	}
-	C.TextCentered(TEXT("클릭: 건너뛰기"), Ctr.X, FY + Rows * CS - 14.f, FLinearColor(1.f, 1.f, 1.f, 0.35f), 10.f, false);
+	if (!bCleanShot) C.TextCentered(TEXT("클릭: 건너뛰기"), Ctr.X, FY + Rows * CS - 14.f, FLinearColor(1.f, 1.f, 1.f, 0.35f), 10.f, false);
 }
