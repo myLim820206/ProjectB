@@ -51,6 +51,7 @@ bool SPDBoardWidget::ShowAct()
 		if (BestI >= 0 && Game.MergeJokers(BestI)) { ShowPending = TEXT("upper"); ShowPendingT = 2.2f; return true; }
 	}
 	// 2) 조커 만들기: 열린 조커마다 가장 좋은 재료, 위력이 30% 넘게 깎이지 않으면 (조커는 자라므로). 상위 조커 짝 옆 칸이면 덤
+	if (Game.Wave >= ShowJokerWave + 2) // 조커는 두 웨이브에 하나까지 (재료 족보가 판에 남아 보이게)
 	{
 		const double Before = PowerOf(Game);
 		double BestGain = -0.3 * Before;
@@ -86,10 +87,10 @@ bool SPDBoardWidget::ShowAct()
 					if (G2 > BestGain) { BestGain = G2; BestPicks = Picks; BestCell = K; }
 				}
 		}
-		if (!BestPicks.empty() && Game.JokerCraft(BestPicks, BestCell)) { ShowPending = TEXT("joker"); ShowPendingT = 2.2f; return true; }
+		if (!BestPicks.empty() && Game.JokerCraft(BestPicks, BestCell)) { ShowJokerWave = Game.Wave; ShowPending = TEXT("joker"); ShowPendingT = 2.2f; return true; }
 	}
 	// 3) 먹이기: 준비 단계마다 한 번. 위력을 15% 넘게 깎지 않는 족보 중 경험치가 가장 많은 것 (손에 카드가 있어 빈칸을 다시 채울 수 있을 때)
-	if (!Game.Hand.empty() && ShowFeedWave != Game.Wave)
+	if (!Game.Hand.empty() && Game.Wave >= ShowFeedWave + 3 && Game.Synergies.size() >= 6) // 판에 족보가 보이게 먹이기는 드물게 (12/1 1차 촬영: 판이 비어 보임)
 	{
 		const double Before = PowerOf(Game);
 		int32 BestS = -1;
@@ -125,7 +126,9 @@ bool SPDBoardWidget::ShowAct()
 				const int32 K = CellKey(X, Y);
 				if (!Game.Buildable(X, Y) || Game.Towers.count(K)) continue;
 				const int32 Near = PathNear(Game, X, Y);
-				if (Near == 0) continue;
+				bool bNextTo = false;
+				for (const int32 NK : {K - 1, K + 1, K - Cols, K + Cols}) bNextTo = bNextTo || Game.Towers.count(NK);
+				if (Near == 0 && !bNextTo) continue; // 길 옆 또는 타워 옆 (족보 덩어리가 커지게)
 				for (int32 I = 0; I < (int32)Game.Hand.size(); ++I)
 				{
 					FPDTowerMap Tw = Game.Towers;
