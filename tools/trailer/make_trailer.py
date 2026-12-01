@@ -4,7 +4,7 @@
   python make_trailer.py --lang ko --video run_ko.mp4 --title title.png --music jazz_1.wav --font malgunbd.ttf --out trailer_ko.mp4
   옵션: --size 1920x1080 (기본) 또는 3840x2160, --fps 60, --nvenc (윈도 NVIDIA)
 글자는 PIL 로 투명 PNG 를 그려 얹는다 (ffmpeg drawtext 의 글꼴 · 이스케이프 문제를 피한다).
-CLIPS 의 시각은 12/1 2차 촬영(capture2) 원본 기준. 다시 찍으면 shot_times(스크린샷 ↔ 영상 시각 맞추기)로 고친다.
+CLIPS 의 시각은 12/1 3차 촬영(capture3) 원본 기준. 다시 찍으면 shot_times(스크린샷 ↔ 영상 시각 맞추기)로 고친다.
 """
 import argparse, os, subprocess, tempfile
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -12,26 +12,26 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 # (시작 초, 길이, 글자 줄). 글자 없는 장면은 ''
 CLIPS = {
     'ko': [
-        (0.8, 3.4, '카드 한 장, 타워 하나'),
-        (131.8, 3.8, '붙여 놓으면 포커 족보'),
-        (9.6, 3.0, '족보를 합치고'),
-        (155.0, 3.8, '조커를 만들고'),
-        (437.0, 4.6, '이상한 나라의 상위 조커를 깨운다'),
-        (760.0, 7.0, ''),
-        (827.0, 6.0, '최종 보스까지 30 · 60 · 100웨이브'),
-        (185.6, 4.0, '칵테일 60종으로 매 판 다른 빌드'),
-        (876.0, 3.0, ''),
+        (186.0, 3.6, '카드 한 장, 타워 하나'),
+        (801.9, 2.6, '붙여 놓으면 포커 족보'),
+        (14.3, 2.4, '족보를 합치고'),
+        (93.5, 3.0, '조커를 만들고'),
+        (657.0, 3.2, '이상한 나라의 상위 조커를 깨운다'),
+        (774.0, 7.0, ''),
+        (853.5, 6.0, '최종 보스까지 30 · 60 · 100웨이브'),
+        (181.5, 4.2, '칵테일 60종으로 매 판 다른 빌드'),
+        (866.5, 3.0, ''),
     ],
     'en': [
-        (0.8, 3.4, 'One card. One tower.'),
-        (103.8, 3.8, 'Side by side makes a poker hand'),
-        (13.0, 3.0, 'Fuse your hands'),
-        (101.2, 3.2, 'Craft Jokers'),
-        (331.5, 4.6, 'Awaken Upper Jokers from Wonderland'),
-        (640.0, 7.0, ''),
-        (670.0, 6.0, 'Final bosses at 30 · 60 · 100 waves'),
-        (155.0, 4.0, '60 cocktails, a new build every run'),
-        (715.5, 3.0, ''),
+        (141.4, 3.2, 'One card. One tower.'),
+        (756.2, 3.6, 'Side by side makes a poker hand'),
+        (14.0, 2.4, 'Fuse your hands'),
+        (139.0, 2.4, 'Craft Jokers'),
+        (340.2, 3.0, 'Awaken Upper Jokers from Wonderland'),
+        (730.0, 7.0, ''),
+        (799.5, 6.0, 'Final bosses at 30 · 60 · 100 waves'),
+        (187.8, 4.2, '60 cocktails, a new build every run'),
+        (808.5, 3.0, ''),
     ],
 }
 END = {'ko': ('바 앨리스: 늦은 밤의 포커', '스팀 위시리스트에 추가하세요'),
