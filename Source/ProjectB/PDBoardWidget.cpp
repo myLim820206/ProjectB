@@ -463,6 +463,9 @@ void SPDBoardWidget::SaveSettings() const
 
 void SPDBoardWidget::SaveProgress()
 {
+#if !UE_BUILD_SHIPPING
+	if (bShowcase) return; // 촬영 판(-pdshowcase)은 모두 열어 둔 상태라 저장하지 않는다
+#endif
 	CheckAchievements(); // 저장할 때마다 도전 과제를 확인한다 (판 끝 · 구매 · 숨은 채널 · 도감이 바뀔 때)
 	SavedDiscovered = Game.Discovered;
 	SavedUpper = Game.UpperFound;
@@ -788,6 +791,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 			}
 		}
 	}
+	TickShowcase(InDeltaTime); // -pdshowcase: 스팀 상점 촬영 (DOC/design/46)
 #endif
 	const double TickT0 = FPlatformTime::Seconds();
 	const float Dt = FMath::Min(InDeltaTime, 0.05f);

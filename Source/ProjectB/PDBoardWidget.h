@@ -105,6 +105,15 @@ private:
 	void PaintModeSel(FCanvas& C) const;
 	// 넥스트 페스트 데모 (D-507, PDBoardDemo.cpp): 정식판 안내 창 (잠긴 것을 눌렀을 때) · 데모 종료 화면 (판 끝 결과 화면 다음). 정식판에서는 늘 -1
 	bool bCleanShot = false;               // 시험용 촬영(-pdearly): 배속 표시를 숨기고 마우스를 화면 밖에
+	// 스팀 상점 촬영 (-pdshowcase, PDBoardShowcase.cpp, DOC/design/46): 봇이 30 모드를 진행하며 장면마다 스크린샷. 개발 빌드만
+	bool bShowcase = false;                // 켜지면 진행 저장 안 함
+	float ShowT = -1.f, ShowActT = 0.f, ShowWaveT = 0.f, ShowRewardT = 0.f, ShowEndT = 0.f, ShowPendingT = 0.f;
+	int32 ShowShotN = 0, ShowWaveShot = -1, ShowBossShot = -1, ShowFeedWave = -1;
+	bool bShowFused = false, bShowRewardShot = false, bShowEndShot = false;
+	const TCHAR* ShowPending = TEXT("");
+	void TickShowcase(float InDeltaTime);
+	bool ShowAct();
+	void ShowShot(const TCHAR* Scene);
 	int32 DemoCard = -1;                   // -1 없음, 0 정식판 안내 창, 1 데모 종료 화면
 	bool bDemoCleared = false;             // 종료 화면 위에 '30 모드 클리어!'
 	void OpenDemoCard(int32 Kind);
