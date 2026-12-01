@@ -436,6 +436,7 @@ void SPDBoardWidget::LoadUserData()
 	if (FParse::Param(FCommandLine::Get(), TEXT("pdunlock")) && !PD::DemoBuild) ModesCleared = 0xF; // 시험용: 모드 모두 열기 (데모에서는 안 됨)
 #if !UE_BUILD_SHIPPING
 	if (FParse::Param(FCommandLine::Get(), TEXT("pdsettings"))) bSettings = true; // 시험용: 환경 설정 창을 연 채 시작 (화면 찍어 보기, D-393)
+	if (FParse::Param(FCommandLine::Get(), TEXT("pdlayout"))) GPDLayout.bOn = true; // 시험용: 레이아웃 검사 (F2, D-365)를 켠 채 시작 → Saved/Logs/PDLayout.log (언어별 자동 촬영과 같이)
 #endif
 #endif
 }
