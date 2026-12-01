@@ -34,10 +34,28 @@ CLIPS = {
         (808.5, 3.0, ''),
     ],
 }
+# 일 · 중 자막은 영어판 녹화(같은 시각)에 얹는다. 글꼴은 Bagel Fat One 에 한자 · 가나가 없어
+# ja · zh-Hant 는 Mochiy Pop One, zh-Hans 는 ZCOOL KuaiLe (모두 OFL) 를 쓴다.
+TEXTS = {
+    'ja': ['カード1枚、タワー1つ', '並べればポーカーの役', '役を合成して', 'ジョーカーを作り',
+           '不思議の国の上位ジョーカーを目覚めさせる', '', '最終ボスは30・60・100ウェーブ', 'カクテル60種で毎回ちがうビルド', ''],
+    'zh-Hans': ['一张牌，一座塔', '相邻摆放组成扑克牌型', '合成牌型', '制作小丑',
+                '唤醒来自仙境的上位小丑', '', '最终首领在第30·60·100波', '60种鸡尾酒，每局都是新构筑', ''],
+    'zh-Hant': ['一張牌，一座塔', '相鄰擺放組成撲克牌型', '合成牌型', '製作小丑',
+                '喚醒來自仙境的上位小丑', '', '最終首領在第30·60·100波', '60種雞尾酒，每局都是新構築', ''],
+}
+for _l, _t in TEXTS.items():
+    CLIPS[_l] = [(st, du, tx) for (st, du, _), tx in zip(CLIPS['en'], _t)]
 END = {'ko': ('바 앨리스: 늦은 밤의 포커', '스팀 위시리스트에 추가하세요'),
-       'en': ('Bar Alice: Late Night Poker', 'Wishlist now on Steam')}
+       'en': ('Bar Alice: Late Night Poker', 'Wishlist now on Steam'),
+       'ja': ('Bar Alice: Late Night Poker', 'Steamでウィッシュリストに追加'),
+       'zh-Hans': ('Bar Alice: Late Night Poker', '在 Steam 加入愿望单'),
+       'zh-Hant': ('Bar Alice: Late Night Poker', '在 Steam 加入願望清單')}
 END_LEN = 5.0
 FADE = 0.15
+FONT_INDEX = 0
+GLOW = (255, 90, 190)   # 분홍 빛 + 노란 글씨 (임씨 12/1)
+CORE = (255, 235, 120, 250)
 
 
 def run(cmd):
@@ -50,7 +68,7 @@ def caption_png(path, text, W, H, font, sub=None, center=False):
     f1 = ImageFont.truetype(font, int(78 * s), index=FONT_INDEX)
     f2 = ImageFont.truetype(font, int(46 * s), index=FONT_INDEX)
     d = ImageDraw.Draw(img)
-    lines = [(text, f1, (255, 120, 200))] + ([(sub, f2, (130, 220, 255))] if sub else [])
+    lines = [(text, f1, GLOW)] + ([(sub, f2, (130, 220, 255))] if sub else [])
     y = H * (0.40 if center else 0.79) - (f1.size * 0.75 if sub else 0)
     glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
@@ -73,7 +91,7 @@ def caption_png(path, text, W, H, font, sub=None, center=False):
     for t, f, col in lines:
         w = cd.textlength(t, font=f)
         x = (W - w) / 2
-        cd.text((x, y), t, font=f, fill=(255, 245, 250, 235))
+        cd.text((x, y), t, font=f, fill=CORE)
         y += f.size * 1.5
     core = core.filter(ImageFilter.GaussianBlur(0.6 * s))
     img = Image.alpha_composite(img, core)
@@ -92,10 +110,14 @@ def main():
     ap.add_argument('--size', default='1920x1080')
     ap.add_argument('--fps', type=int, default=60)
     ap.add_argument('--nvenc', action='store_true')
+    ap.add_argument('--glow', default='255,90,190', help='자막 빛 색 R,G,B')
+    ap.add_argument('--core', default='255,235,120,250', help='자막 글씨 속 색 R,G,B,A')
     ap.add_argument('--offset', type=float, default=0.0, help='영상 시각 보정 (초)')
     a = ap.parse_args()
-    global FONT_INDEX
+    global FONT_INDEX, GLOW, CORE
     FONT_INDEX = a.font_index
+    GLOW = tuple(int(v) for v in a.glow.split(','))
+    CORE = tuple(int(v) for v in a.core.split(','))
     W, H = map(int, a.size.split('x'))
     enc = ['-c:v', 'h264_nvenc', '-preset', 'p6', '-cq', '18', '-b:v', '0'] if a.nvenc else ['-c:v', 'libx264', '-preset', 'medium', '-crf', '18']
     tmp = tempfile.mkdtemp(prefix='trailer_')
@@ -137,6 +159,5 @@ def main():
     print(a.out, f'{total:.1f}s')
 
 
-FONT_INDEX = 0
 if __name__ == '__main__':
     main()
