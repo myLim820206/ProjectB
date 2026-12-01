@@ -126,6 +126,8 @@ bool SPDBoardWidget::ShowAct()
 				const int32 K = CellKey(X, Y);
 				if (!Game.Buildable(X, Y) || Game.Towers.count(K)) continue;
 				const int32 Near = PathNear(Game, X, Y);
+				int32 Band = 0; // 이 칸 좌우 2열 안 타워 수: 판 한쪽에 몰리지 않게 (12/1 3차: 오른쪽이 비어 보임)
+				for (const auto& KV : Game.Towers) Band += FMath::Abs(KV.second.X - X) <= 2;
 				bool bNextTo = false;
 				for (const int32 NK : {K - 1, K + 1, K - Cols, K + Cols}) bNextTo = bNextTo || Game.Towers.count(NK);
 				if (Near == 0 && !bNextTo) continue; // 길 옆 또는 타워 옆 (족보 덩어리가 커지게)
@@ -137,7 +139,7 @@ bool SPDBoardWidget::ShowAct()
 					T.X = X;
 					T.Y = Y;
 					Tw[K] = T;
-					const double V = (double)BoardPower(Tw, Game.CharmMask(), &Game.Mods) * (1.0 + 0.04 * Near) + ((X * 31 + Y * 17) % 7) * 1e-6;
+					const double V = (double)BoardPower(Tw, Game.CharmMask(), &Game.Mods) * (1.0 + 0.04 * Near) / (1.0 + 0.04 * Band) + ((X * 31 + Y * 17) % 7) * 1e-6;
 					if (V > BestV) { BestV = V; BI = I; BK = K; }
 				}
 			}
