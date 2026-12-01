@@ -1,0 +1,10 @@
+﻿window: -8,-31 - 3848,2168  title: Bar Alice: Late Night Poker (64-bit Development PCD3D_SM5) 
+game exited: True after 879s
+shots: 51
+  board: 25
+  fuse: 1
+  boss: 11
+  cocktail: 5
+  joker: 7
+  upper: 1
+  clear: 1

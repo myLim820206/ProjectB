@@ -1,0 +1,33 @@
+# exact ffprobe of the 4K originals (E:\work\PB_check_pkg\capture3)
+run_ko.mp4
+  [STREAM]
+  codec_name=h264
+  width=3840
+  height=2160
+  r_frame_rate=60/1
+  start_time=0.000000
+  duration=873.533008
+  nb_frames=52412
+  [/STREAM]
+  [FORMAT]
+  start_time=0.000000
+  duration=873.533008
+  size=3538432392
+  bit_rate=32405712
+  [/FORMAT]
+run_en.mp4
+  [STREAM]
+  codec_name=h264
+  width=3840
+  height=2160
+  r_frame_rate=60/1
+  start_time=0.000000
+  duration=816.100000
+  nb_frames=48966
+  [/STREAM]
+  [FORMAT]
+  start_time=0.000000
+  duration=816.100000
+  size=3029473573
+  bit_rate=29697081
+  [/FORMAT]

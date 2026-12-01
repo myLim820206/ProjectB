@@ -1,0 +1,9 @@
+# segment start times in the original 4K runs (seconds, h:mm:ss)
+run_ko_720_00.mp4	start=0.00s	(0:00:00.00)	duration=241.67s
+run_ko_720_01.mp4	start=241.67s	(0:04:01.67)	duration=241.67s
+run_ko_720_02.mp4	start=483.33s	(0:08:03.33)	duration=241.67s
+run_ko_720_03.mp4	start=725.00s	(0:12:05.00)	duration=148.53s
+run_en_720_00.mp4	start=0.00s	(0:00:00.00)	duration=241.67s
+run_en_720_01.mp4	start=241.67s	(0:04:01.67)	duration=241.67s
+run_en_720_02.mp4	start=483.33s	(0:08:03.33)	duration=241.67s
+run_en_720_03.mp4	start=725.00s	(0:12:05.00)	duration=91.10s
