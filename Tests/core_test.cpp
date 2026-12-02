@@ -2032,6 +2032,8 @@ static float GJokerSlack = 0.f;  // 조커를 만드는 문턱: 판 위력이 �
 static long GUpperMask = -1;     // 열 상위 조커 (1 << 번호), -1 = 그대로 (study 의 16번째 인자, #106)
 static long GJokerMask = -1;     // 열 조커 (1 << EPDJoker), -1 = 그대로
 static bool GNoUpperMerge = false; // 상위 조커를 합치지 않음 (이슈 #135: 재료가 다른 상위 조커로 안 빠졌을 때 조합 가능 확률). 짝 옆에 두는 덤은 D-514 로 없앰
+static bool GNoSameMerge = false;  // 같은 조커 합치기를 하지 않음 (QA 재측정: D-515 같은 종류 합치기의 몫을 가름)
+static float GMergeK = 0.f;        // 같은 조커 합치기 배율 갈래 (0 = 게임 값 JokerMergeBonus)
 static int GSeedBase = 0;        // 판 씨앗 시작 (여러 프로세스로 나눠 돌리기)
 static bool GAimSF = false;      // 스트레이트 플러시 노림 (D-490): 같은 무늬 줄을 합성 · 먹이기 · 조커 재료로 쓰지 않고 지키며, 줄을 늘리는 자리에 덤
 static bool GLuckyOn = true;     // 행운의 한 장 켬 (QA: 끈 판과 비교)
@@ -2167,6 +2169,9 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		G.bLucky = GLuckyOn;
 		G.JokerBonusK = GJokerBonus;
 		G.ModeGrowthK = GModeGrowth;
+		if (GMergeK > 0.f) G.JokerMergeK = GMergeK;
+		std::map<int, int> MergeDepth; // 같은 조커 합치기 겹침 (D-515): 칸 → 그 조커가 거친 같은 종류 합치기 수
+		int SameDeep = 0, SameMaxDepth = 0; // 이미 합친 조커를 또 합친 횟수 (×1.3 이 겹침) · 가장 깊은 겹침
 		std::mt19937 R(77 + Run);
 		double TyShare[40] = {}; int TyPh[40] = {}, TyMaxLv[40] = {}; double LvAt[3] = {}; int LvN[3] = {}; // QA 조커 스펙: 종류별 몫 · 레벨
 		double JsShare = 0, JsDmg = 0, JsRate = 0, JsSplash = 0, JsKinds = 0, JsMult = 0; int JsW = 0, JsN = 0; double PowAt[4] = {}, JPowAt[4] = {}; int JCntAt[4] = {};
@@ -2237,6 +2242,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				for (int I = 0; I < (int)Ms.size(); ++I)
 				{
 					if (Ms[I].Upper >= 0 && GNoUpperMerge) continue;
+					if (Ms[I].Upper < 0 && GNoSameMerge) continue;
 					FPDGame Copy = G;
 					if (!Copy.MergeJokers(I)) continue;
 					FPDTowerMap Tw = Copy.Towers;
@@ -2245,7 +2251,16 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				}
 				if (BestI < 0) break;
 				const int UpId = Ms[BestI].Upper;
+				const std::vector<int> MCells = Ms[BestI].Cells;
 				if (!G.MergeJokers(BestI)) break;
+				{ // 겹침 기록: 남은 칸이 결과
+					int D = 0;
+					for (int K : MCells) { auto It = MergeDepth.find(K); if (It != MergeDepth.end()) { D = std::max(D, It->second); MergeDepth.erase(It); } }
+					for (int K : MCells) if (G.Towers.count(K) && G.Towers.at(K).IsJoker())
+					{
+						if (UpId < 0) { MergeDepth[K] = D + 1; SameDeep += D > 0; SameMaxDepth = std::max(SameMaxDepth, D + 1); }
+					}
+				}
 				if (UpId < 0) { SameMerges++; RunSame++; continue; } // 같은 종류 합치기 (D-515): 상위 조커와 따로 센다
 				UppersMade++;
 				RunUppers++;
@@ -2514,7 +2529,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 			std::printf("JSTAT seed=%d wave=%d clear=%d jw=%d share=%.3f jdmg=%.2f jrate=%.2f jsplash=%.2f jkinds=%.2f jmult=%.2f pow5=%.0f pow10=%.0f pow15=%.0f pow20=%.0f jpow5=%.0f jpow10=%.0f jpow15=%.0f jpow20=%.0f jc10=%d jc15=%d jc20=%d\n", Run, G.Wave, G.Phase == EPDPhase::Clear, JsW, JsW ? JsShare / JsW : 0., JsN ? JsDmg / JsN : 0., JsN ? JsRate / JsN : 0., JsN ? JsSplash / JsN : 0., JsN ? JsKinds / JsN : 0., JsN ? JsMult / JsN : 0., PowAt[0], PowAt[1], PowAt[2], PowAt[3], JPowAt[0], JPowAt[1], JPowAt[2], JPowAt[3], JCntAt[1], JCntAt[2], JCntAt[3]);
 			{ // UPOSS 줄 (이슈 #135): 상위 조커 30종 웨이브 수 · 처음 웨이브, 기본 조커 10종 등장 · ★ 레벨 조건
 				auto Arr = [](const char* K, const int* V, int N) { std::printf(" %s=", K); for (int I = 0; I < N; ++I) std::printf("%s%d", I ? "," : "", V[I]); };
-				std::printf("UPOSS seed=%d mode=%d upmask=%ld nomerge=%d clear=%d wave=%d phases=%d samemerges=%d", Run, (int)GBotMode, GUpperMask, (int)GNoUpperMerge, G.Phase == EPDPhase::Clear, G.Wave, Phases, RunSame);
+				std::printf("UPOSS seed=%d mode=%d upmask=%ld nomerge=%d nosame=%d clear=%d wave=%d phases=%d samemerges=%d samedeep=%d samemaxdepth=%d mergek=%.2f", Run, (int)GBotMode, GUpperMask, (int)GNoUpperMerge, (int)GNoSameMerge, G.Phase == EPDPhase::Clear, G.Wave, Phases, RunSame, SameDeep, SameMaxDepth, G.JokerMergeK);
 				Arr("pres", UPres, NU); Arr("fpres", UFPres, NU); Arr("preslv", UPresLv, NU); Arr("fpreslv", UFPresLv, NU);
 				Arr("adj", UAdj, NU); Arr("fadj", UFAdj, NU); Arr("adjlv", UAdjLv, NU); Arr("fadjlv", UFAdjLv, NU);
 				Arr("jpres", JPres, NJ); Arr("fjpres", JFPres, NJ); Arr("jlv", JLvOk, NJ); Arr("fjlv", JFLvOk, NJ); Arr("jmax", JMaxLv, NJ);
@@ -2576,7 +2591,7 @@ int main(int Argc, char** Argv)
 		std::printf("   → CHIPS mode=%s upg=%d content=%d clear=%d/%d\n", Argv[3], GBotUpgLv, GBotContent, GBotClears, Runs);
 		GBotMode = EPDMode::Endless; GBotUpgLv = 10; GBotContent = 0;
 	}
-	else if (Runs > 0 && Argc > 9 && std::string(Argv[2]) == "study") // 조커 연구 (이슈 #5): study <모드> <강화> <해금> <조커 비트, -1 그대로> <씨앗 시작> <똑똑한 조커 0/1> <레시피 노림 0/1> [문턱] [스트레이트 플러시 노림 0/1] [행운의 한 장 1/0] [조커 덤, 기본 JokerBonus] [체력 증가율, 0 = 모드 기본] [상위 조커 비트, -1 그대로] [상위 조커 안 합침 0/1]. 해금 3 = 데모 콘텐츠 (D-507)
+	else if (Runs > 0 && Argc > 9 && std::string(Argv[2]) == "study") // 조커 연구 (이슈 #5): study <모드> <강화> <해금> <조커 비트, -1 그대로> <씨앗 시작> <똑똑한 조커 0/1> <레시피 노림 0/1> [문턱] [스트레이트 플러시 노림 0/1] [행운의 한 장 1/0] [조커 덤, 기본 JokerBonus] [체력 증가율, 0 = 모드 기본] [상위 조커 비트, -1 그대로] [상위 조커 안 합침 0/1] [같은 조커 안 합침 0/1] [같은 조커 합치기 배율, 0 = 기본]. 해금 3 = 데모 콘텐츠 (D-507)
 	{
 		GStudy = true;
 		GBotMode = (EPDMode)std::atoi(Argv[3]); GBotUpgLv = std::atoi(Argv[4]); GBotContent = std::atoi(Argv[5]);
@@ -2588,6 +2603,8 @@ int main(int Argc, char** Argv)
 		GModeGrowth = Argc > 14 ? (float)std::atof(Argv[14]) : 0.f; // D-492 갈래
 		GUpperMask = Argc > 15 ? std::atol(Argv[15]) : -1; // 상위 조커 마스크 (#106, 예: 데모 133120 = 11 · 17)
 		GNoUpperMerge = Argc > 16 && std::atoi(Argv[16]) != 0; // 상위 조커 안 합침 (#135)
+		GNoSameMerge = Argc > 17 && std::atoi(Argv[17]) != 0; // 같은 조커 안 합침 (D-515 재측정)
+		GMergeK = Argc > 18 ? (float)std::atof(Argv[18]) : 0.f; // 같은 조커 합치기 배율 갈래
 		BotTest(Runs, false, false, true, true, true, GBotUpgLv > 0);
 	}
 	else if (Runs > 0) { BotTest(Runs, false); BotTest(Runs, false, false, true); BotTest(Runs, false, false, true, true); BotTest(Runs, false, false, true, true, true); BotTest(Runs, false, false, true, true, true, true); BotTest(Runs, false, true); BotTest(Runs, true); }

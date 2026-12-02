@@ -710,6 +710,7 @@ public:
 	bool bLucky = true;                       // 행운의 한 장 (D-490). QA 가 끈 판과 비교할 때만 false
 	float JokerBonusK = JokerBonus;           // 조커 덤 (D-492). QA 갈래만 바꾼다, 게임은 늘 JokerBonus
 	float ModeGrowthK = 0.f;                  // 15웨이브 뒤 체력 증가율 (D-492). 0 이면 ModeGrowth(Mode). QA 갈래만 바꾼다
+	float JokerMergeK = JokerMergeBonus;      // 같은 조커 합치기 배율 (D-114). QA 갈래만 바꾼다 (D-515 재측정), 게임은 늘 JokerMergeBonus
 	float HpGrowth() const { return ModeGrowthK > 0.f ? ModeGrowthK : ModeGrowth(Mode); }
 	int LuckyHits = 0;                        // 이번 판에 행운의 한 장이 온 횟수 (봇 기록)
 	FPDLucky LuckyLine() const;               // 지금 판의 행운의 한 장 줄 (덱에 남은 카드만 기다림)
