@@ -255,6 +255,20 @@ bool JokerHas(int Joker, EPDJoker K)
 }
 bool UpperStar(int U) { const FPDUpperDef& D = UpperDef(U); return D.Special != EPDUpperSpecial::None || D.bStarPlain; }
 EPDUpperSpecial JokerSpecial(int Joker) { return IsUpperJoker(Joker) ? UpperDef(Joker - UpperBase).Special : EPDUpperSpecial::None; }
+int StarSkillTier(const FPDTower& T, const FPDTreeMods* Tree)
+{
+	if (!T.IsJoker() || !IsUpperJoker(T.Joker) || !UpperStar(T.Joker - UpperBase)) return 0;
+	const int L = T.JLevel + (Tree && Tree->UpperPrep > 0.f ? StarSkillPrep : 0); // 다과회 초대장: 스킬 레벨 −3 (D-517)
+	return L >= StarSkillLv2 ? 2 : L >= StarSkillLv1 ? 1 : 0;
+}
+static bool IsWalrus(int Joker) { return IsUpperJoker(Joker) && UpperDef(Joker - UpperBase).bStarPlain; }
+// 희비극 계열이 함께 노리는 적 수 (첫 목표 빼고). 바다코끼리 Lv10 다섯 적, 트위들 Lv10 한 적 더 (D-517)
+static int ComedyExtras(const FPDTower& T, const FPDTreeMods& Tm)
+{
+	int N = Tm.Up(T) ? 2 : 1;
+	if (StarSkillTier(T, &Tm) >= 1) N += IsWalrus(T.Joker) ? 2 : JokerSpecial(T.Joker) == EPDUpperSpecial::Tweedle ? 1 : 0;
+	return N;
+}
 
 int UpgradeCost(int Level) { return Level < UpgradeMax ? 5 + 5 * Level : 105 + 2 * (Level - UpgradeMax); } // 칩 5, 10, 15 … 20레벨까지 한 종류 1,050 (D-230). 그 뒤는 천천히 (D-238)
 float UpgradeStep(EPDUpgrade U)
@@ -674,22 +688,37 @@ std::vector<FPDSynergy> ApplyEffects(FPDTowerMap& Towers, FPDCharmBits Charms, c
 		if (!J.IsJoker()) continue;
 		const int Kind = J.Joker;
 		const EPDUpperSpecial Sp = JokerSpecial(Kind);
-		float BestPow = -1.f;
+		const int Tier = StarSkillTier(J, &Tm); // ★ 레벨 스킬 (D-517)
+		const bool bTwoCopy = Sp == EPDUpperSpecial::GrinOnly && Tier >= 2; // 사라지는 고양이: 가장 강한 둘
+		float BestPow = -1.f, Best2Pow = -1.f;
 		for (auto& OV : Towers)
 		{
 			FPDTower& O = OV.second;
 			if (&O == &J || O.IsJoker()) continue;
 			const bool bUp = Tm.Up(J); // 트리 조커 강화 또는 조커 레벨 10+
-			const int Reach = (JokerHas(Kind, EPDJoker::Hatter) && bUp) ? 2 : 1;
+			const int Reach = (JokerHas(Kind, EPDJoker::Hatter) && bUp) ? (Sp == EPDUpperSpecial::MadTea && Tier >= 1 ? 3 : 2) : 1; // 미친 다과회 Lv10 자리 바꿔!: 7×7
 			const bool bNear = std::abs(O.X - J.X) <= Reach && std::abs(O.Y - J.Y) <= Reach; // 주변 8칸 (강화한 모자 장수는 24칸)
-			if (JokerHas(Kind, EPDJoker::Baton) && bNear) O.Eff.Rate *= Sp == EPDUpperSpecial::Dormouse ? 1.8f : bUp ? 1.7f : 1.4f;
-			if (JokerHas(Kind, EPDJoker::Hatter) && bNear) { O.Eff.Dmg *= bUp ? 1.8f : 1.5f; O.Eff.Rate *= bUp ? 1.3f : 1.2f; O.Eff.Range *= Sp == EPDUpperSpecial::MadTea ? 30.f : 1.2f; } // D-490 상향. 미친 다과회: 주변 사거리 무한
-			if (JokerHas(Kind, EPDJoker::Harlequin) && !O.Card.IsWild() && O.Card.Suit == J.JSuit) O.Eff.Dmg *= bUp ? 1.6f : 1.3f;
-			const bool bCopyable = Sp == EPDUpperSpecial::RedQueen ? (!O.Card.IsWild() && O.Card.Suit == J.JSuit) : (bNear || Sp == EPDUpperSpecial::GrinOnly); // 붉은 여왕: 판 위 같은 무늬, 웃음만 남은 고양이: 판 전체
+			const bool bSame = !O.Card.IsWild() && O.Card.Suit == J.JSuit;
+			if (JokerHas(Kind, EPDJoker::Baton) && bNear) O.Eff.Rate *= Sp == EPDUpperSpecial::Dormouse ? 1.8f : bUp ? (Sp == EPDUpperSpecial::MockTurtle && Tier >= 1 ? 2.05f : 1.7f) : 1.4f; // 가짜 거북 Lv10 바닷가 학교: 덤 ×1.5
+			if (JokerHas(Kind, EPDJoker::Hatter) && bNear)
+			{
+				const bool bSix = Sp == EPDUpperSpecial::MadTea && Tier >= 2; // 끝나지 않는 6시: 공격력 덤 ×1.5, 연사 +30%
+				O.Eff.Dmg *= bUp ? (bSix ? 2.2f : 1.8f) : 1.5f;
+				O.Eff.Rate *= (bUp ? 1.3f : 1.2f) * (bSix ? 1.3f : 1.f);
+				O.Eff.Range *= Sp == EPDUpperSpecial::MadTea ? 30.f : 1.2f; // D-490 상향. 미친 다과회: 주변 사거리 무한
+			}
+			if (JokerHas(Kind, EPDJoker::Harlequin) && bSame)
+			{
+				O.Eff.Dmg *= bUp ? (Sp == EPDUpperSpecial::RedQueen && Tier >= 1 ? 2.f : 1.6f) : 1.3f; // 붉은 여왕 Lv10 여왕의 행차: 덤 ×5/3
+				if (Sp == EPDUpperSpecial::RedQueen && Tier >= 2) O.Eff.Rate *= 1.4f;                   // 붉은 여왕 Lv30 제자리 달리기
+			}
+			const bool bCopyable = Sp == EPDUpperSpecial::RedQueen ? bSame : (bNear || Sp == EPDUpperSpecial::GrinOnly); // 붉은 여왕: 판 위 같은 무늬, 웃음만 남은 고양이: 판 전체
 			if (JokerHas(Kind, EPDJoker::Mask) && bCopyable)
 			{
 				const float Pow = Sp == EPDUpperSpecial::MockTurtle ? SuitDef(O.Card.Suit).Rate * O.TRate * O.Eff.Rate : (3.f + O.Card.Power()) * SuitDef(O.Card.Suit).Dmg * O.Mult * O.TDmg; // 가짜 거북: 가장 빠른 타워
-				if (Pow > BestPow) { BestPow = Pow; Towers[KV.first].Eff.CopyKey = OV.first; }
+				FPDEffects& JE = Towers[KV.first].Eff;
+				if (Pow > BestPow) { if (bTwoCopy) { Best2Pow = BestPow; JE.CopyKey2 = JE.CopyKey; } BestPow = Pow; JE.CopyKey = OV.first; }
+				else if (bTwoCopy && Pow > Best2Pow) { Best2Pow = Pow; JE.CopyKey2 = OV.first; }
 			}
 		}
 	}
@@ -887,6 +916,7 @@ FPDTowerStats TowerStats(const FPDTower& T, FPDCharmBits Charms, const FPDTreeMo
 		if (JokerHas(T.Joker, EPDJoker::Jack)) { St.Dmg *= bUp ? 5.f : 3.f; St.Rate *= 0.5f; }                    // 아주 강한 한 방
 		if (JokerHas(T.Joker, EPDJoker::Cheshire)) { St.Range = 99.f; if (bUp) St.Dmg *= 1.5f; }                  // 사거리 무한
 		if (JokerHas(T.Joker, EPDJoker::Star)) { St.Dmg *= bUp ? 1.2f : 0.8f; St.Rate = 1.f; St.Range = 99.f; }   // 판 전체 레이저 (모든 적), D-490 상향
+		if (JokerSpecial(T.Joker) == EPDUpperSpecial::Mirror && StarSkillTier(T, &Tm) >= 1) St.Rate /= 0.7f;      // 거울 나라 Lv10 빨라진 거울: 1초 → 0.7초 (D-517)
 	}
 	return St;
 }
@@ -1706,11 +1736,27 @@ double OneTowerPower(const FPDTowerMap& Towers, const FPDTower& T, FPDCharmBits 
 		{
 			if (JokerHas(T.Joker, EPDJoker::Mask) && T.Eff.CopyKey >= 0 && Towers.count(T.Eff.CopyKey)) // 옆 타워 따라 함 (가면 자리에서 그 타워의 사거리로)
 			{
+				static const FPDTreeMods NoTree;
+				const FPDTreeMods& Tm = Tree ? *Tree : NoTree;
+				const int Tier = StarSkillTier(T, &Tm);
+				const EPDUpperSpecial Sp = JokerSpecial(T.Joker);
 				const FPDTowerStats O = TowerStats(Towers.at(T.Eff.CopyKey), Charms, Tree);
-				V = std::max(V, TowerPower(O) * W(T, O.Range));
+				double CopyV = TowerPower(O) * W(T, O.Range) * (Sp == EPDUpperSpecial::GrinOnly && Tier >= 1 ? 1.5 : 1.0); // 넓어지는 미소 (D-517)
+				if (Sp == EPDUpperSpecial::MockTurtle && Tier >= 2) CopyV *= 2.0; // 바닷가재 춤: 두 발
+				if (Sp == EPDUpperSpecial::GrinOnly && Tier >= 2 && T.Eff.CopyKey2 >= 0 && Towers.count(T.Eff.CopyKey2)) // 사라지는 고양이: 둘째도
+				{
+					const FPDTowerStats O2 = TowerStats(Towers.at(T.Eff.CopyKey2), Charms, Tree);
+					CopyV += TowerPower(O2) * W(T, O2.Range) * 1.5;
+				}
+				V = std::max(V, CopyV);
 			}
-			if (JokerHas(T.Joker, EPDJoker::Comedy)) V *= 1.8; // 두 발
+			if (JokerHas(T.Joker, EPDJoker::Comedy)) // 두 발 (강화: 세 발). 바다코끼리 · 트위들 Lv10 은 더 (D-517)
+			{
+				static const FPDTreeMods NoTree;
+				V *= 1.8 + 0.4 * std::max(0, ComedyExtras(T, Tree ? *Tree : NoTree) - 2);
+			}
 			if (JokerHas(T.Joker, EPDJoker::Star)) V *= 4.0;   // 모든 적 (한 번에 적 여럿)
+			if (JokerSpecial(T.Joker) == EPDUpperSpecial::Mirror && StarSkillTier(T, Tree) >= 2) V *= 2.0; // 거울 반사: 한 번 더
 			if (JokerHas(T.Joker, EPDJoker::Bell)) V *= 1.3;   // 멈춤
 		}
 		return V;
@@ -2124,6 +2170,7 @@ bool FPDGame::MergeJokers(int MergeIdx, int TargetCell)
 		E.B = bFirst ? 1 : 0;
 		Ev(E);
 		Sfx(EPDSound::Win);
+		{ FPDTower Was = J; Was.JLevel = 1; StarSkillNote(J, StarSkillTier(Was, &Mods)); } // 재료 레벨을 이어받아 만들자마자 열리면 알림 (D-517)
 		return true;
 	}
 	float Mult = 0.f;
@@ -2137,10 +2184,12 @@ bool FPDGame::MergeJokers(int MergeIdx, int TargetCell)
 		J.TRange = std::max(J.TRange, T.TRange);
 		J.TSplash = std::max(J.TSplash, T.TSplash);
 	}
+	int OldTier = 0; // ★ 끼리 합치면 결과 레벨로 스킬을 다시 판정 (D-517)
 	{ // 레벨 = 위력(Mult) 기준 평균 반올림 (D-516, 예전엔 높은 쪽). 같은 조커 합치기는 늘 두 마리 (D-515)
 		const FPDTower& A = Towers.at(M.Cells[0]);
 		const FPDTower& B = Towers.at(M.Cells[1]);
 		J.JLevel = JokerMergeLevel(A.Mult, A.JLevel, B.Mult, B.JLevel);
+		OldTier = std::max(StarSkillTier(A, &Mods), StarSkillTier(B, &Mods));
 	}
 	J.Mult = Mult * JokerMergeK;
 	J.JXp = 0.f; // 경험치는 0 부터 (D-500)
@@ -2157,6 +2206,7 @@ bool FPDGame::MergeJokers(int MergeIdx, int TargetCell)
 	E.B = (int)M.Cells.size();
 	Ev(E);
 	Sfx(EPDSound::Win);
+	StarSkillNote(J, OldTier);
 	return true;
 }
 
@@ -2203,12 +2253,14 @@ bool FPDGame::Feed(int SynergyIdx)
 	for (int K : Synergies[SynergyIdx].Cells) { const FPDTower& T = Towers.at(K); Val += (3.f + T.Card.Power()) * T.Mult * T.TDmg * T.TRate; }
 	for (int K : Synergies[SynergyIdx].Cells) Towers.erase(K);
 	std::vector<FPDEvent> Evs;
+	std::vector<std::pair<int, int>> Stars; // ★ 스킬이 열린 조커 칸, 예전 단계 (D-517)
 	int Ups = 0;
 	for (auto& KV : Towers)
 	{
 		FPDTower& J = KV.second;
 		if (!J.IsJoker()) continue;
 		const int Old = J.JLevel;
+		const int OldTier = StarSkillTier(J, &Mods);
 		J.Mult += FeedGain(Val, J); // 먹인 위력 흡수 (D-191), 조커마다 자기 단위로 (D-494)
 		if (J.JLevel < JokerMaxLevel) J.JXp += FeedXp;
 		while (J.JLevel < JokerMaxLevel && J.JXp >= JokerXpNeed(J.JLevel)) { J.JXp -= JokerXpNeed(J.JLevel); J.JLevel++; }
@@ -2223,9 +2275,11 @@ bool FPDGame::Feed(int SynergyIdx)
 		E.Dmg = (float)Evs.size();
 		Ups += E.B > 0;
 		Evs.push_back(E);
+		if (StarSkillTier(J, &Mods) > OldTier) Stars.push_back({KV.first, OldTier});
 	}
 	Synergies = ApplyEffects(Towers, CharmMask(), &Mods);
 	for (FPDEvent& E : Evs) { E.Lv = (int)Evs.size(); Ev(E); }
+	for (const auto& St : Stars) StarSkillNote(Towers.at(St.first), St.second);
 	Sfx(EPDSound::Burst, std::min(8, 2 + Ups), Ups > 0 ? 1 : 0);
 	if (Ups > 0) Sfx(EPDSound::Clear);
 	return true;
@@ -2334,12 +2388,43 @@ bool FPDGame::SellTower(int Cell)
 	return true;
 }
 
+float FPDGame::PctHit(FPDEnemy& E, float Frac, float& Dmg)
+{
+	if (!EnemyDef(E.Type).bBoss) return 0.f; // 일반 적은 비율 피해 없음
+	const float F = std::min(Frac, StarPctCap - E.PctDealt);
+	if (F <= 0.f) return 0.f;
+	E.PctDealt += F;
+	Dmg += F * E.MaxHp;
+	return F;
+}
+
+bool FPDGame::StarOnBoard(EPDUpperSpecial Sp, int Tier) const
+{
+	for (const auto& KV : Towers) if (KV.second.IsJoker() && JokerSpecial(KV.second.Joker) == Sp && StarSkillTier(KV.second, &Mods) >= Tier) return true;
+	return false;
+}
+
+void FPDGame::StarSkillNote(const FPDTower& J, int OldTier)
+{
+	const int Tier = StarSkillTier(J, &Mods);
+	if (Tier <= OldTier) return;
+	FPDEvent E;
+	E.Kind = FPDEvent::EKind::StarSkill;
+	E.X = J.X + 0.5f;
+	E.Y = J.Y + 0.5f;
+	E.A = Tier;
+	E.B = J.Joker - UpperBase;
+	Ev(E);
+	Sfx(EPDSound::Win);
+}
+
 bool FPDGame::GainJokerXp(int Key, float Amount, bool bQuiet)
 {
 	auto It = Towers.find(Key);
 	if (It == Towers.end() || !It->second.IsJoker() || It->second.JLevel >= JokerMaxLevel) return false;
 	FPDTower& J = It->second;
 	const int Old = J.JLevel;
+	const int OldTier = StarSkillTier(J, &Mods);
 	J.JXp += Amount;
 	while (J.JLevel < JokerMaxLevel && J.JXp >= JokerXpNeed(J.JLevel)) { J.JXp -= JokerXpNeed(J.JLevel); J.JLevel++; }
 	if (J.JLevel >= JokerMaxLevel) J.JXp = 0.f;
@@ -2356,6 +2441,7 @@ bool FPDGame::GainJokerXp(int Key, float Amount, bool bQuiet)
 	{
 		bReapply = true; // 레벨 10 강화 등 효과는 다음 갱신 처음에 다시 (타워를 도는 중일 수 있어서)
 		Sfx(EPDSound::Clear);
+		StarSkillNote(J, OldTier);
 	}
 	return E.B > 0;
 }
@@ -2367,7 +2453,16 @@ void FPDGame::Hit(FPDEnemy& E, float Dmg, float Slow)
 	if (Has(EPDCharm::BossHunter) && EnemyDef(E.Type).bBoss) Dmg *= 1.4f; // 보스 사냥꾼 (D-234)
 	if (Has(EPDCharm::OldWatch) && Phase == EPDPhase::Wave && NextBossWave() == Wave) Dmg *= 1.3f; // 낡은 회중시계 (D-239)
 	if (Has(EPDCharm::FirstBeat) && Phase == EPDPhase::Wave && Time - WaveStartT < 10.f) Dmg *= 1.5f; // 첫 박자 (D-239)
-	if (Armor > 0.f && !Has(EPDCharm::Pierce)) Dmg = std::max(Dmg * 0.25f, Dmg - Armor); // 방패: 한 방 피해를 깎는다 (최소 25%)
+	// ★ 레벨 스킬 (D-517): 때린 타워
+	const FPDTower* Src = nullptr;
+	if (HitSrc >= 0) { auto It = Towers.find(HitSrc); if (It != Towers.end() && It->second.IsJoker()) Src = &It->second; }
+	const int SrcTier = Src ? StarSkillTier(*Src, &Mods) : 0;
+	const EPDUpperSpecial SrcSp = Src ? JokerSpecial(Src->Joker) : EPDUpperSpecial::None;
+	const bool bBoss = EnemyDef(E.Type).bBoss;
+	const bool bVorpal = SrcSp == EPDUpperSpecial::Jabberwock && SrcTier >= 2 && bBoss; // 보팔 검: 보스 방어력 무시
+	if (E.WeakT > 0.f) Dmg *= 1.f + E.Weak; // 약점: 받는 피해 +%
+	const float ArmorNow = bVorpal ? 0.f : Armor * (1.f - (E.ArmorCutT > 0.f ? E.ArmorCut : 0.f)); // 방어력 깎기 (비율)
+	if (ArmorNow > 0.f && !Has(EPDCharm::Pierce)) Dmg = std::max(Dmg * 0.25f, Dmg - ArmorNow); // 방패: 한 방 피해를 깎는다 (최소 25%)
 	if (E.Type == EPDEnemy::Counter && HitSrc >= 0) // 카드 카운터 (D-334): 맞은 무늬 내성이 쌓이고 다른 무늬는 풀린다
 	{
 		auto It = Towers.find(HitSrc);
@@ -2381,9 +2476,29 @@ void FPDGame::Hit(FPDEnemy& E, float Dmg, float Slow)
 			}
 		}
 	}
+	if (bVorpal && E.JabPct < JabPctMax) E.JabPct += PctHit(E, std::min(JabPctHit, JabPctMax - E.JabPct), Dmg); // 보팔 검: 최대 체력 0.5% 씩, 보스마다 10% 까지
 	if (E.Shield > 0.f) { const float A = std::min(E.Shield, Dmg); E.Shield -= A; Dmg -= A; } // 수호자 보호막 · 보호막 변이가 먼저 받는다
 	E.Hp -= Dmg;
 	if (Slow > 0.f) { E.SlowT = 1.2f; E.SlowAmt = std::max(E.SlowAmt, Slow); }
+	if (IsUpperJoker(Src ? Src->Joker : -1) && SrcTier >= 2 && UpperDef(Src->Joker - UpperBase).bStarPlain) // 바다코끼리 Lv30 굴 껍데기 벗기기: 방어력 −30% 4초, 두 번까지
+	{
+		E.ArmorCut = std::min(ArmorCutMax, (E.ArmorCutT > 0.f ? E.ArmorCut : 0.f) + ArmorCutStep);
+		E.ArmorCutT = ArmorCutTime;
+	}
+	if (SrcSp == EPDUpperSpecial::Tweedle && SrcTier >= 2 && HitClown >= 0 && HitClown < 4) // 트위들 Lv30 말다툼: 5초 안에 광대 무늬 둘 → 약점
+	{
+		if (E.TwT <= 0.f) E.TwSuits = 0;
+		E.TwSuits |= (uint8_t)(1u << HitClown);
+		E.TwT = 5.f;
+		if (E.TwSuits & (E.TwSuits - 1)) { Weaken(E, StarWeak, 5.f); E.TwSuits = 0; E.TwT = 0.f; }
+	}
+	if (bBoss && E.Hp > 0.f && !E.bQueenCut && E.Hp < E.MaxHp * QueenCutAt && StarOnBoard(EPDUpperSpecial::QueenHearts, 2)) // 하트 여왕 Lv30 목을 쳐라!: 보스마다 한 번 8%
+	{
+		E.bQueenCut = true;
+		float Cut = 0.f;
+		PctHit(E, QueenCutPct, Cut);
+		E.Hp -= Cut;
+	}
 	if (E.Hp > 0.f) return;
 	E.bDead = true;
 	Kills++;
@@ -2436,7 +2551,7 @@ void FPDGame::Hit(FPDEnemy& E, float Dmg, float Slow)
 }
 
 // 쏘기: 즉시 발사체(ShotSpeed 0: 레이저·번개·로열·체셔)는 바로 맞히고, 나머지는 발사체를 띄운다
-void FPDGame::Fire(const FPDTower& T, FPDEnemy& Target, float Dmg, float Splash, float Slow, int Crits)
+void FPDGame::Fire(const FPDTower& T, FPDEnemy& Target, float Dmg, float Splash, float Slow, int Crits, int ClownSuit)
 {
 	const float TX = T.X + 0.5f, TY = T.Y + 0.5f;
 	const FPDPoint P = Path.At(Target.D);
@@ -2456,6 +2571,7 @@ void FPDGame::Fire(const FPDTower& T, FPDEnemy& Target, float Dmg, float Splash,
 	Pr.bJokerSrc = T.IsJoker();
 	Pr.bHand = T.Eff.Hand >= 0 || T.IsJoker();
 	Pr.Suit = T.IsJoker() ? EPDSuit::Wild : T.Card.Suit;
+	Pr.ClownSuit = (int8_t)ClownSuit;
 	FPDEvent Sh;
 	Sh.Kind = FPDEvent::EKind::Shot;
 	Sh.X = TX;
@@ -2493,8 +2609,9 @@ void FPDGame::Explode(const FPDProjectile& P, FPDEnemy* Target)
 {
 	FPDPoint At{P.TX, P.TY};
 	const bool bHitTarget = Target && !Target->bDead;
-	struct FSrcScope { int& R; bool& J; int Old; bool OldJ; ~FSrcScope() { R = Old; J = OldJ; } } Scope{HitSrc, bHitJoker, HitSrc, bHitJoker};
+	struct FSrcScope { int& R; bool& J; int& C; int Old; bool OldJ; int OldC; ~FSrcScope() { R = Old; J = OldJ; C = OldC; } } Scope{HitSrc, bHitJoker, HitClown, HitSrc, bHitJoker, HitClown};
 	HitSrc = P.Src;
+	HitClown = P.ClownSuit;
 	bHitJoker = P.bJokerSrc;
 	if (bHitTarget)
 	{
@@ -2835,6 +2952,9 @@ void FPDGame::Update(float Dt)
 		E.SlowT = std::max(0.f, E.SlowT - Dt);
 		if (E.SlowT <= 0.f) E.SlowAmt = 0.f; // 둔화가 끝나면 세기도 지운다 (가장 센 둔화가 계속 남지 않게)
 		E.StopT = std::max(0.f, E.StopT - Dt);
+		if (E.ArmorCutT > 0.f && (E.ArmorCutT -= Dt) <= 0.f) { E.ArmorCutT = 0.f; E.ArmorCut = 0.f; } // ★ 스킬 상태 (D-517)
+		if (E.WeakT > 0.f && (E.WeakT -= Dt) <= 0.f) { E.WeakT = 0.f; E.Weak = 0.f; }
+		if (E.TwT > 0.f && (E.TwT -= Dt) <= 0.f) { E.TwT = 0.f; E.TwSuits = 0; }
 		const float Rg = EnemyDef(E.Type).Regen + ((E.Mut & MutRegen) ? Boss::MutRegen : 0.f); // 재생하는 변이
 		if (Rg > 0.f && !E.bDead) E.Hp = std::min(E.MaxHp, E.Hp + E.MaxHp * Rg * Dt);
 		float PileK = 1.f;
@@ -2862,6 +2982,41 @@ void FPDGame::Update(float Dt)
 		FPDTower& T = KV.second;
 		if (T.StunT > 0.f) { T.StunT -= Dt; continue; } // 파괴자에게 기절
 		T.Cd -= Dt;
+		if (T.IsJoker() && JokerHas(T.Joker, EPDJoker::Bell)) // 방울: 8초마다 사거리 안 적을 1.5초 멈춘다. 쏘는 쿨다운과 따로 센다 (예전엔 쏠 수 있는 틱에만 시계가 가서 적이 사거리 안에 있으면 주기가 크게 늘었다)
+		{
+			const int JK = T.Joker;
+			const EPDUpperSpecial JSp = JokerSpecial(JK);
+			const int Tier = StarSkillTier(T, Tm);
+			const bool bUp = Mods.Up(T);
+			const float TX = T.X + 0.5f, TY = T.Y + 0.5f;
+			const bool bRabbit = JSp == EPDUpperSpecial::WhiteRabbit; // 흰 토끼: 10초마다 판 전체 1초 (Lv10 회중시계 태엽: 7초)
+			const bool bDorm = JSp == EPDUpperSpecial::Dormouse;
+			const bool bMolasses = bDorm && Tier >= 2;                // 겨울잠쥐 Lv30 당밀 우물: 판 전체, 보스는 둔화
+			const bool bFlamingo = IsUpperJoker(JK) && JK - UpperBase == 21; // 홍학 크로케: 멈춘 적이 받는 피해 +30% (DOC/design/18)
+			const float BellR = (bRabbit || bMolasses) ? 99.f : TowerStats(T, Mask, Tm).Range;
+			const float Period = bRabbit ? (Tier >= 1 ? 7.f : 10.f) : (bUp ? 5.f : 8.f) * (bDorm && Tier >= 1 ? 0.75f : 1.f); // 강화: 5초마다 2초, 겨울잠쥐 Lv10 꾸벅꾸벅 ×0.75
+			const float StopFor = bRabbit ? 1.f : bUp ? 2.f : 1.5f;
+			T.Timer += Dt;
+			if (T.Timer >= Period)
+			{
+				T.Timer = 0.f;
+				for (FPDEnemy& E : Enemies)
+				{
+					const FPDPoint P = Path.At(E.D);
+					if (E.bDead || std::hypot(P.X - TX, P.Y - TY) > BellR) continue;
+					if (bMolasses && EnemyDef(E.Type).bBoss) { E.SlowT = std::max(E.SlowT, 1.5f); E.SlowAmt = std::max(E.SlowAmt, 0.5f); continue; }
+					E.StopT = std::max(E.StopT, StopFor);
+					if (bRabbit && Tier >= 2) Weaken(E, StarWeak, 3.f); // 흰 토끼 Lv30 늦었어!
+					if (bFlamingo) Weaken(E, StarWeak, StopFor);
+				}
+				FPDEvent B;
+				B.Kind = FPDEvent::EKind::Bell;
+				B.X = TX;
+				B.Y = TY;
+				B.R = std::min(BellR, 30.f);
+				Ev(B);
+			}
+		}
 		if (T.Cd > 0.f) continue;
 		FPDTowerStats St = TowerStats(T, Mask, Tm);
 		St.Dmg *= HexFactor(T); // 저주술사 근처 · 저주하는 변이
@@ -2874,14 +3029,26 @@ void FPDGame::Update(float Dt)
 		const float TX = T.X + 0.5f, TY = T.Y + 0.5f;
 		const int JK = T.IsJoker() ? T.Joker : -1;
 		const EPDUpperSpecial JSp = JokerSpecial(JK);
+		const int Tier = StarSkillTier(T, Tm); // ★ 레벨 스킬 (D-517)
+		const float CopyK = (bUp ? 1.3f : 1.f) * (JSp == EPDUpperSpecial::GrinOnly && Tier >= 1 ? 1.5f : 1.f); // 강화: 따라 한 공격 ×1.3, 넓어지는 미소 ×1.5
+		bool bCopied = false;
+		FPDTowerStats Copy2{};
+		bool bCopy2 = false;
 		if (JokerHas(JK, EPDJoker::Mask) && T.Eff.CopyKey >= 0 && Towers.count(T.Eff.CopyKey)) // 웃는 가면: 옆 타워가 더 세면 그대로 따라 함
 		{
 			const FPDTowerStats O = TowerStats(Towers.at(T.Eff.CopyKey), Mask, Tm);
-			St.Dmg = std::max(St.Dmg, O.Dmg * (bUp ? 1.3f : 1.f)); // 강화: 따라 한 공격 ×1.3
+			bCopied = O.Dmg * CopyK > St.Dmg;
+			St.Dmg = std::max(St.Dmg, O.Dmg * CopyK);
 			St.Rate = std::max(St.Rate, O.Rate);
 			St.Range = std::max(St.Range, O.Range);
 			St.Splash = std::max(St.Splash, O.Splash);
 			St.Slow = std::max(St.Slow, O.Slow);
+			if (JSp == EPDUpperSpecial::GrinOnly && Tier >= 2 && T.Eff.CopyKey2 >= 0 && Towers.count(T.Eff.CopyKey2)) // 사라지는 고양이: 둘째 타워도 동시에
+			{
+				Copy2 = TowerStats(Towers.at(T.Eff.CopyKey2), Mask, Tm);
+				Copy2.Dmg *= CopyK * std::max(1.f, St.Rate * Dt);
+				bCopy2 = true;
+			}
 		}
 		St.Dmg *= std::max(1.f, St.Rate * Dt); // 한 틱(0.05초)보다 빨리 쏘면 남는 만큼 피해로 몰아준다
 		auto RollCrit = [&]() { // 치명타 횟수: 100%를 넘은 만큼 확정 + 나머지는 확률
@@ -2889,27 +3056,6 @@ void FPDGame::Update(float Dt)
 			if (std::uniform_real_distribution<float>(0.f, 1.f)(Rng) < St.Crit - N) N++;
 			return N;
 		};
-		if (JokerHas(JK, EPDJoker::Bell)) // 방울: 8초마다 사거리 안 적을 1.5초 멈춘다
-		{
-			const bool bRabbit = JSp == EPDUpperSpecial::WhiteRabbit; // 흰 토끼: 10초마다 판 전체 1초
-			const float BellR = bRabbit ? 99.f : St.Range;
-			T.Timer += Dt;
-			if (T.Timer >= (bRabbit ? 10.f : bUp ? 5.f : 8.f)) // 강화: 5초마다 2초
-			{
-				T.Timer = 0.f;
-				for (FPDEnemy& E : Enemies)
-				{
-					const FPDPoint P = Path.At(E.D);
-					if (!E.bDead && std::hypot(P.X - TX, P.Y - TY) <= BellR) E.StopT = std::max(E.StopT, bRabbit ? 1.f : bUp ? 2.f : 1.5f);
-				}
-				FPDEvent B;
-				B.Kind = FPDEvent::EKind::Bell;
-				B.X = TX;
-				B.Y = TY;
-				B.R = std::min(BellR, 30.f);
-				Ev(B);
-			}
-		}
 		if (JokerHas(JK, EPDJoker::Star)) // 스타: 판 전체 레이저, 모든 적에게
 		{
 			bool bAny = false;
@@ -2921,6 +3067,13 @@ void FPDGame::Update(float Dt)
 			bHitJoker = true;
 			for (FPDEnemy& E : Enemies) if (!E.bDead) { Hit(E, SD, 0.f); if (bMirror && MirrorSuit == (int)EPDSuit::Club) { E.SlowT = std::max(E.SlowT, 1.5f); E.SlowAmt = std::max(E.SlowAmt, 0.35f); } bAny = true; }
 			if (bMirror) T.Cycle++;
+			if (bMirror && Tier >= 2 && bAny) // 거울 나라 Lv30 거울 반사: 한 번 더, 다음 무늬로
+			{
+				const int S2 = T.Cycle % 4;
+				const float SD2 = SD / (MirrorSuit == (int)EPDSuit::Heart ? 2.f : 1.f) * (S2 == (int)EPDSuit::Heart ? 2.f : 1.f);
+				for (FPDEnemy& E : Enemies) if (!E.bDead) { Hit(E, SD2, 0.f); if (S2 == (int)EPDSuit::Club) { E.SlowT = std::max(E.SlowT, 1.5f); E.SlowAmt = std::max(E.SlowAmt, 0.35f); } }
+				T.Cycle++;
+			}
 			HitSrc = -1;
 			bHitJoker = false;
 			if (bAny)
@@ -2947,19 +3100,20 @@ void FPDGame::Update(float Dt)
 			if (!Target || (bTargetDoomed && !bDoomed) || (bDoomed == bTargetDoomed && E.D > Target->D)) { Target = &E; bTargetDoomed = bDoomed; }
 		}
 		if (!Target) continue;
-		if (JSp == EPDUpperSpecial::Jabberwock && EnemyDef(Target->Type).bBoss) St.Dmg *= 1.5f;
+		if (JSp == EPDUpperSpecial::Jabberwock && EnemyDef(Target->Type).bBoss) St.Dmg *= Tier >= 1 ? 2.f : 1.5f; // 재버워키 Lv10 불타는 눈: +100%
 		T.Cd = 1.f / St.Rate;
 		const int Crits = RollCrit();
 		St.Dmg *= 1.f + Crits * (St.CritMult - 1.f);
 		if (JokerHas(JK, EPDJoker::Clown)) T.Cycle++;
-		if (JSp == EPDUpperSpecial::QueenHearts && !EnemyDef(Target->Type).bBoss && Target->Hp - St.Dmg <= Target->MaxHp * 0.15f) St.Dmg = std::max(St.Dmg, Target->Hp + 1.f); // 하트 여왕: "목을 쳐라"
-		FPDEnemy* Shot2[2] = {nullptr, nullptr};
-		for (int Extra = 0; JokerHas(JK, EPDJoker::Comedy) && Extra < (bUp ? 2 : 1); ++Extra) // 희비극: 둘째 적도 함께 공격 (강화: 셋째까지)
+		if (JSp == EPDUpperSpecial::QueenHearts && !EnemyDef(Target->Type).bBoss && Target->Hp - St.Dmg <= Target->MaxHp * (Tier >= 1 ? 0.25f : 0.15f)) St.Dmg = std::max(St.Dmg, Target->Hp + 1.f); // 하트 여왕: "목을 쳐라" (Lv10 화난 여왕: 25%)
+		FPDEnemy* Shot2[4] = {nullptr, nullptr, nullptr, nullptr};
+		const int NExtra = JokerHas(JK, EPDJoker::Comedy) ? std::min(4, ComedyExtras(T, *Tm)) : 0;
+		for (int Extra = 0; Extra < NExtra; ++Extra) // 희비극: 둘째 적도 함께 공격 (강화: 셋째까지, 바다코끼리 Lv10 다섯째까지)
 		{
 			FPDEnemy* Second = nullptr;
 			for (FPDEnemy& E : Enemies)
 			{
-				if (E.bDead || E.Untargetable() || &E == Target || &E == Shot2[0]) continue;
+				if (E.bDead || E.Untargetable() || &E == Target || std::find(Shot2, Shot2 + 4, &E) != Shot2 + 4) continue;
 				const FPDPoint P = Path.At(E.D);
 				if (std::hypot(P.X - TX, P.Y - TY) <= St.Range && (!Second || E.D > Second->D)) Second = &E;
 			}
@@ -2971,12 +3125,14 @@ void FPDGame::Update(float Dt)
 					FPDTower T2 = T;
 					T2.Cycle = T.Cycle + 1 + Extra;
 					const FPDTowerStats S2 = TowerStats(T2, Mask, Tm);
-					Fire(T, *Second, S2.Dmg * std::max(1.f, S2.Rate * Dt) * (1.f + Crits * (S2.CritMult - 1.f)), S2.Splash, S2.Slow, Crits);
+					Fire(T, *Second, S2.Dmg * std::max(1.f, S2.Rate * Dt) * (1.f + Crits * (S2.CritMult - 1.f)), S2.Splash, S2.Slow, Crits, T2.Cycle % 4);
 				}
 				else Fire(T, *Second, St.Dmg, 0.f, St.Slow, Crits);
 			}
 		}
-		Fire(T, *Target, St.Dmg, St.Splash, St.Slow, Crits);
+		Fire(T, *Target, St.Dmg, St.Splash, St.Slow, Crits, JSp == EPDUpperSpecial::Tweedle ? (T.Cycle + 3) % 4 : -1); // 광대는 쏘기 전에 무늬를 넘겼다
+		if (bCopied && JSp == EPDUpperSpecial::MockTurtle && Tier >= 2) Fire(T, *Target, St.Dmg, St.Splash, St.Slow, Crits); // 가짜 거북 Lv30 바닷가재 춤: 두 발
+		if (bCopy2) Fire(T, *Target, Copy2.Dmg * (1.f + Crits * (Copy2.CritMult - 1.f)), Copy2.Splash, Copy2.Slow, Crits);   // 사라지는 고양이: 둘째 따라 하기
 	}
 	UpdateProjectiles(Dt);
 	Enemies.erase(std::remove_if(Enemies.begin(), Enemies.end(), [](const FPDEnemy& E) { return E.bDead; }), Enemies.end());

@@ -400,6 +400,54 @@ inline const TCHAR* UpperSpecialText(EPDUpperSpecial S)
 	default: return TEXT("");
 	}
 }
+// ★ 레벨 스킬 (D-517, DOC/design/49 2-2절): 이름과 설명. Tier 1 = Lv10, 2 = Lv30. ★ 가 아니면 빈 글
+inline const TCHAR* StarSkillName(int U, int Tier)
+{
+	const bool b2 = Tier >= 2;
+	switch (U)
+	{
+	case 1: return Tr(b2 ? TEXT("말다툼") : TEXT("셋째 형제"));
+	case 5: return Tr(b2 ? TEXT("거울 반사") : TEXT("빨라진 거울"));
+	case 9: return Tr(b2 ? TEXT("끝나지 않는 6시") : TEXT("자리 바꿔!"));
+	case 10: return Tr(b2 ? TEXT("늦었어!") : TEXT("회중시계 태엽"));
+	case 12: return Tr(b2 ? TEXT("제자리 달리기") : TEXT("여왕의 행차"));
+	case 13: return Tr(b2 ? TEXT("바닷가재 춤") : TEXT("바닷가 학교"));
+	case 15: return Tr(b2 ? TEXT("사라지는 고양이") : TEXT("넓어지는 미소"));
+	case 17: return Tr(b2 ? TEXT("굴 껍데기 벗기기") : TEXT("굴 더 주세요"));
+	case 20: return Tr(b2 ? TEXT("목을 쳐라!") : TEXT("화난 여왕"));
+	case 24: return Tr(b2 ? TEXT("당밀 우물") : TEXT("꾸벅꾸벅"));
+	case 26: return Tr(b2 ? TEXT("보팔 검") : TEXT("불타는 눈"));
+	default: return TEXT("");
+	}
+}
+inline const TCHAR* StarSkillDesc(int U, int Tier)
+{
+	const bool b2 = Tier >= 2;
+	switch (U)
+	{
+	case 1: return Tr(b2 ? TEXT("서로 다른 무늬 공격을 5초 안에 둘 맞은 적은 5초간 받는 피해 +30%") : TEXT("한 적 더 동시에 공격 (다음 무늬로)"));
+	case 5: return Tr(b2 ? TEXT("판 전체 피해가 한 번 더 (두 번째는 다음 무늬)") : TEXT("판 전체 피해 1초 → 0.7초마다"));
+	case 9: return Tr(b2 ? TEXT("주변 타워 공격력 덤 1.5배 + 연사 +30%") : TEXT("주변 8칸 → 7×7 칸"));
+	case 10: return Tr(b2 ? TEXT("멈춘 적은 3초간 받는 피해 +30%") : TEXT("10초 → 7초마다 멈춤"));
+	case 12: return Tr(b2 ? TEXT("판 위 같은 무늬 타워 연사 +40%") : TEXT("같은 무늬 공격력 덤 +60% → +100%"));
+	case 13: return Tr(b2 ? TEXT("따라 하는 공격을 한 번에 두 발") : TEXT("주변 연사 덤 1.5배"));
+	case 15: return Tr(b2 ? TEXT("가장 강한 타워 둘을 동시에 따라 함") : TEXT("따라 하는 공격 위력 +50%"));
+	case 17: return Tr(b2 ? TEXT("맞힌 적 방어력 −30% 4초 (두 번 쌓여 최대 −60%, 보스 포함)") : TEXT("다섯 적 동시에 공격"));
+	case 20: return Tr(b2 ? TEXT("보스 체력이 20% 아래로 내려가면 보스 최대 체력 8% 한 방 (보스마다 한 번)") : TEXT("즉시 처치 체력 15% → 25%"));
+	case 24: return Tr(b2 ? TEXT("멈춤이 판 전체로 (보스는 멈춤 대신 1.5초 둔화 50%)") : TEXT("멈춤 주기 25% 짧게"));
+	case 26: return Tr(b2 ? TEXT("보스 방어력 무시 + 보스를 맞힐 때마다 최대 체력 0.5% 추가 (보스마다 10% 까지)") : TEXT("보스에게 +50% → +100%"));
+	default: return TEXT("");
+	}
+}
+// 툴팁 · 도감 한 줄: "★ Lv10 이름: 설명", 잠겼으면 끝에 "(Lv10 에 열림)". Prep = 다과회 초대장 (−3)
+inline FString StarSkillLine(int U, int Tier, bool bOpen, bool bPrep)
+{
+	const int32 Lv = (Tier >= 2 ? StarSkillLv2 : StarSkillLv1) - (bPrep ? StarSkillPrep : 0);
+	FString S = TrF(TEXT("★ Lv%d %s: %s"), Lv, StarSkillName(U, Tier), StarSkillDesc(U, Tier));
+	if (!bOpen) S += TrF(TEXT(" (Lv%d 에 열림)"), Lv);
+	return S;
+}
+inline bool HasStarSkill(int Joker) { return IsUpperJoker(Joker) && UpperStar(Joker - UpperBase); }
 inline const TCHAR* JokerAbility(int K);
 inline const TCHAR* JokerName(int K)
 {
@@ -425,6 +473,7 @@ inline const TCHAR* JokerAbility(int K)
 	{
 		const FPDUpperDef& D = UpperDef(U);
 		S = D.Special != EPDUpperSpecial::None ? FString(UpperSpecialText(D.Special)) + TEXT(" · ") : FString();
+		if (U == 21) S += FString(Tr(TEXT("멈춘 적이 받는 피해 +30%"))) + TEXT(" · "); // 홍학 크로케 (DOC/design/18, D-517 약점)
 		S += FString(BaseJokerAbility((int)D.A)) + TEXT(" + ") + BaseJokerAbility((int)D.B);
 	}
 	return *S;

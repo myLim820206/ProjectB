@@ -219,6 +219,20 @@ void SPDBoardWidget::HandleEvents()
 			Floats.Add({TrF(TEXT("행운의 한 장! %s %s"), *RankText(E.A), SuitName(E.Suit)), P - FVector2f(0.f, 30.f), 0.f, 2.2f, 20.f, LuckyGold});
 			break;
 		}
+		case FPDEvent::EKind::StarSkill: // ★ 레벨 스킬이 열림 (D-517): 금빛 고리 + 큰 글 + 띠
+		{
+			const FLinearColor SkGold = Hex(TEXT("ffd96a"));
+			Rings.Add({P, 8.f, 120.f, 0.f, 0.8f, 3.f, SkGold});
+			Rings.Add({P, 6.f, 200.f, 0.25f, 1.2f, 2.f, FLinearColor::White});
+			Burst(P, 60, SkGold, 80.f, 300.f, 1.f, 2.8f, true);
+			Floats.Add({TrF(TEXT("★ 스킬: %s"), StarSkillName(E.B, E.A)), P - FVector2f(0.f, 40.f), 0.f, 2.4f, 24.f, SkGold});
+			BannerText = TrF(TEXT("★ 스킬: %s"), StarSkillName(E.B, E.A));
+			BannerSub = TrF(TEXT("%s · %s"), UpperName(E.B), StarSkillDesc(E.B, E.A));
+			BannerCol = SkGold;
+			BannerT = BannerMax = 2.2f;
+			Shake = FMath::Max(Shake, 0.3f);
+			break;
+		}
 		case FPDEvent::EKind::JokerFuse:
 		{
 			SuckIn(P, 10, 18.f, 0.45f, 1.8f, 3.2f, JokerPink, FLinearColor::White, 3);

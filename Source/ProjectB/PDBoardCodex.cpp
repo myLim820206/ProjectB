@@ -316,6 +316,11 @@ void SPDBoardWidget::PaintCdxPage(FCanvas& C, int32 Side, const FCdxView& V) con
 		if (CdxShop()) BuyBtn();
 		return;
 	}
+	if (V.Tab == 2 && It.bKnown && UpperStar(V.Pick)) // ★ 레벨 스킬 둘 (D-517)
+	{
+		for (int32 K = 1; K <= 2; ++K) { C.TextCentered(StarSkillLine(V.Pick, K, true, false), CX, Y, Gold, 11.f, K == 1, CdxPgW - 60.f); Y += 20.f; }
+		Y += 8.f;
+	}
 	if (V.Tab == 2) { C.TextCentered(TEXT("서로 다른 조커 둘이 판에 있으면 상위 조커 (일반 ×1.5 · ★ 대표 11종 ×1.8)"), CX, CdxBot - 90.f, Dim, 11.f, false, CdxPgW - 60.f); }
 	if (V.Tab == 3) { C.TextCentered(TEXT("30 · 60 · 100 모드는 보스 차례가 늘 같다. 무한 모드는 100웨이브 뒤 판마다 다르다"), CX, CdxBot - 90.f, Dim, 11.f, false, CdxPgW - 60.f); }
 	if (CdxShop()) { BuyBtn(); return; }
