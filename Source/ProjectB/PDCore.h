@@ -205,7 +205,7 @@ struct FPDTreeMods
 	float AllRate = 0.f, CritChance = 0.f, CritMult = 0.f; // 공격 속도, 치명타 확률(+%p), 치명타 배율(+)
 	// 골드 강화 (트리와 따로 곱한다)
 	float UpgDmg = 0.f, UpgRate = 0.f, UpgSuit[4] = {}, UpgCrit = 0.f, UpgCritMult = 0.f;
-	float UpperPrep = 0.f; // 다과회 초대장 (D-232): 상위 조커 위력 +, 조건 레벨 7
+	float UpperPrep = 0.f; // 다과회 초대장 (D-232): 상위 조커 위력 + (조건 레벨 7 은 D-516 으로 없어짐)
 	int HandAdd = 0, DrawAdd = 0;
 	uint32_t Keys = 0;    // 찍은 키스톤 (비트)
 	uint32_t JokerUp = 0; // 강화한 조커 (비트)
@@ -270,7 +270,7 @@ constexpr uint32_t UpperStarterMask = (1u << 11) | (1u << 18); // 상위 조커 
 inline int JokerPrice(int J) { static const int P[10] = {350, 350, 0, 0, 150, 0, 0, 250, 200, 500}; return J >= 0 && J < 10 ? P[J] : 0; }
 constexpr float JokerBonus = 10.0f; // 조커 합성: 재료 위력 합 × 10 (D-492, 예전 3.0 D-491 · 1.2: 만능 제거로 사라진 족보 효과를 덤으로 되돌림)
 constexpr float JokerCardBonus = 0.1f; // 재료 카드 한 장마다 조커 위력 +10% (4장 ×1.4, 10장 ×2) (D-114, D-118)
-constexpr float JokerMergeBonus = 1.3f; // 같은 조커끼리 합치기: 위력 합 × 1.3 (D-114)
+constexpr float JokerMergeBonus = 1.1f; // 같은 조커끼리 합치기: 위력 합 × 1.1 (D-516, 예전 1.3 D-114). 레벨은 위력 기준 평균 (JokerMergeLevel)
 // 조커 합치기 짝 (D-114 같은 조커 · D-231 상위 조커). 판 어디서나 두 칸 (D-514), 합치면 둘 중 고른 칸에 하나로
 struct FPDJokerMerge
 {
@@ -279,11 +279,13 @@ struct FPDJokerMerge
 	int Upper = -1; // 상위 조커 합성 (D-231): 서로 다른 두 조커 → 상위 조커 번호 (0~29). -1 = 같은 조커 합치기
 };
 // ---------------------------------------------------------------- 상위 조커 (D-231, DOC/design/18)
-// 서로 다른 기본 조커 둘(판 어디서나 D-514, ★ 는 둘 다 조커 레벨 10 이상, 트리 끝자락을 찍은 조커는 5)을 합친 최종형. 타워의 Joker 값 10~39.
+// 서로 다른 기본 조커 둘(판 어디서나 D-514, 레벨 조건 없음 D-516)을 합친 최종형. 타워의 Joker 값 10~39.
 // 능력 = 두 재료 조커의 능력 (강화된 상태) + 대표 조커 몇은 고유 능력. 위력 = 재료 합 × 1.5 (트리 끝자락 재료 하나마다 +25%)
 constexpr int UpperBase = 10, UpperJokerCount = 30;
-constexpr int UpperNeedLevel = 10, UpperNeedLevelTip = 5;
-constexpr float UpperBonus = 1.5f, UpperBonusPlain = 1.3f, UpperTipBonus = 0.25f; // ★ 대표 11종 ×1.5, 일반 19종 ×1.3 (D-333)
+constexpr float UpperBonus = 1.8f, UpperBonusPlain = 1.5f, UpperTipBonus = 0.25f; // ★ 대표 11종 ×1.8, 일반 19종 ×1.5 (D-516, 예전 ×1.5 · ×1.3 D-333)
+constexpr float UpperCrownBonus = 2.4f; // 왕관의 무게 키스톤: 상위 조커 모두 ×2.4 (D-516, 예전 2.2 D-232)
+// 같은 조커 합치기 레벨 (D-516): 위력 기준 평균 반올림 1 + round((Ma·(La−1) + Mb·(Lb−1)) / (Ma+Mb))
+int JokerMergeLevel(float Ma, int La, float Mb, int Lb);
 enum class EPDUpperSpecial : uint8_t { None, MadTea, WhiteRabbit, GrinOnly, QueenHearts, Dormouse, Jabberwock, Tweedle, Mirror, RedQueen, MockTurtle };
 struct FPDUpperDef { EPDJoker A, B; EPDUpperSpecial Special; bool bStarPlain = false; }; // bStarPlain: 고유 능력은 없지만 ★ 대표 (바다코끼리와 목수, #66)
 const FPDUpperDef& UpperDef(int U);          // U = 0~29
@@ -292,7 +294,7 @@ int UpperOf(EPDJoker A, EPDJoker B);         // 레시피가 있으면 상위 �
 inline bool IsUpperJoker(int Joker) { return Joker >= UpperBase && Joker < UpperBase + UpperJokerCount; }
 bool JokerHas(int Joker, EPDJoker K);        // 그 조커이거나, 그 조커를 재료로 한 상위 조커
 EPDUpperSpecial JokerSpecial(int Joker);
-bool UpperStar(int U); // ★ 대표 11종 (D-333): 둘 다 조커 레벨 10, 위력 합 ×1.5. 고유 능력 10종 + 바다코끼리와 목수
+bool UpperStar(int U); // ★ 대표 11종 (D-333): 위력 합 ×1.8 (D-516, 레벨 조건 없음). 고유 능력 10종 + 바다코끼리와 목수
 // 조커 재료 묶음 (D-487): 족보·합성 타워(레벨 2+) 2~4개가 한 조커의 레시피와 정확히 맞을 때.
 // 판 어디에 있어도 된다 (D-195, 예전엔 서로 맞닿아야 했다). 재료가 많은 레시피를 먼저, 같은 개수끼리는 족보 기본값 합이 낮은 것부터
 struct FPDJokerGroup
@@ -635,7 +637,7 @@ public:
 	bool Feed(int SynergyIdx);
 	float FeedGain(float Val, const FPDTower& Joker) const; // 먹인 세기 Val 을 이 조커 단위로 바꾼 흡수량 (D-191)
 	std::vector<FPDJokerMerge> JokerMerges() const;  // 같은 조커 둘 (D-114) + 상위 조커 짝 (D-231). 둘 다 판 어디서나 두 칸 (D-514)
-	bool MergeJokers(int MergeIdx, int TargetCell = -1); // 묶음을 조커 하나로 (위력 합 × JokerMergeBonus, 레벨은 가장 높은 것)
+	bool MergeJokers(int MergeIdx, int TargetCell = -1); // 짝을 조커 하나로 (같은 종류: 위력 합 × JokerMergeBonus, 레벨 위력 기준 평균 · 상위: 레벨 높은 쪽)
 	// 버튼을 누르기 전 판 위력 비교 (D-107): 지금 / 누른 뒤 (기본 칸에 합칠 때). 누를 수 없으면 After < 0
 	enum class EPowerAction : uint8_t { Fuse, JokerFuse, Feed, JokerMerge };
 	struct FPowerPreview { float Before = 0.f, After = -1.f; };
@@ -663,8 +665,6 @@ public:
 	bool JokerOpen(int J) const { return J < 0 || J >= 32 || ((JokerUnlocked >> J) & 1u); }
 	uint32_t UpperUnlocked = 0x3FFFFFFFu;               // 만들 수 있는 상위 조커 (1 << 번호, D-241). 규칙·봇은 모두 열림, 게임은 진행 파일로
 	bool UpperOpen(int U) const { return U >= 0 && U < 30 && ((UpperUnlocked >> U) & 1u); }
-	int UpperNeed(const FPDTower& T) const;          // 이 조커가 ★ 상위 조커 재료가 되는 조커 레벨 (10, 트리 끝자락이면 5)
-	int UpperNeedFor(int U, const FPDTower& T) const; // 상위 조커 U 의 재료 레벨 조건: 일반 19종 0, ★ 11종 UpperNeed (D-333)
 	std::vector<FPDReward> RollRewards();
 	FPDCharmBits CharmMask() const;
 	bool Has(EPDCharm J) const { return HasCharm(CharmMask(), J); }

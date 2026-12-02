@@ -2046,7 +2046,7 @@ std::vector<FPDJokerMerge> FPDGame::JokerMerges() const
 				M.Cells = {All[I], All[Q]};
 				Out.push_back(M);
 			}
-	// 상위 조커 (D-231, D-514): 판 어디에 있든 서로 다른 기본 조커 둘, 레시피가 있고 ★ 는 둘 다 조건 레벨 이상. 서커스 키스톤이면 못 만듦 (D-232)
+	// 상위 조커 (D-231, D-514): 판 어디에 있든 서로 다른 기본 조커 둘, 레시피가 있고 잠금이 풀렸으면 (레벨 조건 없음, D-516). 서커스 키스톤이면 못 만듦 (D-232)
 	// 예전엔 상하좌우로 맞닿아야 했다 (D-514 로 없앰). 쌍은 한 번만, Cells = {작은 칸, 큰 칸}
 	if (Mods.Key(EPDKeystone::Circus)) return Out;
 	std::vector<int> Base; // 기본 조커 칸 (칸 번호 순)
@@ -2061,7 +2061,6 @@ std::vector<FPDJokerMerge> FPDGame::JokerMerges() const
 			if (B.Joker == A.Joker) continue;
 			const int U = UpperOf((EPDJoker)A.Joker, (EPDJoker)B.Joker);
 			if (U < 0 || !UpperOpen(U)) continue; // 잠긴 상위 조커는 못 만든다 (D-241)
-			if (A.JLevel < UpperNeedFor(U, A) || B.JLevel < UpperNeedFor(U, B)) continue; // 레벨 조건은 대표 11종(★)만 (D-333)
 			FPDJokerMerge M;
 			M.Joker = UpperBase + U;
 			M.Cells = {std::min(Base[I], Base[Q]), std::max(Base[I], Base[Q])};
@@ -2072,8 +2071,11 @@ std::vector<FPDJokerMerge> FPDGame::JokerMerges() const
 	return Out;
 }
 
-int FPDGame::UpperNeedFor(int U, const FPDTower& T) const { return UpperStar(U) ? UpperNeed(T) : 0; } // 일반 19종은 재료 둘이 판에 있기만 하면 (D-514), ★ 11종은 레벨 조건 (D-333)
-int FPDGame::UpperNeed(const FPDTower& T) const { return T.Joker >= 0 && T.Joker < (int)EPDJoker::Count && Mods.Up(T.Joker) ? UpperNeedLevelTip : Mods.UpperPrep > 0.f ? 7 : UpperNeedLevel; } // 트리 끝자락 5, 다과회 초대장 7 (D-232)
+int JokerMergeLevel(float Ma, int La, float Mb, int Lb)
+{
+	const float W = std::max(1e-6f, Ma + Mb);
+	return std::clamp(1 + (int)std::lround((Ma * (La - 1) + Mb * (Lb - 1)) / W), 1, JokerMaxLevel);
+}
 
 bool FPDGame::MergeJokers(int MergeIdx, int TargetCell)
 {
@@ -2083,7 +2085,7 @@ bool FPDGame::MergeJokers(int MergeIdx, int TargetCell)
 	const int Target = PDFuseTarget(M.Cells, TargetCell);
 	if (Target < 0) return false;
 	FPDTower J = Towers.at(Target);
-	if (M.Upper >= 0) // 상위 조커 (D-231, D-333): 위력 합 × 1.5 (★) / 1.3 (일반), 트리 끝자락 재료 하나마다 +25%, 조커 레벨은 높은 쪽
+	if (M.Upper >= 0) // 상위 조커 (D-231, D-333): 위력 합 × 1.8 (★) / 1.5 (일반) (D-516), 트리 끝자락 재료 하나마다 +25%, 조커 레벨은 높은 쪽
 	{
 		float Sum = 0.f;
 		int Tips = 0, Lv = 1;
@@ -2105,7 +2107,7 @@ bool FPDGame::MergeJokers(int MergeIdx, int TargetCell)
 		J.JSuit = JS;
 		J.JLevel = Lv;
 		J.JXp = 0.f;
-		const float Bonus = Mods.Key(EPDKeystone::Crown) ? 2.2f : UpperStar(M.Upper) ? UpperBonus : UpperBonusPlain; // 왕관의 무게 ×2.2 (D-232), 일반 19종 ×1.3 · ★ ×1.5 (D-333)
+		const float Bonus = Mods.Key(EPDKeystone::Crown) ? UpperCrownBonus : UpperStar(M.Upper) ? UpperBonus : UpperBonusPlain; // 왕관의 무게 ×2.4, 일반 19종 ×1.5 · ★ ×1.8 (D-516)
 		J.Mult = Sum * Bonus * (1.f + UpperTipBonus * Tips + Mods.UpperPrep);
 		J.Cd = 0.f;
 		J.StunT = 0.f;
@@ -2129,15 +2131,19 @@ bool FPDGame::MergeJokers(int MergeIdx, int TargetCell)
 	{
 		const FPDTower& T = Towers.at(K);
 		Mult += T.Mult;
-		if (T.JLevel > J.JLevel || (T.JLevel == J.JLevel && T.JXp > J.JXp)) { J.JLevel = T.JLevel; J.JXp = T.JXp; }
 		J.Level = std::max(J.Level, T.Level);
 		J.TDmg = std::max(J.TDmg, T.TDmg);
 		J.TRate = std::max(J.TRate, T.TRate);
 		J.TRange = std::max(J.TRange, T.TRange);
 		J.TSplash = std::max(J.TSplash, T.TSplash);
 	}
+	{ // 레벨 = 위력(Mult) 기준 평균 반올림 (D-516, 예전엔 높은 쪽). 같은 조커 합치기는 늘 두 마리 (D-515)
+		const FPDTower& A = Towers.at(M.Cells[0]);
+		const FPDTower& B = Towers.at(M.Cells[1]);
+		J.JLevel = JokerMergeLevel(A.Mult, A.JLevel, B.Mult, B.JLevel);
+	}
 	J.Mult = Mult * JokerMergeK;
-	J.JXp = 0.f; // 합치면 레벨은 높은 쪽, 경험치는 0 부터 (D-500, 상위 조커와 같게)
+	J.JXp = 0.f; // 경험치는 0 부터 (D-500)
 	J.Cd = 0.f;
 	J.StunT = 0.f;
 	for (int K : M.Cells) Towers.erase(K);

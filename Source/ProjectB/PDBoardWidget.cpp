@@ -988,9 +988,9 @@ void SPDBoardWidget::RefreshJokerList()
 		if (E.bMake) { JokerList.push_back(E); continue; }
 		if (Game.JokerMissing((EPDJoker)J, &E.Missing) == 1) Near.push_back(E); // 하나만 모자란 조커는 흐리게 아래에
 	}
-	// 상위 조커 (D-237, D-514): 지금 합칠 수 있는 것 (Best = 고를 수 있는 재료 칸, 판 어디서나) + 두 재료 조커가 판에 있는데 ★ 레벨이 모자란 것
+	// 상위 조커 (D-237, D-514): 지금 합칠 수 있는 것 (Best = 고를 수 있는 재료 칸, 판 어디서나). 레벨 조건이 없어 (D-516) 재료 둘이 있으면 늘 만든다
 	// 같은 조커 합치기 (D-515): 같은 종류가 판에 둘 이상
-	std::vector<FJokerEntry> UMake, UNear, SMake;
+	std::vector<FJokerEntry> UMake, SMake;
 	{
 		const std::vector<FPDJokerMerge> Ms = Game.JokerMerges();
 		uint32 Made = 0;
@@ -1016,30 +1016,10 @@ void SPDBoardWidget::RefreshJokerList()
 			}
 			for (FJokerEntry& E : UMake) if (E.Upper == M.Upper) for (int K : M.Cells) AddCell(E, K);
 		}
-		for (int32 U = 0; U < UpperJokerCount; ++U)
-		{
-			if (((Made >> U) & 1u) || !Game.UpperOpen(U)) continue; // 잠긴 상위 조커는 목록에 안 나온다 (D-241)
-			const FPDUpperDef& D = UpperDef(U);
-			int32 KA = -1, KB = -1; // 레벨이 가장 높은 재료 조커
-			for (const auto& KV : Game.Towers)
-			{
-				const FPDTower& T = KV.second;
-				if (!T.IsJoker()) continue;
-				if (T.Joker == (int32)D.A && (KA < 0 || T.JLevel > Game.Towers.at(KA).JLevel)) KA = KV.first;
-				if (T.Joker == (int32)D.B && (KB < 0 || T.JLevel > Game.Towers.at(KB).JLevel)) KB = KV.first;
-			}
-			if (KA < 0 || KB < 0) continue;
-			FJokerEntry E;
-			E.J = -1;
-			E.Upper = U;
-			E.LvA = Game.Towers.at(KA).JLevel; E.NeedA = Game.UpperNeedFor(U, Game.Towers.at(KA));
-			E.LvB = Game.Towers.at(KB).JLevel; E.NeedB = Game.UpperNeedFor(U, Game.Towers.at(KB));
-			UNear.push_back(E);
-		}
 	}
 	std::vector<FJokerEntry> Make = JokerList;
 	JokerList.clear();
-	for (const auto* L : {&Make, &UMake, &SMake, &Near, &UNear}) for (const FJokerEntry& E : *L) if (JokerList.size() < 11) JokerList.push_back(E);
+	for (const auto* L : {&Make, &UMake, &SMake, &Near}) for (const FJokerEntry& E : *L) if (JokerList.size() < 11) JokerList.push_back(E);
 }
 
 int32 SPDBoardWidget::JokerListAt(FVector2f P) const
