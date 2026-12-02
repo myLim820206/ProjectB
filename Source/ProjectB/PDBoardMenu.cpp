@@ -221,6 +221,11 @@ void SPDBoardWidget::CellTipLines(int32 Cell, int32 Row, TArray<FTipLine>& Out) 
 		{
 			Add(T.JLevel >= JokerMaxLevel ? TrF(TEXT("조커 레벨 %d (최대)"), T.JLevel) : TrF(TEXT("조커 레벨 %d · 경험치 %.0f/%.0f"), T.JLevel, T.JXp, JokerXpNeed(T.JLevel)), JokerPink, 10.f);
 			Add(JokerAbility(T.Joker), Fg, 10.f);
+			if (HasStarSkill(T.Joker)) // ★ 레벨 스킬 (D-517): 잠긴 건 흐리게
+			{
+				const int32 Tier = StarSkillTier(T, &G.Mods);
+				for (int32 K = 1; K <= 2; ++K) Add(StarSkillLine(T.Joker - UpperBase, K, Tier >= K, G.Mods.UpperPrep > 0.f), Tier >= K ? Gold : Hex(TEXT("6a7286")), 10.f, Tier >= K);
+			}
 			Add(Tr(TEXT("조커는 족보에 들어가지 않는다")), Grey, 10.f); // D-489
 		}
 		else

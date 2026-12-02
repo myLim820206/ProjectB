@@ -36,6 +36,6 @@ for G in ${UC_GROUPS:-base keep nosame nobonus nostar}; do # UC_GROUPS="base nos
 done
 echo "일감 $(wc -l < "$LIST")개, 동시 $PAR, 커밋 $(git -C "$ROOT" rev-parse --short HEAD)"
 git -C "$ROOT" rev-parse --short HEAD > "$OUT/commit.txt"
-# study <모드> 강화0 해금0 조커-1 <씨앗> 똑똑한1 노림0 문턱0 SF노림0 행운1 조커덤10 증가율0(기본) + 갈래 인자 4개
-xargs -P "$PAR" -L 1 bash -c 'f="'"$OUT"'/$0-m$1-s$2.txt"; [ -s "$f" ] && grep -q "^UPOSS" "$f" && exit 0; "'"$BIN"'" 1 study $1 0 0 -1 $2 1 0 0 0 1 10 0 $3 $4 $5 $6 $7 | grep -E "^(UPOSS|STUDY|STUCK)" > "$f.tmp" && mv "$f.tmp" "$f"' < "$LIST"
+# study <모드> 강화0 해금0 조커-1 <씨앗> 똑똑한1 노림0 문턱0 SF노림0 행운1 조커덤10 증가율0(기본) + 갈래 인자 4개 (상위 비트 · 상위 안 합침 · 같은 조커 안 합침 · 같은 조커 배율)
+xargs -P "$PAR" -L 1 bash -c 'f="'"$OUT"'/$0-m$1-s$2.txt"; [ -s "$f" ] && grep -q "^UPOSS" "$f" && exit 0; "'"$BIN"'" 1 study $1 0 0 -1 $2 1 0 0 0 1 10 0 $3 $4 $5 $6 | grep -E "^(UPOSS|STUDY|STUCK|STAR)" > "$f.tmp" && mv "$f.tmp" "$f"' < "$LIST"
 echo "끝"

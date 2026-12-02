@@ -18,6 +18,7 @@
 using namespace PD;
 
 static int GFails = 0;
+static bool HasStar(const FPDTower& T) { return T.IsJoker() && IsUpperJoker(T.Joker) && UpperStar(T.Joker - UpperBase); }
 static void Expect(bool bOk, const std::string& Label)
 {
 	std::printf("%s %s\n", bOk ? "  ok " : "FAIL ", Label.c_str());
@@ -1906,6 +1907,166 @@ static void UnitTests()
 			std::snprintf(Buf, sizeof Buf, "%.3fms", MsPer);
 			Expect(NM > 0 && MsPer < 1.0, std::string("조커 24마리 판 JokerMerges 1ms 아래: ") + Buf);
 		}
+		{
+			// D-517: ★ 상위 조커 레벨 스킬
+			FPDGame Sg;
+			Sg.NewGame(true);
+			Sg.Phase = EPDPhase::Wave;
+			Sg.Towers.clear();
+			Sg.Enemies.clear();
+			auto PutU = [&Sg](int X, int Y, int U, int Lv) { FPDTower Tw; Tw.Card = {0, EPDSuit::Wild}; Tw.X = X; Tw.Y = Y; Tw.Joker = UpperBase + U; Tw.JLevel = Lv; Tw.Mult = 1.f; Sg.Towers[CellKey(X, Y)] = Tw; return CellKey(X, Y); };
+			FPDTower Wt; Wt.Joker = UpperBase + 17;
+			auto TierAt = [&Wt](int Lv, const FPDTreeMods* M) { Wt.JLevel = Lv; return StarSkillTier(Wt, M); };
+			FPDTreeMods Prep; Prep.UpperPrep = 0.1f;
+			FPDTower Hu; Hu.Joker = UpperBase + 11; Hu.JLevel = 50;
+			Expect(TierAt(9, nullptr) == 0 && TierAt(10, nullptr) == 1 && TierAt(29, nullptr) == 1 && TierAt(30, nullptr) == 2 && TierAt(7, &Prep) == 1 && TierAt(27, &Prep) == 2 && TierAt(6, &Prep) == 0
+					&& StarSkillTier(Hu, nullptr) == 0 && StarSkillLv2 == 30,
+				"★ 스킬 단계: Lv10 첫째 · Lv30 둘째, 다과회 초대장 −3, 일반 상위는 없음 (D-517)");
+			// 바다코끼리 Lv30: 방어력 −30% 두 번까지
+			const int KW = PutU(0, 0, 17, 30);
+			FPDEnemy Ar = Sg.SpawnTestEnemy(EPDEnemy::Armored, 1000.f, 10);
+			Sg.Enemies = {Ar};
+			Sg.HitTestFrom(KW, Sg.Enemies[0], 1.f);
+			const float Cut1 = Sg.Enemies[0].ArmorCut;
+			Sg.HitTestFrom(KW, Sg.Enemies[0], 1.f);
+			Sg.HitTestFrom(KW, Sg.Enemies[0], 1.f);
+			const float Cut3 = Sg.Enemies[0].ArmorCut;
+			const float Hp0 = Sg.Enemies[0].Hp, A0 = Sg.Enemies[0].Armor;
+			Sg.HitTestFrom(KW, Sg.Enemies[0], 100.f);
+			Expect(std::abs(Cut1 - 0.3f) < 1e-4f && std::abs(Cut3 - 0.6f) < 1e-4f && std::abs((Hp0 - Sg.Enemies[0].Hp) - (100.f - A0 * 0.4f)) < 1e-2f && Sg.Enemies[0].ArmorCutT == ArmorCutTime,
+				"바다코끼리 Lv30: 맞힌 적 방어력 −30% 4초, 두 번 쌓여 −60% (D-517)");
+			// 약점: 받는 피해 +30%, 센 것 하나만
+			FPDEnemy Nw = Sg.SpawnTestEnemy(EPDEnemy::Normal, 1000.f, 3);
+			FPDGame::Weaken(Nw, StarWeak, 3.f);
+			FPDGame::Weaken(Nw, 0.1f, 5.f);
+			Sg.Enemies = {Nw};
+			const float NHp = Sg.Enemies[0].Hp;
+			Sg.HitTest(Sg.Enemies[0], 10.f);
+			Expect(std::abs((NHp - Sg.Enemies[0].Hp) - 13.f) < 1e-3f && Sg.Enemies[0].WeakT == 5.f, "약점: 받는 피해 +30%, 여러 번 걸려도 가장 센 것 하나 (D-517)");
+			// 재버워키 Lv30: 보스 방어력 무시 + 0.5% 씩 10% 까지
+			Sg.Towers.clear();
+			const int KJ = PutU(0, 0, 26, 30);
+			FPDEnemy Bs = Sg.SpawnTestEnemy(EPDEnemy::ShieldBoss, 1e6f, 10);
+			Bs.Shield = 0.f;
+			Sg.Enemies = {Bs};
+			const float BMax = Sg.Enemies[0].MaxHp, BHp = Sg.Enemies[0].Hp;
+			Sg.HitTestFrom(KJ, Sg.Enemies[0], 10.f);
+			const float OneHit = BHp - Sg.Enemies[0].Hp;
+			for (int K = 0; K < 40; ++K) Sg.HitTestFrom(KJ, Sg.Enemies[0], 0.f);
+			Expect(Sg.Enemies[0].Armor > 0.f && std::abs(OneHit - (10.f + BMax * JabPctHit)) < BMax * 1e-4f && std::abs(Sg.Enemies[0].JabPct - JabPctMax) < 1e-4f && std::abs((BHp - Sg.Enemies[0].Hp) - (10.f + BMax * JabPctMax)) < BMax * 1e-4f,
+				"재버워키 Lv30 보팔 검: 보스 방어력 무시, 맞힐 때마다 최대 체력 0.5%, 보스마다 10% 까지 (D-517)");
+			// 하트 여왕 Lv30: 20% 아래로 내려가면 8% 한 방, 보스마다 한 번, 비율 피해 합 20% 상한
+			Sg.Towers.clear();
+			PutU(0, 0, 20, 30);
+			FPDEnemy Bq = Sg.SpawnTestEnemy(EPDEnemy::RegenBoss, 1e6f, 10);
+			Bq.Shield = 0.f; Bq.Armor = 0.f;
+			Bq.Hp = Bq.MaxHp * 0.21f;
+			Sg.Enemies = {Bq};
+			Sg.HitTest(Sg.Enemies[0], Bq.MaxHp * 0.02f);
+			const float AfterQ = Sg.Enemies[0].Hp / Bq.MaxHp;
+			Sg.HitTest(Sg.Enemies[0], 1.f);
+			const bool bOnce = std::abs(Sg.Enemies[0].Hp / Bq.MaxHp - (AfterQ - 1.f / Bq.MaxHp)) < 1e-5f;
+			FPDEnemy Bc = Bq;
+			Bc.PctDealt = 0.15f;
+			Sg.Enemies = {Bc};
+			Sg.HitTest(Sg.Enemies[0], Bq.MaxHp * 0.02f);
+			FPDEnemy Mob = Sg.SpawnTestEnemy(EPDEnemy::Normal, 1000.f, 3);
+			Mob.Hp = Mob.MaxHp * 0.21f;
+			Sg.Enemies = {Mob};
+			Sg.HitTest(Sg.Enemies[0], Mob.MaxHp * 0.02f);
+			Expect(std::abs(AfterQ - (0.19f - QueenCutPct)) < 1e-4f && bOnce && std::abs(Sg.Enemies[0].Hp / Mob.MaxHp - 0.19f) < 1e-4f && true,
+				"하트 여왕 Lv30 목을 쳐라!: 보스 체력 20% 아래에서 최대 체력 8% 한 방, 보스마다 한 번, 일반 적은 없음 (D-517)");
+			Expect(std::abs(Bc.PctDealt - 0.15f) < 1e-6f && [&]() { FPDEnemy X = Bq; X.PctDealt = 0.15f; float D = 0.f; return std::abs(Sg.PctHit(X, QueenCutPct, D) - 0.05f) < 1e-5f && std::abs(X.PctDealt - StarPctCap) < 1e-6f; }(),
+				"비율 피해는 모두 합쳐 보스 한 마리당 최대 체력 20% 까지 (D-517)");
+			// 오라 스킬: 미친 다과회 Lv10 7×7, Lv30 덤 ×2.2 · 연사 ×1.3 / 붉은 여왕 / 가짜 거북 / 거울 나라
+			auto AuraOn = [&Sg, &PutU](int U, int Lv, int OX, int OY, EPDSuit Su) {
+				Sg.Towers.clear();
+				const int KU = PutU(0, 0, U, Lv);
+				Sg.Towers[KU].JSuit = EPDSuit::Heart;
+				FPDTower O; O.Card = {5, Su}; O.X = OX; O.Y = OY; Sg.Towers[CellKey(OX, OY)] = O;
+				ApplyEffects(Sg.Towers, 0, &Sg.Mods);
+				return Sg.Towers.at(CellKey(OX, OY)).Eff;
+			};
+			const FPDEffects Mt0 = AuraOn(9, 9, 3, 3, EPDSuit::Spade), Mt1 = AuraOn(9, 10, 3, 3, EPDSuit::Spade), Mt2 = AuraOn(9, 30, 1, 1, EPDSuit::Spade), Mt9 = AuraOn(9, 29, 1, 1, EPDSuit::Spade);
+			Expect(Mt0.Dmg == 1.f && std::abs(Mt1.Dmg - 1.8f) < 1e-4f && std::abs(Mt2.Dmg - 2.2f) < 1e-4f && std::abs(Mt2.Rate / Mt9.Rate - 1.3f) < 1e-4f,
+				"미친 다과회: Lv10 주변 7×7, Lv30 공격력 덤 1.8 → 2.2 · 연사 +30% (D-517)");
+			const FPDEffects Rq0 = AuraOn(12, 9, 5, 3, EPDSuit::Heart), Rq1 = AuraOn(12, 10, 5, 3, EPDSuit::Heart), Rq2 = AuraOn(12, 30, 5, 3, EPDSuit::Heart);
+			Expect(std::abs(Rq0.Dmg - 1.6f) < 1e-4f && std::abs(Rq1.Dmg - 2.f) < 1e-4f && Rq1.Rate == 1.f && std::abs(Rq2.Rate - 1.4f) < 1e-4f,
+				"붉은 여왕: Lv10 같은 무늬 덤 1.6 → 2.0, Lv30 같은 무늬 연사 +40% (D-517)");
+			const FPDEffects Mk0 = AuraOn(13, 9, 1, 0, EPDSuit::Spade), Mk1 = AuraOn(13, 10, 1, 0, EPDSuit::Spade);
+			Expect(std::abs(Mk0.Rate - 1.7f) < 1e-4f && std::abs(Mk1.Rate - 2.05f) < 1e-4f, "가짜 거북 Lv10: 주변 연사 덤 ×1.5 (1.7 → 2.05) (D-517)");
+			FPDTower Mr; Mr.Card = {0, EPDSuit::Wild}; Mr.Joker = UpperBase + 5; Mr.JLevel = 9;
+			const float R9 = TowerStats(Mr, 0, nullptr).Rate;
+			Mr.JLevel = 10;
+			Expect(std::abs(TowerStats(Mr, 0, nullptr).Rate * 0.7f - R9) < 1e-4f, "거울 나라 Lv10: 1초 → 0.7초 (D-517)");
+			// 웃음만 남은 고양이 Lv30: 가장 강한 둘
+			Sg.Towers.clear();
+			const int KG = PutU(0, 0, 15, 30);
+			for (int K = 0; K < 3; ++K) { FPDTower O; O.Card = {4 + K * 4, EPDSuit::Spade}; O.X = 2 + K * 2; O.Y = 3; Sg.Towers[CellKey(O.X, O.Y)] = O; }
+			ApplyEffects(Sg.Towers, 0, &Sg.Mods);
+			const FPDEffects G2 = Sg.Towers.at(KG).Eff;
+			Sg.Towers.at(KG).JLevel = 29;
+			ApplyEffects(Sg.Towers, 0, &Sg.Mods);
+			Expect(G2.CopyKey == CellKey(6, 3) && G2.CopyKey2 == CellKey(4, 3) && Sg.Towers.at(KG).Eff.CopyKey2 == -1, "웃음만 남은 고양이 Lv30: 가장 강한 타워 둘을 따라 함 (D-517)");
+			// 열림 알림: 경험치로 Lv10 을 넘으면 사건 StarSkill
+			Sg.Towers.clear();
+			const int KR = PutU(0, 0, 10, 9);
+			Sg.Events.clear();
+			Sg.GainJokerXp(KR, JokerXpNeed(9));
+			int NSk = 0, SkA = 0, SkB = -1;
+			for (const FPDEvent& E : Sg.Events) if (E.Kind == FPDEvent::EKind::StarSkill) { NSk++; SkA = E.A; SkB = E.B; }
+			Sg.Events.clear();
+			Sg.GainJokerXp(KR, 1.f);
+			int NSk2 = 0;
+			for (const FPDEvent& E : Sg.Events) NSk2 += E.Kind == FPDEvent::EKind::StarSkill;
+			Expect(NSk == 1 && SkA == 1 && SkB == 10 && NSk2 == 0, "★ 스킬 열림 알림: Lv10 에 닿을 때 한 번 (D-517)");
+			// 흰 토끼 Lv10 7초 · Lv30 멈춘 적 약점, 겨울잠쥐 Lv30 판 전체 (보스는 둔화)
+			auto BellRun = [&Sg, &PutU](int U, int Lv, float Secs, std::vector<FPDEnemy> Es) {
+				Sg.Towers.clear();
+				const FPDPoint At = Sg.Path.At(0.5f); // 적 바로 옆 칸 (길은 판마다 다르다)
+				PutU((int)At.X, (int)At.Y, U, Lv);
+				Sg.Synergies = ApplyEffects(Sg.Towers, Sg.CharmMask(), &Sg.Mods);
+				for (FPDEnemy& E : Es) { E.Speed = 0.f; E.D = 0.5f; E.Hp = E.MaxHp = 1e9f; }
+				Sg.Enemies = Es;
+				for (float Tt = 0.f; Tt < Secs; Tt += 0.05f) Sg.Update(0.05f);
+				return Sg.Enemies;
+			};
+			FPDEnemy Far = Sg.SpawnTestEnemy(EPDEnemy::Normal, 10.f, 3);
+			const std::vector<FPDEnemy> Rb9 = BellRun(10, 9, 7.2f, {Far}), Rb10 = BellRun(10, 10, 7.2f, {Far}), Rb30 = BellRun(10, 30, 7.2f, {Far});
+			Expect(!Rb9.empty() && !Rb10.empty() && !Rb30.empty() && Rb9[0].StopT == 0.f && Rb10[0].StopT > 0.f && Rb10[0].WeakT == 0.f && Rb30[0].WeakT > 0.f && std::abs(Rb30[0].Weak - StarWeak) < 1e-6f,
+				"흰 토끼: Lv10 10초 → 7초, Lv30 멈춘 적 3초 약점 +30% (D-517)");
+			FPDEnemy Boss = Sg.SpawnTestEnemy(EPDEnemy::RegenBoss, 10.f, 10);
+			const std::vector<FPDEnemy> Dm = BellRun(24, 30, 4.f, {Far, Boss});
+			Expect(Dm.size() == 2 && Dm[0].StopT > 0.f && Dm[1].StopT == 0.f && Dm[1].SlowAmt >= 0.5f, "겨울잠쥐 Lv30 당밀 우물: 판 전체 멈춤 (Lv10 주기 ×0.75), 보스는 둔화 50% (D-517)");
+			const std::vector<FPDEnemy> Fl = BellRun(21, 1, 5.2f, {Far});
+			Expect(!Fl.empty() && Fl[0].StopT > 0.f && Fl[0].WeakT > 0.f, "홍학 크로케: 방울로 멈춘 적이 받는 피해 +30% (약점, DOC/design/18 · D-517)");
+			// 바다코끼리 Lv10 다섯 적 · 트위들 Lv10 넷, 트위들 Lv30 말다툼
+			auto Shots = [&Sg, &PutU](int U, int Lv) {
+				Sg.Towers.clear();
+				const FPDPoint At = Sg.Path.At(3.5f);
+				PutU((int)At.X, (int)At.Y, U, Lv);
+				Sg.Synergies = ApplyEffects(Sg.Towers, Sg.CharmMask(), &Sg.Mods);
+				std::vector<FPDEnemy> Es;
+				for (int K = 0; K < 8; ++K) { FPDEnemy E = Sg.SpawnTestEnemy(EPDEnemy::Normal, 10.f, 3); E.Hp = E.MaxHp = 1e9f; E.Speed = 0.f; E.D = 3.f + K * 0.15f; Es.push_back(E); }
+				Sg.Enemies = Es;
+				Sg.Events.clear();
+				Sg.Update(0.05f);
+				int Cnt = 0;
+				for (const FPDEvent& E : Sg.Events) Cnt += E.Kind == FPDEvent::EKind::Shot;
+				return Cnt;
+			};
+			const int W9 = Shots(17, 9), W10 = Shots(17, 10), T9 = Shots(1, 9), T10 = Shots(1, 10);
+			Expect(W9 == 3 && W10 == 5 && T9 == 3 && T10 == 4, "바다코끼리 Lv10 굴 더 주세요: 다섯 적, 트위들 Lv10 셋째 형제: 한 적 더 (D-517): " + std::to_string(W9) + "·" + std::to_string(W10) + "·" + std::to_string(T9) + "·" + std::to_string(T10));
+			Shots(1, 30);
+			for (int K = 0; K < 60; ++K) Sg.Update(0.05f);
+			int NWeak = 0;
+			for (const FPDEnemy& E : Sg.Enemies) NWeak += E.WeakT > 0.f;
+			Shots(1, 29);
+			for (int K = 0; K < 60; ++K) Sg.Update(0.05f);
+			int NWeak29 = 0;
+			for (const FPDEnemy& E : Sg.Enemies) NWeak29 += E.WeakT > 0.f;
+			Expect(NWeak > 0 && NWeak29 == 0, "트위들 Lv30 말다툼: 서로 다른 광대 무늬를 5초 안에 둘 받은 적은 약점 +30% (D-517)");
+		}
 		Expect(FirstClearBonus(EPDMode::W30) == 400 && FirstClearBonus(EPDMode::W100) == 1600 && FirstClearBonus(EPDMode::Endless) == 0, "첫 클리어 덤 2 × 200/400/800, 무한은 없음 (D-321, D-323)");
 		{
 			FPDGoalStats St;
@@ -2148,6 +2309,8 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		int Line3Waves = 0, Line4Waves = 0, FirstLine4 = 0; // 행운의 한 장 줄 (D-490)
 		std::string LuckyLog; // 행운의 한 장이 온 웨이브
 		std::string UpperLog; // 상위 조커: 웨이브:번호
+		std::string StarLog; // ★ 상위 조커 (D-517): 웨이브:번호:만들 때 레벨
+		int StarMade = 0, StarSk1 = 0, StarSk2 = 0, StarMax = 0; // ★ 만든 수, Lv10 · Lv30 스킬이 처음 판에 있던 웨이브, 판 위 ★ 최고 레벨
 		int LuckySeen = 0;
 		int RunUppers = 0, RunSame = 0, Phases = 0;
 		const long FeedsAtStart = Feeds;
@@ -2271,6 +2434,13 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				UppersMade++;
 				RunUppers++;
 				UpperLog += (UpperLog.empty() ? "" : ",") + std::to_string(G.Wave + 1) + ":" + std::to_string(UpId); // 상위 조커 종류 (이슈 #33)
+				if (UpperStar(UpId))
+				{
+					int Lv = 0;
+					for (int K : MCells) if (G.Towers.count(K) && G.Towers.at(K).Joker == UpperBase + UpId) Lv = G.Towers.at(K).JLevel;
+					StarMade++;
+					StarLog += (StarLog.empty() ? "" : ",") + std::to_string(G.Wave + 1) + ":" + std::to_string(UpId) + ":" + std::to_string(Lv);
+				}
 			}
 			// 조커 먹이기: 판 위 위력을 15% 넘게 깎지 않는 족보 중 경험치가 가장 많은 것 (비운 칸은 바로 아래에서 다시 채움)
 			for (int Tries = 0; bJoker && Tries < 3 && !G.Hand.empty(); ++Tries)
@@ -2494,6 +2664,14 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 			if (bTree) BotSpend(G, bTree);
 			G.StartWave();
 			for (int K = 0; K < 20000 && G.Phase == EPDPhase::Wave; ++K) G.Update(0.05f);
+			for (const auto& KV : G.Towers) // ★ 레벨 스킬 (D-517): 웨이브를 마친 판
+			{
+				if (!HasStar(KV.second)) continue;
+				const int Tr = StarSkillTier(KV.second, &G.Mods);
+				StarMax = std::max(StarMax, KV.second.JLevel);
+				if (Tr >= 1 && !StarSk1) StarSk1 = G.Wave;
+				if (Tr >= 2 && !StarSk2) StarSk2 = G.Wave;
+			}
 			if (GStudy && G.Phase == EPDPhase::Wave) // 웨이브가 1000초 넘게 안 끝남: 남은 적을 적고 판을 멈춘 것으로 친다
 			{
 				std::printf("STUCK seed=%d wave=%d pending=%d enemies=%d:", Run, G.Wave, (int)G.PendingForTest().size(), (int)G.Enemies.size());
@@ -2542,6 +2720,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				std::printf(" starlog=%s starmaxlv=%d starf10=%d starf30=%d starlvat=%d,%d,%d,%d,%d,%d", StarLog.empty() ? "-" : StarLog.c_str(), StarMaxLv, StarF10, StarF30, StarLvAt[0], StarLvAt[1], StarLvAt[2], StarLvAt[3], StarLvAt[4], StarLvAt[5]);
 				std::printf(" upperlog=%s\n", UpperLog.empty() ? "-" : UpperLog.c_str());
 			}
+			std::printf("STAR seed=%d mode=%d clear=%d wave=%d made=%d sk1=%d sk2=%d starmax=%d lv1=%d lv2=%d starlog=%s\n", Run, (int)GBotMode, G.Phase == EPDPhase::Clear, G.Wave, StarMade, StarSk1, StarSk2, StarMax, StarSkillLv1, StarSkillLv2, StarLog.empty() ? "-" : StarLog.c_str()); // D-517: ★ 만든 웨이브 · 레벨, Lv10 · Lv30 스킬 처음 웨이브 (0 = 없음)
 			std::printf("STUDY mode=%d upg=%d content=%d mask=%ld smart=%d pursue=%d slack=%.2f aimsf=%d lucky=%d luckyhits=%d jbonus=%.2f growth=%.3f seed=%d stuck=%d wave=%d clear=%d lives=%d phases=%d uppers=%d samemerges=%d jnow=%d jmaxlv=%d feeds=%ld time=%.0f built=", (int)GBotMode, bUpg ? GBotUpgLv : 0, GBotContent, GJokerMask, GSmartJoker, GPursue, GJokerSlack, (int)GAimSF, (int)GLuckyOn, G.LuckyHits, GJokerBonus, G.HpGrowth(), Run, (int)bStuck, G.Wave, G.Phase == EPDPhase::Clear, G.Lives, Phases, RunUppers, RunSame, JNow, Mx, Feeds - FeedsAtStart, G.Time);
 			for (int J = 0; J < (int)EPDJoker::Count; ++J) std::printf("%s%d", J ? "," : "", Built[J]);
 			std::printf(" first=");
