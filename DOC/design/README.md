@@ -28,7 +28,7 @@
 | [47-qa-upper-joker-chance.md](47-qa-upper-joker-chance.md) | QA 보고서: 상위 조커 30종 조합 가능 확률 (재료 같이 있음 · 맞닿음 · ★ 레벨), 16종은 재료(광대 · 모자 장수 · 스타)가 안 나와 0%, 다시 재는 법 `tools/sim/upper_chance.sh` |
 | [48-qa-merge-anywhere-d514.md](48-qa-merge-anywhere-d514.md) | QA 보고서: 판 어디서나 합치기 (D-514 · D-515) 뒤 클리어 30 95% · 60 94% · 100 92% · 무한 74 (목표 초과), 원인 대부분 같은 조커 합치기, ×1.3 겹침 몫은 작음, ★ 는 레벨 때문에 감소 |
 | [49-merge-rebalance-star-skills.md](49-merge-rebalance-star-skills.md) | 기획안 (확정 D-516 · D-517): 같은 조커 합치기 ×1.1 · 레벨 평균, 상위 ×1.5 · ★ ×1.8 레벨 조건 없음, ★ 레벨 10 · 30 스킬 22개 |
-| [50-deck-suit-cocktails.md](50-deck-suit-cocktails.md) | 기획안 (시안, 임씨 확인 전): 덱에 문양을 더하는 칵테일 2종 (더블 샷 = 13장 추가 · 블렌드 = 13장 바꾸기, 마신 뒤 문양 고르기), 남은 장수 표시 · 시너지 · 족보 배수 대략 값 · 밸런스 순서 |
+| [50-deck-suit-cocktails.md](50-deck-suit-cocktails.md) | 기획안 (확정 D-519): 덱에 문양을 더하는 칵테일 2종 (더블 샷 = 13장 추가 · 블렌드 = 13장 바꾸기, 마신 뒤 문양 고르기), 남은 장수 표시 · 시너지 · 족보 배수 대략 값 · 밸런스 순서 |
 | [27-joker-not-wild.md](27-joker-not-wild.md) | 조커는 족보에 안 들어간다 (만능 제거) + 시작 자리바꿈 2번 (확정, D-489) |
 | [28-hatter-star-harlequin.md](28-hatter-star-harlequin.md) | 모자 장수 · 스타 성능 상향 + 행운의 한 장(스트레이트 플러시 노림), 할리퀸 투 페어 (확정, D-490) |
 | [22-bosses.md](22-bosses.md) | 보스 확장 |
