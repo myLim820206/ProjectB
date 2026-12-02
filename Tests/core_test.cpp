@@ -2330,7 +2330,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		G.JokerBonusK = GJokerBonus;
 		G.ModeGrowthK = GModeGrowth;
 		if (GMergeK > 0.f) G.JokerMergeK = GMergeK;
-		std::string StarLog; int StarMaxLv = 0, StarF10 = 0, StarF30 = 0; int StarLvAt[6] = {-1, -1, -1, -1, -1, -1}; // 웨이브 20 · 30 · 45 · 60 · 80 · 100 때 판 위 ★ 최고 레벨 (0 = ★ 없음, -1 = 그 웨이브 전에 끝남) // ★ 상위 조커: 만든 웨이브:번호:레벨:판 위력 배 · 판 끝까지 가장 높은 레벨 · Lv10 · Lv30 처음 웨이브
+		std::string StarLogQ; int StarMaxLv = 0, StarF10 = 0, StarF30 = 0; int StarLvAt[6] = {-1, -1, -1, -1, -1, -1}; // 웨이브 20 · 30 · 45 · 60 · 80 · 100 때 판 위 ★ 최고 레벨 (0 = ★ 없음, -1 = 그 웨이브 전에 끝남) // ★ 상위 조커: 만든 웨이브:번호:레벨:판 위력 배 · 판 끝까지 가장 높은 레벨 · Lv10 · Lv30 처음 웨이브
 		std::map<int, int> MergeDepth; // 같은 조커 합치기 겹침 (D-515): 칸 → 그 조커가 거친 같은 종류 합치기 수
 		int SameDeep = 0, SameMaxDepth = 0; // 이미 합친 조커를 또 합친 횟수 (×1.3 이 겹침) · 가장 깊은 겹침
 		std::mt19937 R(77 + Run);
@@ -2429,7 +2429,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 						if (UpId < 0) { MergeDepth[K] = D + 1; SameDeep += D > 0; SameMaxDepth = std::max(SameMaxDepth, D + 1); }
 					}
 				}
-				if (UpId >= 0 && UpperStar(UpId)) { char Sb[64]; int Lv = 0; for (const auto& KV : G.Towers) if (KV.second.Joker == UpperBase + UpId) Lv = std::max(Lv, KV.second.JLevel); std::snprintf(Sb, sizeof Sb, "%s%d:%d:%d:%.2f", StarLog.empty() ? "" : ",", G.Wave + 1, UpId, Lv, Base > 0 ? BestP / Base : 0.); StarLog += Sb; }
+				if (UpId >= 0 && UpperStar(UpId)) { char Sb[64]; int Lv = 0; for (const auto& KV : G.Towers) if (KV.second.Joker == UpperBase + UpId) Lv = std::max(Lv, KV.second.JLevel); std::snprintf(Sb, sizeof Sb, "%s%d:%d:%d:%.2f", StarLogQ.empty() ? "" : ",", G.Wave + 1, UpId, Lv, Base > 0 ? BestP / Base : 0.); StarLogQ += Sb; }
 				if (UpId < 0) { SameMerges++; RunSame++; continue; } // 같은 종류 합치기 (D-515): 상위 조커와 따로 센다
 				UppersMade++;
 				RunUppers++;
@@ -2717,7 +2717,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				Arr("pres", UPres, NU); Arr("fpres", UFPres, NU); Arr("preslv", UPresLv, NU); Arr("fpreslv", UFPresLv, NU);
 				Arr("adj", UAdj, NU); Arr("fadj", UFAdj, NU); Arr("adjlv", UAdjLv, NU); Arr("fadjlv", UFAdjLv, NU);
 				Arr("jpres", JPres, NJ); Arr("fjpres", JFPres, NJ); Arr("jlv", JLvOk, NJ); Arr("fjlv", JFLvOk, NJ); Arr("jmax", JMaxLv, NJ);
-				std::printf(" starlog=%s starmaxlv=%d starf10=%d starf30=%d starlvat=%d,%d,%d,%d,%d,%d", StarLog.empty() ? "-" : StarLog.c_str(), StarMaxLv, StarF10, StarF30, StarLvAt[0], StarLvAt[1], StarLvAt[2], StarLvAt[3], StarLvAt[4], StarLvAt[5]);
+				std::printf(" starlog=%s starmaxlv=%d starf10=%d starf30=%d starlvat=%d,%d,%d,%d,%d,%d", StarLogQ.empty() ? "-" : StarLogQ.c_str(), StarMaxLv, StarF10, StarF30, StarLvAt[0], StarLvAt[1], StarLvAt[2], StarLvAt[3], StarLvAt[4], StarLvAt[5]);
 				std::printf(" upperlog=%s\n", UpperLog.empty() ? "-" : UpperLog.c_str());
 			}
 			std::printf("STAR seed=%d mode=%d clear=%d wave=%d made=%d sk1=%d sk2=%d starmax=%d lv1=%d lv2=%d starlog=%s\n", Run, (int)GBotMode, G.Phase == EPDPhase::Clear, G.Wave, StarMade, StarSk1, StarSk2, StarMax, StarSkillLv1, StarSkillLv2, StarLog.empty() ? "-" : StarLog.c_str()); // D-517: ★ 만든 웨이브 · 레벨, Lv10 · Lv30 스킬 처음 웨이브 (0 = 없음)
