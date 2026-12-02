@@ -4,7 +4,7 @@
 #   tools/sim/upper_chance.sh <결과 폴더> [판 수, 기본 80] [동시 프로세스 수]
 #   python3 tools/sim/upper_chance.py <결과 폴더> > 표.md
 # 갈래: base = 보통 봇 (상위 조커를 만듦), keep = 상위 조커를 합치지 않는 봇 (재료가 다른 상위 조커로 빠지지 않음, 같은 조커 합치기는 함). D-514 · D-515 뒤로 상위 · 같은 조커 모두 판 어디서나, 맞닿음(adj) = 같이 있음(pres)
-# 모드 0 = 30, 1 = 60, 2 = 100, 3 = 무한 (무한은 판 수의 절반). 4코어에서 기본값 약 20분
+# 모드 0 = 30, 1 = 60, 2 = 100, 3 = 무한 (무한은 판 수의 절반). 4코어에서 기본값 약 40분
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${1:?결과 폴더}"
@@ -19,15 +19,15 @@ CXX=${CXX:-g++}
 BIN="$ROOT/Tests/build/upper_chance"
 LIST="$OUT/jobs.txt"
 : > "$LIST"
-for G in base keep; do
-	K=0; [ "$G" = keep ] && K=1
+for G in ${UC_GROUPS:-base keep nosame nobonus}; do # UC_GROUPS="base" 처럼 일부만
+	K="0 0 0"; [ "$G" = keep ] && K="1 0 0"; [ "$G" = nosame ] && K="0 1 0"; [ "$G" = nobonus ] && K="0 0 1.0"
 	for M in 3 2 1 0; do # 오래 걸리는 것부터
 		C=$N; [ "$M" = 3 ] && C=$((N / 2))
-		for ((S = 0; S < C; ++S)); do echo "$G $M $K $S" >> "$LIST"; done
+		for ((S = 0; S < C; ++S)); do echo "$G $M $S $K" >> "$LIST"; done
 	done
 done
 echo "일감 $(wc -l < "$LIST")개, 동시 $PAR, 커밋 $(git -C "$ROOT" rev-parse --short HEAD)"
 git -C "$ROOT" rev-parse --short HEAD > "$OUT/commit.txt"
-# study <모드> 강화0 해금0 조커-1 <씨앗> 똑똑한1 노림0 문턱0 SF노림0 행운1 조커덤10 증가율0(기본) 상위-1 <안합침>
-xargs -P "$PAR" -L 1 bash -c 'f="'"$OUT"'/$0-m$1-s$3.txt"; [ -s "$f" ] && grep -q "^UPOSS" "$f" && exit 0; "'"$BIN"'" 1 study $1 0 0 -1 $3 1 0 0 0 1 10 0 -1 $2 | grep -E "^(UPOSS|STUDY|STUCK)" > "$f.tmp" && mv "$f.tmp" "$f"' < "$LIST"
+# study <모드> 강화0 해금0 조커-1 <씨앗> 똑똑한1 노림0 문턱0 SF노림0 행운1 조커덤10 증가율0(기본) 상위-1 <상위 안 합침> <같은 조커 안 합침> <같은 조커 합치기 배율>
+xargs -P "$PAR" -L 1 bash -c 'f="'"$OUT"'/$0-m$1-s$2.txt"; [ -s "$f" ] && grep -q "^UPOSS" "$f" && exit 0; "'"$BIN"'" 1 study $1 0 0 -1 $2 1 0 0 0 1 10 0 -1 $3 $4 $5 | grep -E "^(UPOSS|STUDY|STUCK)" > "$f.tmp" && mv "$f.tmp" "$f"' < "$LIST"
 echo "끝"
