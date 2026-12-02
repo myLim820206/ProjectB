@@ -1982,6 +1982,7 @@ static void UnitTests()
 			FPDGame Sg;
 			Sg.NewGame(true);
 			Sg.Phase = EPDPhase::Wave;
+			Sg.BrandPct = Sg.BrandPct2 = 0.f; // 여왕의 낙인 (D-522)은 아래 따로 잰다
 			Sg.Towers.clear();
 			Sg.Enemies.clear();
 			auto PutU = [&Sg](int X, int Y, int U, int Lv) { FPDTower Tw; Tw.Card = {0, EPDSuit::Wild}; Tw.X = X; Tw.Y = Y; Tw.Joker = UpperBase + U; Tw.JLevel = Lv; Tw.Mult = 1.f; Sg.Towers[CellKey(X, Y)] = Tw; return CellKey(X, Y); };
@@ -2137,6 +2138,53 @@ static void UnitTests()
 			for (const FPDEnemy& E : Sg.Enemies) NWeak29 += E.WeakT > 0.f;
 			Expect(NWeak > 0 && NWeak29 == 0, "트위들 Lv40 말다툼: 서로 다른 광대 무늬를 5초 안에 둘 받은 적은 약점 +30% (D-517)");
 		}
+		{
+			// D-522: 여왕의 낙인
+			FPDGame Bg;
+			Bg.NewGame(true);
+			Bg.Phase = EPDPhase::Wave;
+			Bg.Towers.clear();
+			auto PutB = [&Bg](int X, int Y, int U, int Lv) { FPDTower Tw; Tw.Card = {0, EPDSuit::Wild}; Tw.X = X; Tw.Y = Y; Tw.Joker = UpperBase + U; Tw.JLevel = Lv; Tw.Mult = 1.f; Bg.Towers[CellKey(X, Y)] = Tw; return CellKey(X, Y); };
+			const int KS = PutB(0, 0, 17, 1), KS2 = PutB(2, 0, 26, StarSkillLv2), KP = PutB(4, 0, 11, 50); // ★ 바다코끼리 Lv1, ★ 재버워키 Lv40, 일반 험프티
+			auto Mob = [&Bg]() { FPDEnemy E = Bg.SpawnTestEnemy(EPDEnemy::Armored, 1e6f, 10); E.Shield = 0.f; return E; };
+			Bg.Enemies = {Mob()};
+			const float Mx = Bg.Enemies[0].MaxHp, A = Bg.Enemies[0].Armor;
+			auto Lost = [&Bg](int Key, float D) { const float H = Bg.Enemies[0].Hp; Bg.HitTestFrom(Key, Bg.Enemies[0], D); return H - Bg.Enemies[0].Hp; };
+			const float L1 = Lost(KS, A);          // 방어력만큼 쏘면 한 방 25% + 낙인 0.5%
+			const float L1b = Lost(KS, A);         // 0.5초 안: 낙인 없음
+			const float L2 = Lost(KS2, A);         // 다른 ★ 는 따로 센다, Lv40 은 1%
+			const float Lp = Lost(KP, A);          // 일반 상위는 낙인 없음
+			Bg.Time += StarBrandGap;
+			const float L3 = Lost(KS, A);          // 0.5초 뒤 다시
+			Expect(StarBrandPct == 0.005f && StarBrandPct2 == 0.01f && StarBrandGap == 0.5f && std::abs(L1 - (A * 0.25f + Mx * 0.005f)) < Mx * 1e-5f && std::abs(L1b - A * 0.25f) < 1e-2f
+					&& std::abs(L2 - (A * 0.25f + Mx * 0.01f)) < Mx * 1e-5f && std::abs(Lp - A * 0.25f) < 1e-2f && std::abs(L3 - L1) < Mx * 1e-5f,
+				"여왕의 낙인: ★ 에 맞으면 최대 체력 0.5% (Lv40 1%), 방어력 무시, ★ 하나당 0.5초에 한 번, 일반 상위는 없음 (D-522)");
+			// 약점은 곱하고, 범위 · 판 전체는 절반
+			Bg.Enemies = {Mob()};
+			FPDGame::Weaken(Bg.Enemies[0], StarWeak, 5.f);
+			const float Lw = Lost(KS, 0.f);
+			Expect(std::abs(Lw - Mx * 0.005f * 1.3f) < Mx * 1e-5f, "여왕의 낙인: 약점(받는 피해 +30%)은 곱한다 (D-522)");
+			// 범위: 발사체 폭발 둘레에 맞은 적
+			Bg.Enemies = {Mob(), Mob()};
+			Bg.Enemies[1].D = Bg.Enemies[0].D;
+			FPDProjectile Pr; Pr.Kind = EPDShot::Juggle; Pr.Target = Bg.Enemies[0].Id; Pr.Dmg = 0.f; Pr.Splash = 2.f; Pr.Src = KS; Pr.bJokerSrc = true; Pr.Life = 5.f;
+			const FPDPoint Pt = Bg.Path.At(Bg.Enemies[0].D); Pr.X = Pr.TX = Pt.X; Pr.Y = Pr.TY = Pt.Y;
+			Bg.Projectiles.clear(); Bg.Projectiles.push_back(Pr);
+			const float H0 = Bg.Enemies[0].Hp, H1 = Bg.Enemies[1].Hp;
+			Bg.UpdateProjectilesForTest(0.05f);
+			Expect(std::abs((H0 - Bg.Enemies[0].Hp) - Mx * 0.005f) < Mx * 1e-5f && std::abs((H1 - Bg.Enemies[1].Hp) - Mx * 0.0025f) < Mx * 1e-5f, "여왕의 낙인: 범위로 맞은 적은 절반 (D-522)");
+			// 보스: 비율 피해 합계 20% 상한
+			FPDEnemy Bs = Bg.SpawnTestEnemy(EPDEnemy::RegenBoss, 1e6f, 10); Bs.Shield = 0.f; Bs.Armor = 0.f; Bs.PctDealt = 0.195f;
+			Bg.Enemies = {Bs};
+			const float Lb1 = Lost(KS, 0.f);
+			Bg.Time += StarBrandGap;
+			const float Lb2 = Lost(KS, 0.f);
+			Expect(std::abs(Lb1 - Bs.MaxHp * 0.005f) < Bs.MaxHp * 1e-5f && Lb2 < Bs.MaxHp * 1e-6f && std::abs(Bg.Enemies[0].PctDealt - StarPctCap) < 1e-6f, "여왕의 낙인: 보스는 비율 피해 합계 20% 상한에 합산, 넘으면 없음 (D-522)");
+			Bg.BrandPct = 0.f; Bg.BrandPct2 = 0.f;
+			Bg.Enemies = {Mob()};
+			Bg.Time += StarBrandGap;
+			Expect(std::abs(Lost(KS2, A) - A * 0.25f) < 1e-2f, "여왕의 낙인 갈래: BrandPct · BrandPct2 를 0 으로 하면 꺼진다 (QA, D-522)");
+		}
 		Expect(FirstClearBonus(EPDMode::W30) == 400 && FirstClearBonus(EPDMode::W100) == 1600 && FirstClearBonus(EPDMode::Endless) == 0, "첫 클리어 덤 2 × 200/400/800, 무한은 없음 (D-321, D-323)");
 		{
 			FPDGoalStats St;
@@ -2184,12 +2232,15 @@ static int Coverage(const FPDGame& G, int X, int Y, float Range)
 	return N;
 }
 // 판 위력: 코어의 판 위력 어림 × 타워마다 사거리 안 길 칸 수
+static float GRefHp = 0.f; // 봇: 지난 웨이브 일반 적 최대 체력 (여왕의 낙인 어림, D-522)
 static double Power(FPDGame& G, FPDTowerMap& Tw, std::vector<FPDSynergy>* OutSyn = nullptr)
 {
 	const FPDCharmBits M = G.CharmMask();
 	if (OutSyn) *OutSyn = ApplyEffects(Tw, M, &G.Mods);
 	else ApplyEffects(Tw, M, &G.Mods);
-	return SumBoardPower(Tw, M, &G.Mods, [&G](const FPDTower& T, float Range) { return (double)Coverage(G, T.X, T.Y, Range); });
+	double V = SumBoardPower(Tw, M, &G.Mods, [&G](const FPDTower& T, float Range) { return (double)Coverage(G, T.X, T.Y, Range); });
+	if (GRefHp > 0.f) for (const auto& KV : Tw) V += StarBrandDps(KV.second, M, &G.Mods, GRefHp, G.BrandPct, G.BrandPct2, G.BrandGap); // 여왕의 낙인 (D-522)
+	return V;
 }
 // 트리: 골드가 되는 만큼 찍는다. 지금 판 위력이 가장 많이 오르는 노드 (한 걸음 더 내다봄, 살림 노드는 어림값)
 static std::map<int, int> GKeysTaken;
@@ -2261,6 +2312,7 @@ static long GUpperMask = -1;     // 열 상위 조커 (1 << 번호), -1 = 그대
 static long GJokerMask = -1;     // 열 조커 (1 << EPDJoker), -1 = 그대로
 static bool GNoUpperMerge = false; // 상위 조커를 합치지 않음 (이슈 #135: 재료가 다른 상위 조커로 안 빠졌을 때 조합 가능 확률). 짝 옆에 두는 덤은 D-514 로 없앰
 static bool GNoSameMerge = false;  // 같은 조커 합치기를 하지 않음 (QA 재측정: D-515 같은 종류 합치기의 몫을 가름)
+static float GBrandPct = -1.f, GBrandPct2 = -1.f, GBrandGap = -1.f; // 여왕의 낙인 갈래 (D-522, 음수 = 게임 값)
 static float GMergeK = 0.f;        // 같은 조커 합치기 배율 갈래 (0 = 게임 값 JokerMergeBonus)
 static int GSeedBase = 0;        // 판 씨앗 시작 (여러 프로세스로 나눠 돌리기)
 static bool GAimSF = false;      // 스트레이트 플러시 노림 (D-490): 같은 무늬 줄을 합성 · 먹이기 · 조커 재료로 쓰지 않고 지키며, 줄을 늘리는 자리에 덤
@@ -2403,6 +2455,10 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		G.ModeGrowthK = GModeGrowth;
 		G.bDeckCharms = GDeckOn;
 		if (GMergeK > 0.f) G.JokerMergeK = GMergeK;
+		if (GBrandPct >= 0.f) G.BrandPct = GBrandPct;
+		if (GBrandPct2 >= 0.f) G.BrandPct2 = GBrandPct2;
+		if (GBrandGap >= 0.f) G.BrandGap = GBrandGap;
+		GRefHp = 0.f;
 		std::string StarLogQ; int StarMaxLv = 0, StarF10 = 0, StarF30 = 0; int StarLvAt[6] = {-1, -1, -1, -1, -1, -1}; // 웨이브 20 · 30 · 45 · 60 · 80 · 100 때 판 위 ★ 최고 레벨 (0 = ★ 없음, -1 = 그 웨이브 전에 끝남) // ★ 상위 조커: 만든 웨이브:번호:레벨:판 위력 배 · 판 끝까지 가장 높은 레벨 · Lv10 · Lv30 처음 웨이브
 		int DeckPick[2] = {0, 0}, DeckOffer = 0; // 덱 칵테일 (D-519): 마신 웨이브 (0 = 안 마심), 창에 나온 횟수
 		std::map<int, int> MergeDepth; // 같은 조커 합치기 겹침 (D-515): 칸 → 그 조커가 거친 같은 종류 합치기 수
@@ -2737,7 +2793,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 			UCommit();
 			if (bTree) BotSpend(G, bTree);
 			G.StartWave();
-			for (int K = 0; K < 20000 && G.Phase == EPDPhase::Wave; ++K) G.Update(0.05f);
+			for (int K = 0; K < 20000 && G.Phase == EPDPhase::Wave; ++K) { G.Update(0.05f); for (const FPDEnemy& E : G.Enemies) if (!EnemyDef(E.Type).bBoss) GRefHp = std::max(GRefHp, E.MaxHp); }
 			for (const auto& KV : G.Towers) // ★ 레벨 스킬 (D-517): 웨이브를 마친 판
 			{
 				if (!HasStar(KV.second)) continue;
@@ -2803,7 +2859,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				std::printf("DECK seed=%d mode=%d deckon=%d clear=%d wave=%d offers=%d ds=%d ds_suit=%d bl=%d bl_suit=%d cycle=%d s=%d h=%d d=%d c=%d five=%d sf=%d royal=%d flush=%d four=%d\n", Run, (int)GBotMode, (int)GDeckOn, G.Phase == EPDPhase::Clear, G.Wave, DeckOffer, DeckPick[0], G.DeckSuit[0], DeckPick[1], G.DeckSuit[1], G.DeckCycle(), Cy[0], Cy[1], Cy[2], Cy[3],
 					HandWaves[(int)EPDHand::Five], HandWaves[(int)EPDHand::StraightFlush], HandWaves[(int)EPDHand::RoyalFlush], HandWaves[(int)EPDHand::Flush], HandWaves[(int)EPDHand::Four]);
 			}
-			std::printf("STAR seed=%d mode=%d clear=%d wave=%d made=%d sk1=%d sk2=%d starmax=%d lv1=%d lv2=%d starlog=%s\n", Run, (int)GBotMode, G.Phase == EPDPhase::Clear, G.Wave, StarMade, StarSk1, StarSk2, StarMax, StarSkillLv1, StarSkillLv2, StarLog.empty() ? "-" : StarLog.c_str()); // D-517: ★ 만든 웨이브 · 레벨, Lv10 · Lv30 스킬 처음 웨이브 (0 = 없음)
+			std::printf("STAR seed=%d mode=%d clear=%d wave=%d made=%d sk1=%d sk2=%d starmax=%d lv1=%d lv2=%d brand=%.4f brand2=%.4f brandgap=%.2f starlog=%s\n", Run, (int)GBotMode, G.Phase == EPDPhase::Clear, G.Wave, StarMade, StarSk1, StarSk2, StarMax, StarSkillLv1, StarSkillLv2, G.BrandPct, G.BrandPct2, G.BrandGap, StarLog.empty() ? "-" : StarLog.c_str()); // D-517: ★ 만든 웨이브 · 레벨, Lv10 · Lv30 스킬 처음 웨이브 (0 = 없음)
 			std::printf("STUDY mode=%d upg=%d content=%d mask=%ld smart=%d pursue=%d slack=%.2f aimsf=%d lucky=%d luckyhits=%d jbonus=%.2f growth=%.3f seed=%d stuck=%d wave=%d clear=%d lives=%d phases=%d uppers=%d samemerges=%d jnow=%d jmaxlv=%d feeds=%ld time=%.0f built=", (int)GBotMode, bUpg ? GBotUpgLv : 0, GBotContent, GJokerMask, GSmartJoker, GPursue, GJokerSlack, (int)GAimSF, (int)GLuckyOn, G.LuckyHits, GJokerBonus, G.HpGrowth(), Run, (int)bStuck, G.Wave, G.Phase == EPDPhase::Clear, G.Lives, Phases, RunUppers, RunSame, JNow, Mx, Feeds - FeedsAtStart, G.Time);
 			for (int J = 0; J < (int)EPDJoker::Count; ++J) std::printf("%s%d", J ? "," : "", Built[J]);
 			std::printf(" first=");
@@ -2860,7 +2916,7 @@ int main(int Argc, char** Argv)
 		std::printf("   → CHIPS mode=%s upg=%d content=%d clear=%d/%d\n", Argv[3], GBotUpgLv, GBotContent, GBotClears, Runs);
 		GBotMode = EPDMode::Endless; GBotUpgLv = 10; GBotContent = 0;
 	}
-	else if (Runs > 0 && Argc > 9 && std::string(Argv[2]) == "study") // 조커 연구 (이슈 #5): study <모드> <강화> <해금> <조커 비트, -1 그대로> <씨앗 시작> <똑똑한 조커 0/1> <레시피 노림 0/1> [문턱] [스트레이트 플러시 노림 0/1] [행운의 한 장 1/0] [조커 덤, 기본 JokerBonus] [체력 증가율, 0 = 모드 기본] [상위 조커 비트, -1 그대로] [상위 조커 안 합침 0/1] [같은 조커 안 합침 0/1] [같은 조커 합치기 배율, 0 = 기본] [덱 칵테일 1/0, D-519]. 해금 3 = 데모 콘텐츠 (D-507)
+	else if (Runs > 0 && Argc > 9 && std::string(Argv[2]) == "study") // 조커 연구 (이슈 #5): study <모드> <강화> <해금> <조커 비트, -1 그대로> <씨앗 시작> <똑똑한 조커 0/1> <레시피 노림 0/1> [문턱] [스트레이트 플러시 노림 0/1] [행운의 한 장 1/0] [조커 덤, 기본 JokerBonus] [체력 증가율, 0 = 모드 기본] [상위 조커 비트, -1 그대로] [상위 조커 안 합침 0/1] [같은 조커 안 합침 0/1] [같은 조커 합치기 배율, 0 = 기본] [덱 칵테일 1/0, D-519] [덱 칵테일 먼저 1/0] [여왕의 낙인 % · Lv40 % · 간격 초, 음수 = 기본 (D-522)]. 해금 3 = 데모 콘텐츠 (D-507)
 	{
 		GStudy = true;
 		GBotMode = (EPDMode)std::atoi(Argv[3]); GBotUpgLv = std::atoi(Argv[4]); GBotContent = std::atoi(Argv[5]);
@@ -2876,6 +2932,9 @@ int main(int Argc, char** Argv)
 		GMergeK = Argc > 18 ? (float)std::atof(Argv[18]) : 0.f; // 같은 조커 합치기 배율 갈래
 		GDeckOn = Argc > 19 ? std::atoi(Argv[19]) != 0 : true; // 덱 칵테일 켬 1 / 끔 0 (D-519 있음/없음 비교)
 		GDeckFirst = Argc > 20 ? std::atoi(Argv[20]) != 0 : true; // 봇 덱 칵테일 먼저 1 / 보상 순서대로 0 (QA 51)
+		GBrandPct = Argc > 21 ? (float)std::atof(Argv[21]) : -1.f;  // 여왕의 낙인 기본 비율 (D-522, 예 0.003 · 0.005 · 0.008, 음수 = 게임 값)
+		GBrandPct2 = Argc > 22 ? (float)std::atof(Argv[22]) : -1.f; // 여왕의 낙인 Lv40 비율 (음수 = 게임 값)
+		GBrandGap = Argc > 23 ? (float)std::atof(Argv[23]) : -1.f;  // 여왕의 낙인 같은 적 간격 초 (음수 = 게임 값)
 		BotTest(Runs, false, false, true, true, true, GBotUpgLv > 0);
 	}
 	else if (Runs > 0) { BotTest(Runs, false); BotTest(Runs, false, false, true); BotTest(Runs, false, false, true, true); BotTest(Runs, false, false, true, true, true); BotTest(Runs, false, false, true, true, true, true); BotTest(Runs, false, true); BotTest(Runs, true); }

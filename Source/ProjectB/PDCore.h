@@ -303,6 +303,7 @@ int UpperOf(EPDJoker A, EPDJoker B);         // 레시피가 있으면 상위 �
 inline bool IsUpperJoker(int Joker) { return Joker >= UpperBase && Joker < UpperBase + UpperJokerCount; }
 bool JokerHas(int Joker, EPDJoker K);        // 그 조커이거나, 그 조커를 재료로 한 상위 조커
 EPDUpperSpecial JokerSpecial(int Joker);
+double StarBrandDps(const FPDTower& T, FPDCharmBits Charms, const FPDTreeMods* Tree, float RefHp, float Pct1, float Pct2, float Gap); // 봇 어림: 여왕의 낙인 초당 피해 (적 체력 RefHp 기준, D-522)
 bool UpperStar(int U); // ★ 대표 11종 (D-333): 위력 합 ×1.8 (D-516, 레벨 조건 없음). 고유 능력 10종 + 바다코끼리와 목수
 // ★ 레벨 스킬 (D-517, DOC/design/49 2-2절): 조커 레벨 10 에 첫 스킬, 40 에 둘째 스킬 (예전 30, PR #151). 다과회 초대장이 있으면 둘 다 3 낮다
 constexpr int StarSkillLv1 = 10, StarSkillLv2 = 40, StarSkillPrep = 3; // 둘째 스킬 Lv40 (D-517 갱신, PR #151)
@@ -311,6 +312,10 @@ constexpr float QueenCutPct = 0.08f, QueenCutAt = 0.2f;   // 하트 여왕 Lv30:
 constexpr float JabPctHit = 0.005f, JabPctMax = 0.1f;     // 재버워키 Lv30: 맞힐 때마다 0.5%, 보스마다 최대 10%
 constexpr float ArmorCutStep = 0.3f, ArmorCutMax = 0.6f, ArmorCutTime = 4.f; // 바다코끼리 Lv30: 방어력 −30% 4초, 두 번까지
 constexpr float StarWeak = 0.3f;       // 약점: 받는 피해 +30% (가장 센 것 하나만)
+// 여왕의 낙인 (D-522): ★ 공격에 맞은 적은 최대 체력의 0.5% (★ Lv40 이면 1%) 를 더 잃는다. 방어력 무시, 약점은 곱함,
+// 같은 적에게 ★ 하나당 0.5초에 한 번, 범위 · 판 전체 피해는 절반, 보스는 비율 피해 상한 20% 에 합산. QA 갈래는 FPDGame::BrandPct · BrandPct2 · BrandGap
+constexpr float StarBrandPct = 0.005f, StarBrandPct2 = 0.01f, StarBrandGap = 0.5f;
+constexpr int StarBrandSlots = 6; // 적마다 기억하는 ★ 칸 수 (넘치면 가장 오래된 것을 덮음)
 int StarSkillTier(const FPDTower& T, const FPDTreeMods* Tree); // 0 · 1 · 2 (★ 상위 조커가 아니면 0)
 // 조커 재료 묶음 (D-487): 족보·합성 타워(레벨 2+) 2~4개가 한 조커의 레시피와 정확히 맞을 때.
 // 판 어디에 있어도 된다 (D-195, 예전엔 서로 맞닿아야 했다). 재료가 많은 레시피를 먼저, 같은 개수끼리는 족보 기본값 합이 낮은 것부터
@@ -502,6 +507,9 @@ struct FPDEnemy
 	float PctDealt = 0.f, JabPct = 0.f;    // 이 보스에게 준 비율 피해 합 · 그중 재버워키 몫 (최대 체력 비율)
 	bool bQueenCut = false;                // 하트 여왕 Lv30 을 이미 맞았나
 	uint8_t TwSuits = 0; float TwT = 0.f;  // 트위들 Lv30: 5초 안에 받은 광대 무늬 (비트)
+	int BrandKey[StarBrandSlots] = {-1, -1, -1, -1, -1, -1}; // 여왕의 낙인 (D-522): ★ 칸 키 · 마지막 낙인 시각
+	float BrandAt[StarBrandSlots] = {-1e9f, -1e9f, -1e9f, -1e9f, -1e9f, -1e9f};
+	float BrandFx = 0.f;                   // 화면: 분홍 왕관 반짝임 남은 시간
 	bool Untargetable() const { return (Type == EPDEnemy::Phantom || Borrow == (int)EPDEnemy::Phantom) && StateT > 0.f; }
 };
 
@@ -746,6 +754,7 @@ public:
 	bool bLucky = true;                       // 행운의 한 장 (D-490). QA 가 끈 판과 비교할 때만 false
 	float JokerBonusK = JokerBonus;           // 조커 덤 (D-492). QA 갈래만 바꾼다, 게임은 늘 JokerBonus
 	float ModeGrowthK = 0.f;                  // 15웨이브 뒤 체력 증가율 (D-492). 0 이면 ModeGrowth(Mode). QA 갈래만 바꾼다
+	float BrandPct = StarBrandPct, BrandPct2 = StarBrandPct2, BrandGap = StarBrandGap; // 여왕의 낙인 (D-522): 기본 · Lv40 비율, 같은 적 간격. QA 갈래만 바꾼다
 	float JokerMergeK = JokerMergeBonus;      // 같은 조커 합치기 배율 (D-114). QA 갈래만 바꾼다 (D-515 재측정), 게임은 늘 JokerMergeBonus
 	float HpGrowth() const { return ModeGrowthK > 0.f ? ModeGrowthK : ModeGrowth(Mode); }
 	int LuckyHits = 0;                        // 이번 판에 행운의 한 장이 온 횟수 (봇 기록)
@@ -796,6 +805,7 @@ private:
 	void StarSkillNote(const FPDTower& J, int OldTier); // ★ 스킬이 새로 열렸으면 사건 StarSkill + 소리 (D-517)
 	bool StarOnBoard(EPDUpperSpecial Sp, int Tier) const; // 그 ★ 가 판 위에 스킬 단계 Tier 이상으로 있나
 	int HitClown = -1; // 지금 피해의 광대 무늬 (트위들 Lv30, -1 = 없음)
+	bool bHitArea = false; // 지금 피해가 범위 · 판 전체인가 (여왕의 낙인 절반, D-522)
 	int HitSrc = -1; // 지금 피해를 주는 타워 칸 키 (처치 경험치를 줄 조커, -1 = 모름)
 	bool bHitJoker = false; // 지금 피해를 주는 게 조커인가 (쏠 때 기준, #67)
 	bool bReapply = false; // 조커 레벨업으로 족보 효과를 다시 계산해야 함

@@ -464,6 +464,11 @@ inline FString StarSkillLine(int U, int Tier, bool bOpen, bool bPrep)
 	return S;
 }
 inline bool HasStarSkill(int Joker) { return IsUpperJoker(Joker) && UpperStar(Joker - UpperBase); }
+// ★ 공통 여왕의 낙인 (D-522): 툴팁 맨 위 줄
+inline FString StarBrandLine(bool bPrep)
+{
+	return TrF(TEXT("여왕의 낙인: 맞은 적 최대 체력 %s%% 추가 (Lv%d 부터 %s%%), 방어력 무시"), *FString::SanitizeFloat(StarBrandPct * 100.f), StarSkillLv2 - (bPrep ? StarSkillPrep : 0), *FString::SanitizeFloat(StarBrandPct2 * 100.f));
+}
 inline const TCHAR* JokerAbility(int K);
 inline const TCHAR* JokerName(int K)
 {
