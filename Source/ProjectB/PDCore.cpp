@@ -846,6 +846,7 @@ FPDTowerStats TowerStats(const FPDTower& T, FPDCharmBits Charms, const FPDTreeMo
 		std::max({S.Splash, T.Eff.Splash, T.TSplash}), S.Slow};
 	static const EPDCharm SuitJ[4] = {EPDCharm::SpadeLover, EPDCharm::HeartLover, EPDCharm::DiaLover, EPDCharm::ClubLover};
 	if (!T.Card.IsWild() && HasCharm(Charms, SuitJ[(int)T.Card.Suit])) St.Dmg *= 1.4f;
+	if (!T.Card.IsWild()) St.Dmg *= Tm.DeckDmg[(int)T.Card.Suit]; // 덱 칵테일 덤 (D-521): 러버와 같은 줄, 곱으로 겹침
 	if (HasCharm(Charms, EPDCharm::FaceCards) && R >= 11 && R <= 13) St.Dmg *= 1.6f;
 	if (HasCharm(Charms, EPDCharm::SmallNums) && !T.Card.IsWild() && R <= 6) St.Rate *= 1.6f;
 	if (HasCharm(Charms, EPDCharm::Lucky7) && R == 7) St.Dmg *= 2.5f;
@@ -1170,6 +1171,7 @@ void FPDGame::RebuildMods()
 {
 	Mods = BuildTreeMods(TreeOwned);
 	ApplyUpgrades(Mods, Upg);
+	for (int Ds : DeckSuit) if (Ds >= 0 && Ds < 4) Mods.DeckDmg[Ds] *= DeckCharmDmg; // 덱 칵테일 덤 (D-521)
 	Synergies = ApplyEffects(Towers, CharmMask(), &Mods);
 }
 
@@ -1283,6 +1285,7 @@ void FPDGame::ApplyDeckCharm(int J, int Suit)
 		DeckSuit[0] = Suit;
 		for (int R = 2; R <= 14; ++R) { DeckSet.push_back({R, S}); Deck.push_back({R, S}); }
 		std::shuffle(Deck.begin(), Deck.end(), Rng); // 더한 카드는 남은 덱에 섞어 넣는다
+		RebuildMods(); // 덤 (D-521)
 		return;
 	}
 	DeckSuit[1] = Suit;
@@ -1304,6 +1307,7 @@ void FPDGame::ApplyDeckCharm(int J, int Suit)
 		auto It = std::find(Deck.begin(), Deck.end(), C);
 		if (It != Deck.end()) It->Suit = S;
 	}
+	RebuildMods(); // 덤 (D-521)
 }
 
 void FPDGame::Draw(int N, int* OutGot)
