@@ -214,6 +214,7 @@ struct FPDTreeMods
 	float AllRate = 0.f, CritChance = 0.f, CritMult = 0.f; // 공격 속도, 치명타 확률(+%p), 치명타 배율(+)
 	// 골드 강화 (트리와 따로 곱한다)
 	float UpgDmg = 0.f, UpgRate = 0.f, UpgSuit[4] = {}, UpgCrit = 0.f, UpgCritMult = 0.f;
+	float DeckDmg[4] = {1.f, 1.f, 1.f, 1.f}; // 덱 칵테일 덤 (D-521): 고른 문양 공격력 ×1.2, 칵테일마다 곱
 	float UpperPrep = 0.f; // 다과회 초대장 (D-232): 상위 조커 위력 + (조건 레벨 7 은 D-516 으로 없어짐)
 	int HandAdd = 0, DrawAdd = 0;
 	uint32_t Keys = 0;    // 찍은 키스톤 (비트)
@@ -232,6 +233,10 @@ constexpr float BaseCrit = 0.05f, BaseCritMult = 1.5f; // 기본 치명타 5%, �
 int UpgradeCost(int Level);           // Level → Level+1 칩 값 (D-230: 5 + 5 × 레벨, 21부터 105 + 2 × (레벨 − 20), D-238)
 float UpgradeStep(EPDUpgrade U);      // 레벨당 효과
 void ApplyUpgrades(FPDTreeMods& M, const std::array<int, (int)EPDUpgrade::Count>& Lv);
+#ifndef PD_DECK_CHARM_DMG
+#define PD_DECK_CHARM_DMG 1.2f // QA 맞추기용: tools/sim/deck_compare.sh 에 DC_DMG=1.25 처럼 주면 바꿔서 잰다
+#endif
+constexpr float DeckCharmDmg = PD_DECK_CHARM_DMG; // 덱 칵테일 덤 (D-521, DOC/design/52)
 
 struct FPDTower
 {

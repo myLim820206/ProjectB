@@ -2292,11 +2292,13 @@ void SPDBoardWidget::PaintPanels(FCanvas& C) const
 		{
 			const float GX = 1045.8f + I * 43.7f, GY = 478.7f;
 			if (!InRect(Mouse, GX, GY, 43.5f, 51.8f)) continue;
-			const float TW = 260.f, TH = 52.f, TX = FMath::Max(8.f, FMath::Min(GX - 40.f, DesignW - 8.f - TW) - 140.f), TY = GY - TH - 6.f;
+			const FString Bonus = CharmBonusFor(G, (int)G.Charms[I]); // 덱 칵테일 공격력 덤 (D-521): 한 줄 더
+			const float TW = 260.f, TH = Bonus.IsEmpty() ? 52.f : 66.f, TX = FMath::Max(8.f, FMath::Min(GX - 40.f, DesignW - 8.f - TW) - 140.f), TY = GY - TH - 6.f;
 			C.Box(TX, TY, TW, TH, Hex(TEXT("0a0910"), 0.97f));
 			C.Glow(FCanvas::RoundRectPoints(TX, TY, TW, TH, RadSmall), Hex(TEXT("ffd26e")), 1.2f, 0.4f);
 			C.Text(CharmLabel(G, (int)G.Charms[I]), TX + 12.f, TY + 20.f, UiValue, 12.f, 0, true, TW - 24.f);
 			C.Text(CharmDescFor(G, (int)G.Charms[I]), TX + 12.f, TY + 40.f, Fg, 10.f, 0, false, TW - 24.f);
+			if (!Bonus.IsEmpty()) C.Text(Bonus, TX + 12.f, TY + 55.f, Hex(TEXT("ffd26e")), 10.f, 0, false, TW - 24.f);
 		}
 		// 스킬: 마우스 · 남은 포인트
 		{
@@ -2451,11 +2453,13 @@ void SPDBoardWidget::PaintPanels(FCanvas& C) const
 		{
 			const float GX = 1045.8f + I * 43.7f, GY = 478.7f;
 			if (!InRect(Mouse, GX, GY, 43.5f, 51.8f)) continue;
-			const float TW = 260.f, TH = 52.f, TX = FMath::Max(8.f, FMath::Min(GX - 40.f, DesignW - 8.f - TW) - 140.f), TY = GY - TH - 6.f;
+			const FString Bonus = CharmBonusFor(G, (int)G.Charms[I]); // 덱 칵테일 공격력 덤 (D-521): 한 줄 더
+			const float TW = 260.f, TH = Bonus.IsEmpty() ? 52.f : 66.f, TX = FMath::Max(8.f, FMath::Min(GX - 40.f, DesignW - 8.f - TW) - 140.f), TY = GY - TH - 6.f;
 			C.Box(TX, TY, TW, TH, Hex(TEXT("0a0910"), 0.97f));
 			C.Glow(FCanvas::RoundRectPoints(TX, TY, TW, TH, RadSmall), Hex(TEXT("ffd26e")), 1.2f, 0.4f);
 			C.Text(CharmLabel(G, (int)G.Charms[I]), TX + 12.f, TY + 20.f, UiValue, 12.f, 0, true, TW - 24.f);
 			C.Text(CharmDescFor(G, (int)G.Charms[I]), TX + 12.f, TY + 40.f, Fg, 10.f, 0, false, TW - 24.f);
+			if (!Bonus.IsEmpty()) C.Text(Bonus, TX + 12.f, TY + 55.f, Hex(TEXT("ffd26e")), 10.f, 0, false, TW - 24.f);
 		}
 	}
 	// ---- 도움말: 오른쪽 위 '?' 에 마우스를 올리면 키 안내 (Alice 시안 D-403, 예전 오른쪽 아래 '? 도움말')
