@@ -75,12 +75,12 @@ void SPDBoardWidget::AchIcon(FCanvas& C, int32 I, bool bOn, bool bHide, float X,
 
 bool SPDBoardWidget::CocktailArt(FCanvas& C, int32 Id, float GX, float BY, float H, float Alpha) const
 {
-	if (CockArt.Num() == 0) // 처음 쓸 때 읽는다 (60장)
+	if (CockArt.Num() == 0) // 처음 쓸 때 읽는다 (잔 60장 + 덱 칵테일 2장)
 	{
 		SPDBoardWidget* Self = const_cast<SPDBoardWidget*>(this);
-		Self->CockArt.SetNum(60);
-		for (int32 K = 0; K < 60; ++K)
-			if (UTexture2D* Tex = PDLoadPng(FString::Printf(TEXT("cock_%d_%d"), K / 5, K % 5)))
+		Self->CockArt.SetNum(62);
+		for (int32 K = 0; K < 62; ++K)
+			if (UTexture2D* Tex = PDLoadPng(K < 60 ? FString::Printf(TEXT("cock_%d_%d"), K / 5, K % 5) : FString::Printf(TEXT("cock_deck_%d"), K - 60)))
 			{
 				FSlateBrush& B = Self->CockArt[K];
 				B.SetResourceObject(Tex);
@@ -88,9 +88,8 @@ bool SPDBoardWidget::CocktailArt(FCanvas& C, int32 Id, float GX, float BY, float
 				B.DrawAs = ESlateBrushDrawType::Image;
 			}
 	}
-	if (Id == (int32)EPDCharm::DoubleShot) Id = (int32)EPDCharm::TripleFan; // 덱 칵테일 (D-519): 새 잔 그림 전까지 트리플 샷 · 퀵 셰이크 잔을 빌려 쓴다 (칵테일 칸에는 문양이 붙는다)
-	else if (Id == (int32)EPDCharm::Blend) Id = (int32)EPDCharm::QuickFuse;
-	const int32 K = (Id % 12) * 5 + Id % 5;
+	// 덱 칵테일 (D-520): 더블 샷 = 지거, 블렌드 = 두 색 소용돌이 잔 (잔 % 12 규칙 밖, 칵테일 칸에는 문양이 붙는다)
+	const int32 K = IsDeckCharm(Id) ? 60 + (Id - (int32)EPDCharm::DoubleShot) : (Id % 12) * 5 + Id % 5;
 	if (Id < 0 || !CockArt.IsValidIndex(K) || !CockArt[K].GetResourceObject()) return false;
 	const float W = H * 0.8f; // 그림 240 × 300
 	C.Image(C.NextLayer(), &CockArt[K], GX - W / 2.f, BY - H * (268.f / 300.f), W, H, FLinearColor(1.f, 1.f, 1.f, Alpha)); // 그림 속 잔 발 = 위에서 268/300
