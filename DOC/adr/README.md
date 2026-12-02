@@ -64,3 +64,4 @@
 | D-516 | [같은 조커 합치기 ×1.1 · 레벨 평균, 상위 일반 ×1.5 · ★ ×1.8 (★ 레벨 조건 없음)](D-516-merge-efficiency-rebalance.md) | 확정 |
 | D-517 | [★ 상위 조커 11종에 레벨 10 · 40 스킬](D-517-star-upper-level-skills.md) | 확정 |
 | D-518 | [판 어디서나 합치기 뒤 모드 체력 증가율 60 1.225 · 100 1.1425 · 무한 1.2275](D-518-mode-growth-after-merge-anywhere.md) | 확정 |
+| D-519 | [덱에 문양을 더하는 칵테일 2종 (더블 샷 · 블렌드)](D-519-deck-suit-cocktails.md) | 확정 |
