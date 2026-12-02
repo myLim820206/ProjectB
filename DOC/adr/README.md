@@ -59,4 +59,5 @@
 | D-511 | [길 입구 · 출구 표시를 셰브론으로 (하늘색 › 입구, 빨간 › 출구)](D-511-path-markers-chevrons.md) | 확정 |
 | D-512 | [넥스트 페스트를 기다리지 않고 2027년 2월에 정식 출시한다](D-512-release-feb-2027-no-next-fest.md) | 확정 |
 | D-513 | [데모는 내지 않는다](D-513-no-demo.md) | 확정 |
-| D-514 | [상위 조커는 판 어디서나 합친다 (맞닿기 조건 없앰)](D-514-upper-merge-anywhere.md) | 확정 |
+| D-514 | [상위 조커는 판 어디서나 합친다 (맞닿기 조건 없앰)](D-514-upper-merge-anywhere.md) | 일부 대체 (D-515) |
+| D-515 | [같은 조커 합치기도 판 어디서나 (맞닿기 조건 없앰)](D-515-same-joker-merge-anywhere.md) | 확정 |
