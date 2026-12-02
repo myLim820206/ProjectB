@@ -33,7 +33,7 @@
 | [03-steam-release.md](03-steam-release.md) | Steam 출시 계획과 체크리스트 |
 | [43-korea-rating-research.md](43-korea-rating-research.md) | 한국 등급분류(심의) · 한국어 출시 조사: 한국어 넣고 GCRB 등급 받기 추천 (약 18만~36만원, 15일) |
 | [44-next-fest-demo.md](44-next-fest-demo.md) | 넥스트 페스트 데모 범위: 별도 무료 데모 앱, 30 모드만, 상위 조커 험프티 덤프티 · 바다코끼리와 목수, 잠김 표시 · 종료 화면 · 개발 항목 (D-507) |
-| [45-next-fest-schedule.md](45-next-fest-schedule.md) | 넥스트 페스트 참가 일정표: 2027년 2월 회차 확정 (D-509, 등록 마감 1/11), 임씨 할 일 날짜, 6월 대안 |
+| [45-release-schedule-feb-2027.md](45-release-schedule-feb-2027.md) | 2027년 2월 정식 출시 일정표 (D-512): 12월 말~1/5 출시 예정 공개, 추천 출시일 2/18, 데모 선공개, 임씨 할 일 날짜 |
 | [46-steam-store-page.md](46-steam-store-page.md) | 스팀 상점 페이지 시안: 짧은 설명 · 상세 설명(한 · 영), 태그 20, 스크린샷 10장 목록, 45초 트레일러 콘티, 사양 · 언어 · 데모 페이지 문구 |
 | [04-roadmap.md](04-roadmap.md) | 로드맵과 다음 단계 |
 | [20-sales-review.md](20-sales-review.md) | 판매 점검 2차 |
