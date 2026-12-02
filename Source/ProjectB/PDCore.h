@@ -122,14 +122,22 @@ enum class EPDCharm : uint8_t
 	FirstBeat,    // 웨이브 시작 10초 동안 모든 피해 +50%
 	FoodChain,    // 먹이기 흡수 60% → 90%
 	Dexterity,    // 손패 최대 +1, 웨이브마다 카드 +1
+	// 덱 칵테일 (D-519): 마신 뒤 문양을 고른다. 처음부터 열림 (칩 없음)
+	DoubleShot,   // 더블 샷: 고른 문양 2 ~ A 13장을 덱에 더한다 (한 바퀴 52 → 65장)
+	Blend,        // 블렌드: 다른 세 문양에서 4 · 4 · 5장(숫자 그대로)을 고른 문양으로 바꾼다 (52장 그대로)
 	Count
 };
 constexpr int CharmBaseCount = 18;                            // 처음부터 열린 부적
 using FPDCharmBits = uint64_t; // 부적 비트 (D-233: 32개를 넘기려고 64비트)
+static_assert((int)EPDCharm::Count <= 64, "칵테일 비트는 64종까지");
 constexpr FPDCharmBits CharmBaseMask = (FPDCharmBits(1) << CharmBaseCount) - 1u;
+inline bool IsDeckCharm(int J) { return J == (int)EPDCharm::DoubleShot || J == (int)EPDCharm::Blend; }
+constexpr int DeckCharmCards = 13; // 덱 칵테일이 더하거나 바꾸는 장수 (D-519)
+// 처음부터 열린 칵테일 = 기본 18종 + 덱 칵테일 2종 (D-519)
+constexpr FPDCharmBits CharmFreeMask = CharmBaseMask | (FPDCharmBits(1) << (int)EPDCharm::DoubleShot) | (FPDCharmBits(1) << (int)EPDCharm::Blend);
 // 부적 상자 3개 (D-233): 상자마다 열리는 부적 범위와 칩 값
 // 잠금 해제 (D-239): 칵테일·조커를 하나씩 칩으로 연다 (예전 칵테일 상자 D-233 은 없앴다)
-inline int CharmPrice(int J) { return J < 18 ? 0 : J < 23 ? 60 : J < 28 ? 120 : J < 32 ? 180 : J < 42 ? 250 : 200; } // 마지막 18종 320 → 200 (D-320)
+inline int CharmPrice(int J) { return J < 18 || IsDeckCharm(J) ? 0 : J < 23 ? 60 : J < 28 ? 120 : J < 32 ? 180 : J < 42 ? 250 : 200; } // 마지막 18종 320 → 200 (D-320)
 inline bool HasCharm(FPDCharmBits Mask, EPDCharm J) { return (Mask >> (int)J) & 1u; }
 // 보상 창은 CharmEvery 웨이브마다만 뜬다 (D-101). 그 사이 웨이브는 창 없이 AutoStartDelay 뒤 다음 웨이브
 constexpr int CharmEvery = 5;
@@ -628,7 +636,17 @@ public:
 	int SellPrice(int Cell) const; // 팔 수 없으면 0
 	bool SellTower(int Cell);
 	void StartWave();
-	void TakeReward(int Index); // -1 = 건너뛰기
+	void TakeReward(int Index, int Suit = -1); // -1 = 건너뛰기. 덱 칵테일(D-519)은 Suit 문양 (0 ♠ 1 ♥ 2 ♦ 3 ♣, -1 = BestDeckSuit)
+	// 덱 구성 (D-519): 한 바퀴에 넣는 카드 목록. 비어 있으면 보통 52장 한 벌. 덱 칵테일이 바꾸고, 덱이 비면 이 목록으로 다시 채운다
+	std::vector<FPDCard> DeckSet;
+	int DeckSuit[2] = {-1, -1};  // 더블 샷 · 블렌드에 고른 문양 (-1 = 안 마심)
+	bool bDeckCharms = true;     // 덱 칵테일 2종이 보상에 나오나 (QA 있음/없음 비교만 false)
+	int DeckCharmSuit(int J) const { return J == (int)EPDCharm::DoubleShot ? DeckSuit[0] : J == (int)EPDCharm::Blend ? DeckSuit[1] : -1; }
+	int DeckCycle() const { return DeckSet.empty() ? 52 : (int)DeckSet.size(); } // 한 바퀴 장수
+	std::array<int, 4> DeckLeftBySuit() const;  // 지금 덱에 남은 문양별 장수 (와일드 제외)
+	std::array<int, 4> DeckCycleBySuit() const; // 한 바퀴 문양별 장수
+	int DeckSuitAfter(int J, int Suit, int* OutCycle = nullptr) const; // 그 덱 칵테일을 Suit 로 마시면 한 바퀴의 그 문양 장수 (OutCycle = 한 바퀴 장수)
+	int BestDeckSuit() const; // 봇 · 문양을 안 고른 때: 판에 많은 문양, 문양 러버 · 무늬 큰길 · 같은 문양 칵테일 먼저 (D-519)
 	bool CanFuse(int SynergyIdx) const;
 	// 합성이 막힌 까닭 (D-371): 화면이 '합성 불가' 줄에 이유를 보여 준다
 	enum class EFuseBlock : uint8_t { None, NotInPlay, ClownPath, TopLevel }; // 조커가 낀 족보(D-200)는 없어졌다 (D-489)
@@ -677,7 +695,7 @@ public:
 	uint32_t UpperFound = 0;                         // 도감: 만들어 본 상위 조커 (1 << 번호, D-231)
 	uint32_t BossSeen = 0, BossKilled = 0;           // 도감 보스 판 (D-337): 만난 · 잡은 보스 (1 << BossBit), 새 판에도 유지
 	bool bMutKill = false;                           // 변이가 붙은 보스를 잡은 적 있음 (도전 과제, D-502)
-	FPDCharmBits CharmUnlocked = CharmBaseMask;          // 나올 수 있는 칵테일 (잠금 해제 메뉴로 늘어남, D-233, D-239)
+	FPDCharmBits CharmUnlocked = CharmFreeMask;          // 나올 수 있는 칵테일 (잠금 해제 메뉴로 늘어남, D-233, D-239). 덱 칵테일 2종은 처음부터 (D-519)
 	uint32_t JokerUnlocked = 0x3FFu;                    // 만들 수 있는 기본 조커 (1 << EPDJoker, D-239). 규칙·봇은 모두 열림, 게임은 진행 파일로
 	float WaveStartT = 0.f;                             // 웨이브가 시작된 Time (첫 박자 칵테일, D-239)
 	bool JokerOpen(int J) const { return J < 0 || J >= 32 || ((JokerUnlocked >> J) & 1u); }
@@ -761,7 +779,8 @@ private:
 	int AddXp(float Amount, bool bBonus = true); // 경험치를 더하고 레벨업 (bBonus = 트리 경험치 덤 적용)
 	void Fire(const FPDTower& T, FPDEnemy& Target, float Dmg, float Splash, float Slow, int Crits, int ClownSuit = -1); // ClownSuit: 트위들 Lv30 이 셀 광대 무늬
 	bool InPlay() const { return Phase == EPDPhase::Build || Phase == EPDPhase::Wave; } // 설치·합성·구매를 할 수 있는 단계
-	void AddFreshDeck(); // 52장 한 벌을 덱에 넣고 섞는다
+	void AddFreshDeck(); // 한 바퀴(DeckSet, 비면 52장 한 벌)를 덱에 넣고 섞는다
+	void ApplyDeckCharm(int J, int Suit); // 덱 칵테일 (D-519): 한 바퀴 구성과 지금 남은 덱을 바꾼다
 	void Explode(const FPDProjectile& P, FPDEnemy* Target);
 	void UpdateProjectiles(float Dt);
 	void Ev(const FPDEvent& E) { Events.push_back(E); }
@@ -793,7 +812,7 @@ inline void ApplyDemoContent(FPDGame& G)
 {
 	G.JokerUnlocked = DemoJokerMask;
 	G.UpperUnlocked = DemoUpperMask;
-	G.CharmUnlocked = CharmBaseMask;
+	G.CharmUnlocked = CharmFreeMask;
 	G.Upg.fill(0);
 	if (!DemoModeOpen((int)G.Mode)) G.Mode = EPDMode::W30;
 }

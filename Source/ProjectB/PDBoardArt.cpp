@@ -88,6 +88,8 @@ bool SPDBoardWidget::CocktailArt(FCanvas& C, int32 Id, float GX, float BY, float
 				B.DrawAs = ESlateBrushDrawType::Image;
 			}
 	}
+	if (Id == (int32)EPDCharm::DoubleShot) Id = (int32)EPDCharm::TripleFan; // 덱 칵테일 (D-519): 새 잔 그림 전까지 트리플 샷 · 퀵 셰이크 잔을 빌려 쓴다 (칵테일 칸에는 문양이 붙는다)
+	else if (Id == (int32)EPDCharm::Blend) Id = (int32)EPDCharm::QuickFuse;
 	const int32 K = (Id % 12) * 5 + Id % 5;
 	if (Id < 0 || !CockArt.IsValidIndex(K) || !CockArt[K].GetResourceObject()) return false;
 	const float W = H * 0.8f; // 그림 240 × 300
