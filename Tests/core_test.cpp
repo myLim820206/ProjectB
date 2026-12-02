@@ -2167,6 +2167,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		G.JokerBonusK = GJokerBonus;
 		G.ModeGrowthK = GModeGrowth;
 		if (GMergeK > 0.f) G.JokerMergeK = GMergeK;
+		std::string StarLog; int StarMaxLv = 0, StarF10 = 0, StarF30 = 0; // ★ 상위 조커: 만든 웨이브:번호:레벨:판 위력 배 · 판 끝까지 가장 높은 레벨 · Lv10 · Lv30 처음 웨이브
 		std::map<int, int> MergeDepth; // 같은 조커 합치기 겹침 (D-515): 칸 → 그 조커가 거친 같은 종류 합치기 수
 		int SameDeep = 0, SameMaxDepth = 0; // 이미 합친 조커를 또 합친 횟수 (×1.3 이 겹침) · 가장 깊은 겹침
 		std::mt19937 R(77 + Run);
@@ -2215,6 +2216,12 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		auto UCommit = [&]() {
 			if (!GStudy) return;
 			const int W = G.Wave + 1;
+			for (const auto& KV : G.Towers) if (IsUpperJoker(KV.second.Joker) && UpperStar(KV.second.Joker - UpperBase))
+			{
+				StarMaxLv = std::max(StarMaxLv, KV.second.JLevel);
+				if (KV.second.JLevel >= 10 && !StarF10) StarF10 = W;
+				if (KV.second.JLevel >= 30 && !StarF30) StarF30 = W;
+			}
 			for (int U = 0; U < NU; ++U)
 			{
 				if (fP[U]) { UPres[U]++; if (!UFPres[U]) UFPres[U] = W; }
@@ -2258,6 +2265,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 						if (UpId < 0) { MergeDepth[K] = D + 1; SameDeep += D > 0; SameMaxDepth = std::max(SameMaxDepth, D + 1); }
 					}
 				}
+				if (UpId >= 0 && UpperStar(UpId)) { char Sb[64]; int Lv = 0; for (const auto& KV : G.Towers) if (KV.second.Joker == UpperBase + UpId) Lv = std::max(Lv, KV.second.JLevel); std::snprintf(Sb, sizeof Sb, "%s%d:%d:%d:%.2f", StarLog.empty() ? "" : ",", G.Wave + 1, UpId, Lv, Base > 0 ? BestP / Base : 0.); StarLog += Sb; }
 				if (UpId < 0) { SameMerges++; RunSame++; continue; } // 같은 종류 합치기 (D-515): 상위 조커와 따로 센다
 				UppersMade++;
 				RunUppers++;
@@ -2530,6 +2538,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				Arr("pres", UPres, NU); Arr("fpres", UFPres, NU); Arr("preslv", UPresLv, NU); Arr("fpreslv", UFPresLv, NU);
 				Arr("adj", UAdj, NU); Arr("fadj", UFAdj, NU); Arr("adjlv", UAdjLv, NU); Arr("fadjlv", UFAdjLv, NU);
 				Arr("jpres", JPres, NJ); Arr("fjpres", JFPres, NJ); Arr("jlv", JLvOk, NJ); Arr("fjlv", JFLvOk, NJ); Arr("jmax", JMaxLv, NJ);
+				std::printf(" starlog=%s starmaxlv=%d starf10=%d starf30=%d", StarLog.empty() ? "-" : StarLog.c_str(), StarMaxLv, StarF10, StarF30);
 				std::printf(" upperlog=%s\n", UpperLog.empty() ? "-" : UpperLog.c_str());
 			}
 			std::printf("STUDY mode=%d upg=%d content=%d mask=%ld smart=%d pursue=%d slack=%.2f aimsf=%d lucky=%d luckyhits=%d jbonus=%.2f growth=%.3f seed=%d stuck=%d wave=%d clear=%d lives=%d phases=%d uppers=%d samemerges=%d jnow=%d jmaxlv=%d feeds=%ld time=%.0f built=", (int)GBotMode, bUpg ? GBotUpgLv : 0, GBotContent, GJokerMask, GSmartJoker, GPursue, GJokerSlack, (int)GAimSF, (int)GLuckyOn, G.LuckyHits, GJokerBonus, G.HpGrowth(), Run, (int)bStuck, G.Wave, G.Phase == EPDPhase::Clear, G.Lives, Phases, RunUppers, RunSame, JNow, Mx, Feeds - FeedsAtStart, G.Time);

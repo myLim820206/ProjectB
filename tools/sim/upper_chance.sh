@@ -19,8 +19,16 @@ CXX=${CXX:-g++}
 BIN="$ROOT/Tests/build/upper_chance"
 LIST="$OUT/jobs.txt"
 : > "$LIST"
-for G in ${UC_GROUPS:-base keep nosame nobonus}; do # UC_GROUPS="base" 처럼 일부만
-	K="0 0 0"; [ "$G" = keep ] && K="1 0 0"; [ "$G" = nosame ] && K="0 1 0"; [ "$G" = nobonus ] && K="0 0 1.0"
+for G in ${UC_GROUPS:-base keep nosame nobonus nostar}; do # UC_GROUPS="base nostar" 처럼 골라서
+	# 인자: <상위 비트> <상위 안 합침> <같은 조커 안 합침> <같은 조커 배율> (0 = 게임 값)
+	case "$G" in
+		base)      K="-1 0 0 0" ;;
+		keep)      K="-1 1 0 0" ;;
+		nosame)    K="-1 0 1 0" ;;
+		nobonus)   K="-1 0 0 1.0" ;;
+		nostar)    K="988629469 0 0 0" ;;               # ★ 11종 잠금 (일반 19종만)
+		*) echo "모르는 갈래 $G"; exit 1 ;;
+	esac
 	for M in 3 2 1 0; do # 오래 걸리는 것부터
 		C=$N; [ "$M" = 3 ] && C=$((N / 2))
 		for ((S = 0; S < C; ++S)); do echo "$G $M $S $K" >> "$LIST"; done
@@ -28,6 +36,6 @@ for G in ${UC_GROUPS:-base keep nosame nobonus}; do # UC_GROUPS="base" 처럼 �
 done
 echo "일감 $(wc -l < "$LIST")개, 동시 $PAR, 커밋 $(git -C "$ROOT" rev-parse --short HEAD)"
 git -C "$ROOT" rev-parse --short HEAD > "$OUT/commit.txt"
-# study <모드> 강화0 해금0 조커-1 <씨앗> 똑똑한1 노림0 문턱0 SF노림0 행운1 조커덤10 증가율0(기본) 상위-1 <상위 안 합침> <같은 조커 안 합침> <같은 조커 합치기 배율>
-xargs -P "$PAR" -L 1 bash -c 'f="'"$OUT"'/$0-m$1-s$2.txt"; [ -s "$f" ] && grep -q "^UPOSS" "$f" && exit 0; "'"$BIN"'" 1 study $1 0 0 -1 $2 1 0 0 0 1 10 0 -1 $3 $4 $5 | grep -E "^(UPOSS|STUDY|STUCK)" > "$f.tmp" && mv "$f.tmp" "$f"' < "$LIST"
+# study <모드> 강화0 해금0 조커-1 <씨앗> 똑똑한1 노림0 문턱0 SF노림0 행운1 조커덤10 증가율0(기본) + 갈래 인자 4개
+xargs -P "$PAR" -L 1 bash -c 'f="'"$OUT"'/$0-m$1-s$2.txt"; [ -s "$f" ] && grep -q "^UPOSS" "$f" && exit 0; "'"$BIN"'" 1 study $1 0 0 -1 $2 1 0 0 0 1 10 0 $3 $4 $5 $6 $7 | grep -E "^(UPOSS|STUDY|STUCK)" > "$f.tmp" && mv "$f.tmp" "$f"' < "$LIST"
 echo "끝"
