@@ -1678,6 +1678,28 @@ static void UnitTests()
 		G.TakeReward(0);
 		Expect(G.Lives == 7 && G.Has(EPDCharm::GlassCannon), "유리 대포: 고르면 목숨 −3");
 	}
+	{ // 덱 칵테일 공격력 덤 (D-521): 고른 문양 타워 공격력 ×1.2, 칵테일마다 곱, 러버와 곱
+		auto Dmg = [](const FPDGame& G, EPDSuit S) { FPDTower T; T.Card = {10, S}; return TowerStats(T, G.CharmMask(), &G.Mods).Dmg; };
+		auto Drink = [](FPDGame& G, EPDCharm J, int Suit) { G.Phase = EPDPhase::Reward; G.Rewards = {{true, (int)J}}; G.TakeReward(0, Suit); };
+		FPDGame G(51);
+		G.NewGame(true);
+		const float H0 = Dmg(G, EPDSuit::Heart), S0 = Dmg(G, EPDSuit::Spade), D0 = Dmg(G, EPDSuit::Diamond);
+		Drink(G, EPDCharm::DoubleShot, (int)EPDSuit::Heart);
+		Expect(std::abs(Dmg(G, EPDSuit::Heart) / H0 - 1.2f) < 1e-4f && std::abs(Dmg(G, EPDSuit::Spade) / S0 - 1.f) < 1e-4f, "덱 칵테일 덤: 더블 샷 ♥ → ♥ 타워 ×1.2, 다른 문양 그대로");
+		Drink(G, EPDCharm::Blend, (int)EPDSuit::Heart);
+		Expect(std::abs(Dmg(G, EPDSuit::Heart) / H0 - 1.44f) < 1e-4f, "덱 칵테일 덤: 두 잔 같은 문양 ×1.44");
+		const std::string Sv = G.SaveRun();
+		FPDGame L(1);
+		L.NewGame(true);
+		Expect(L.LoadRun(Sv) && std::abs(Dmg(L, EPDSuit::Heart) / H0 - 1.44f) < 1e-4f, "덱 칵테일 덤: 저장 · 불러오기 뒤에도 남음");
+		FPDGame B(52);
+		B.NewGame(true);
+		Drink(B, EPDCharm::DoubleShot, (int)EPDSuit::Spade);
+		Drink(B, EPDCharm::Blend, (int)EPDSuit::Diamond);
+		Expect(std::abs(Dmg(B, EPDSuit::Spade) / S0 - 1.2f) < 1e-4f && std::abs(Dmg(B, EPDSuit::Diamond) / D0 - 1.2f) < 1e-4f && std::abs(Dmg(B, EPDSuit::Heart) / H0 - 1.f) < 1e-4f, "덱 칵테일 덤: 다른 문양이면 각 ×1.2");
+		Drink(B, EPDCharm::SpadeLover, -1);
+		Expect(std::abs(Dmg(B, EPDSuit::Spade) / S0 - 1.68f) < 1e-3f, "덱 칵테일 덤: 같은 문양 러버와 곱 (×1.4 × 1.2 = ×1.68)");
+	}
 	{ // 덱 칵테일 (D-519): 더블 샷 = 고른 문양 13장 더함 (65장), 블렌드 = 다른 문양 13장(4 · 4 · 5)을 고른 문양으로 (52장)
 		auto SuitN = [](const std::vector<FPDCard>& V, EPDSuit S) { int N = 0; for (const FPDCard& Cd : V) N += Cd.Suit == S; return N; };
 		FPDGame G(41);

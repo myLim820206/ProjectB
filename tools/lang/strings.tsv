@@ -351,9 +351,10 @@ J 타워 공격력 +80%	J tower damage +80%	J タワー攻撃力 +80%	J 塔攻�
 웨이브 시작 10초 동안 모든 피해 +50%	First 10s of a wave: all damage +50%	ウェーブ開始から10秒間 全ダメージ +50%	波次开始 10 秒内所有伤害 +50%	波次開始 10 秒內所有傷害 +50%	PDBoardDraw.h
 먹이기 흡수 60% → 90%	Feeding absorbs 60% → 90%	餌やり吸収 60% → 90%	喂食吸收 60% → 90%	餵食吸收 60% → 90%	PDBoardDraw.h
 손패 최대 +1, 웨이브마다 카드 +1	Max hand +1, +1 card per wave	手札上限 +1、ウェーブごとにカード +1	手牌上限 +1, 每波卡牌 +1	手牌上限 +1, 每波卡牌 +1	PDBoardDraw.h
-고른 문양 2~A 13장을 덱에 더한다 (덱 52 → 65장)	Add 13 cards (2~A) of a chosen suit to the deck (deck 52 → 65)	選んだスートの2~A 13枚をデッキに加える (デッキ 52 → 65枚)	将所选花色的2~A共13张加入牌库 (牌库 52 → 65张)	將所選花色的2~A共13張加入牌庫 (牌庫 52 → 65張)	PDBoardDraw.h
-다른 문양 13장을 고른 문양으로 바꾼다 (덱 52장 그대로)	Turn 13 cards of other suits into a chosen suit (deck stays 52)	他のスート13枚を選んだスートに変える (デッキは52枚のまま)	将其他花色的13张牌变为所选花色 (牌库仍为52张)	將其他花色的13張牌變為所選花色 (牌庫仍為52張)	PDBoardDraw.h
+고른 문양 13장을 더하고 그 문양 공격력 +20% (덱 65장)	Add 13 cards of a chosen suit (deck 65); that suit deals +20%	選んだスート13枚を加え、そのスートの攻撃力 +20% (デッキ65枚)	加入所选花色13张, 该花色攻击力 +20% (牌库65张)	加入所選花色13張, 該花色攻擊力 +20% (牌庫65張)	PDBoardDraw.h
+다른 문양 13장을 고른 문양으로, 그 문양 공격력 +20%	Turn 13 other-suit cards into a chosen suit; that suit deals +20%	他のスート13枚を選んだスートに、そのスートの攻撃力 +20%	将其他花色13张变为所选花色, 该花色攻击力 +20%	將其他花色13張變為所選花色, 該花色攻擊力 +20%	PDBoardDraw.h
 덱 한 바퀴 %d장 중 %s %d장 (%d%%)	Deck of %d: %s %d (%d%%)	1巡 %d枚のうち %s %d枚 (%d%%)	每轮牌库 %d 张中 %s %d 张 (%d%%)	每輪牌庫 %d 張中 %s %d 張 (%d%%)	PDBoardDraw.h
+%s 타워 공격력 +%d%%	%s tower damage +%d%%	%s タワー攻撃力 +%d%%	%s 塔攻击力 +%d%%	%s 塔攻擊力 +%d%%	PDBoardDraw.h
 장미 칠하는 정원사	The Rose Painters	バラを塗る庭師	涂玫瑰的园丁	塗玫瑰的園丁	PDBoardDraw.h
 트위들덤과 트위들디	Tweedledum and Tweedledee	トゥイードルダムとトゥイードルディー	叮当兄和叮当弟	叮噹兄和叮噹弟	PDBoardDraw.h
 도도새	The Dodo	ドードー	渡渡鸟	渡渡鳥	PDBoardDraw.h
