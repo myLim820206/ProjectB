@@ -62,4 +62,4 @@
 | D-514 | [상위 조커는 판 어디서나 합친다 (맞닿기 조건 없앰)](D-514-upper-merge-anywhere.md) | 일부 대체 (D-515) |
 | D-515 | [같은 조커 합치기도 판 어디서나 (맞닿기 조건 없앰)](D-515-same-joker-merge-anywhere.md) | 일부 대체 (D-516) |
 | D-516 | [같은 조커 합치기 ×1.1 · 레벨 평균, 상위 일반 ×1.5 · ★ ×1.8 (★ 레벨 조건 없음)](D-516-merge-efficiency-rebalance.md) | 확정 |
-| D-517 | [★ 상위 조커 11종에 레벨 10 · 30 스킬](D-517-star-upper-level-skills.md) | 확정 |
+| D-517 | [★ 상위 조커 11종에 레벨 10 · 40 스킬](D-517-star-upper-level-skills.md) | 확정 |
