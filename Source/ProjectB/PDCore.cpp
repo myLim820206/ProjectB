@@ -754,8 +754,8 @@ EPDHand CaptainHand(EPDJoker J)
 // 레시피 (D-487). EPDJoker 순서: 광대, 모자 장수, 웃는 가면, 희비극, 할리퀸, 지휘봉, 잭, 체셔, 방울, 스타
 // 같은 족보를 여러 번 넣어도 된다 (재료는 판 어디서나 고름, D-195). 같은 종류 플러시는 카드를 나눠 쓰지 않으니 무늬가 다르다
 static const std::vector<EPDHand> GPDRecipe[(int)EPDJoker::Count] = {
-	{EPDHand::Five, EPDHand::Pair},                                         // 광대 (2)
-	{EPDHand::StraightFlush, EPDHand::Pair},                                // 모자 장수 (2)
+	{EPDHand::Triple, EPDHand::Triple},                                     // 광대 (2): 트리플 + 트리플 (D-523, 예전 파이브 카드 + 원 페어)
+	{EPDHand::FullHouse, EPDHand::FullHouse},                               // 모자 장수 (2): 풀하우스 + 풀하우스 (D-523, 예전 스트레이트 플러시 + 원 페어)
 	{EPDHand::TwoPair, EPDHand::Pair, EPDHand::Flush, EPDHand::Straight},   // 웃는 가면 (4)
 	{EPDHand::Pair, EPDHand::Pair, EPDHand::Flush, EPDHand::Flush},         // 희비극 (4)
 	{EPDHand::Flush, EPDHand::Flush, EPDHand::Flush, EPDHand::TwoPair},     // 할리퀸 (4): 원 페어 → 투 페어 (D-490, 희비극과 재료 다툼 줄이기)
@@ -763,7 +763,7 @@ static const std::vector<EPDHand> GPDRecipe[(int)EPDJoker::Count] = {
 	{EPDHand::Triple, EPDHand::Pair, EPDHand::Flush},                       // 잭 (3)
 	{EPDHand::Four, EPDHand::Flush},                                        // 체셔 (2)
 	{EPDHand::FullHouse, EPDHand::Flush, EPDHand::Straight},                // 방울 (3)
-	{EPDHand::RoyalFlush, EPDHand::Pair},                                   // 스타 (2)
+	{EPDHand::Four, EPDHand::FullHouse},                                    // 스타 (2): 포카드 + 풀하우스 (D-523, 예전 로열 + 원 페어)
 };
 const std::vector<EPDHand>& JokerRecipe(EPDJoker J) { return GPDRecipe[(int)J]; }
 EPDJoker MatchJokerRecipe(const std::vector<EPDHand>& Hands)
