@@ -1,6 +1,7 @@
 """칵테일 잔 60종 (잔 12 × 색 5, D-423) — Alice 시안 잔(DOC/assets/images/ui-1120/reference.webp 칵테일 칸)과 같은 퀄리티로 (D-422)
 
     python tools/ui_art/cocktails.py            → Content/UIArt/cock_<잔>_<색>.png + DOC/assets/images/ui-1120/cocktails_preview.png
+    python tools/ui_art/cocktails.py --deck     → Content/UIArt/cock_deck_0.png (더블 샷 · 지거), cock_deck_1.png (블렌드 · 소용돌이) (D-520)
 
 잔 (게임 규칙: 칵테일 번호 % 3): 0 마티니(V 잔 · 반쪽 오렌지 · 꼬치 · 술 물결 · 얼음), 1 하이볼(긴 잔 · 라임 바퀴 · 빨대 · 기포), 2 온더록(낮은 잔 · 큰 얼음 둘 · 오렌지 껍질)
 색 (칵테일 번호 % 5): 잔 네온 색 + 술 색 짝 — 0 분홍/파랑(시안 그대로), 1 은빛/금빛, 2 금빛/빨강, 3 하늘/초록, 4 보라/분홍
@@ -8,6 +9,7 @@
 """
 import math
 import os
+import sys
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -322,11 +324,122 @@ def snifter(gi):
     return N.done()
 
 
+# 덱 칵테일 잔 (D-520): 더블 샷 · 블렌드는 잔 % 12 규칙 밖의 자기 잔. 시안 넷 중 지거 · 소용돌이 (나머지는 비교용으로 남김)
+def jigger(gi, tilt=0):
+    """더블 샷 A: 지거(양쪽 계량컵) — 큰 컵에 술 가득, 넘쳐 떨어지는 두 방울"""
+    N = Neon(); G, L = GLASS[gi], LIQUID[gi]
+    cx, cy = 120, 160
+    R = lambda pts: rot(pts, cx, cy, tilt)
+    up = [(58, 58), (106, 162), (134, 162), (182, 58)]
+    lo = [(108, 172), (80, 262), (160, 262), (132, 172)]
+    N.poly(R([(66, 76), (174, 76), (134, 158), (106, 158)]), L, 0.45)
+    N.tube(R(wave(70, 170, 76, 3.5, 4)), lighten(L, 0.2), 3.2, 0.7)
+    N.tube(R(up + [(58, 58)]), G, 6.0)
+    N.tube(R(lo + [(108, 172)]), G, 6.0)
+    N.tube(R([(100, 167), (140, 167)]), G, 5.0)  # 허리 띠
+    for y in (104, 130):  # 눈금
+        xr = 182 - (y - 58) * 48 / 104
+        N.tube(R([(xr - 22, y), (xr - 8, y)]), lighten(G, 0.5), 2.4, 0.5)
+    for (dx, dy, r) in ((44, 96, 4), (34, 128, 3)):  # 넘친 방울
+        N.tube(R(circle(dx, dy, r, n=14)), lighten(L, 0.45), 2.2, 0.5)
+    N.tube(R(chaikin([(60, 62), (54, 74), (50, 84)], 2)), lighten(L, 0.35), 3.0, 0.7)
+    return N.done()
+
+
+def bomb(gi):
+    """더블 샷 B: 샷 잔을 큰 잔에 퐁당 (밤 샷) — 튀는 물방울"""
+    N = Neon(); G, L = GLASS[gi], LIQUID[gi]
+    TL, TR, BL, BR = (56, 120), (184, 120), (68, 262), (172, 262)
+    def x_at(p, q, y): return p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1])
+    yl = 150
+    N.poly([(x_at(TL, BL, yl), yl), (x_at(TR, BR, yl), yl), (BR[0] - 3, 250), (BL[0] + 3, 250)], L, 0.4)
+    N.tube(wave(x_at(TL, BL, yl) + 6, x_at(TR, BR, yl) - 6, yl, 3.5, 4), lighten(L, 0.2), 3.2, 0.7)
+    for (bx, by, br) in ((92, 214, 5), (150, 226, 4), (138, 190, 3.5), (100, 178, 3)):
+        N.tube(circle(bx, by, br, n=18), lighten(L, 0.4), 2.2, 0.5)
+    N.tube([TL, BL, BR, TR], G, 6.0)
+    N.tube([(BL[0] + 4, 248), (BR[0] - 4, 248)], G, 3.0, 0.6)
+    # 떨어지는 샷 잔 (살짝 기울어 입구가 위)
+    cx, cy, deg = 120, 90, 14
+    sg = rot([(cx - 26, cy - 32), (cx - 21, cy + 30), (cx + 21, cy + 30), (cx + 26, cy - 32)], cx, cy, deg)
+    N.poly(rot([(cx - 24, cy - 14), (cx - 22, cy + 22), (cx + 22, cy + 22), (cx + 24, cy - 14)], cx, cy, deg), lighten(L, 0.1), 0.5)
+    N.tube(sg, lighten(G, 0.25), 5.0)
+    N.tube(rot([(cx - 20, cy + 22), (cx + 20, cy + 22)], cx, cy, deg), lighten(G, 0.25), 2.8, 0.6)
+    for s in (-1, 1):  # 떨어지는 선
+        N.tube([(cx + s * 40, cy - 46), (cx + s * 40, cy - 22)], lighten(G, 0.4), 2.6, 0.5)
+    # 튀는 물방울 (잔 테 위)
+    for (dx, dy, r) in ((60, 98, 4), (40, 74, 3), (180, 96, 4), (200, 70, 3), (70, 60, 2.6)):
+        N.tube(circle(dx, dy, r, n=14), lighten(L, 0.45), 2.2, 0.5)
+    for s in (-1, 1):
+        N.tube(chaikin([(120 + s * 36, 140), (120 + s * 58, 118), (120 + s * 68, 106)], 2), lighten(L, 0.35), 3.0, 0.7)
+    return N.done()
+
+
+def shaker(gi, tilt=-10):
+    """블렌드 A: 코블러 셰이커를 흔든다 (흔들림 선 + 물방울)"""
+    N = Neon(); G, L = GLASS[gi], LIQUID[gi]
+    cx, cy = 120, 170
+    R = lambda pts: rot(pts, cx, cy, tilt)
+    body = [(80, 140), (90, 262), (150, 262), (160, 140)]
+    shoulder = chaikin([(84, 136), (88, 112), (104, 98), (136, 98), (152, 112), (156, 136)], 3)
+    cap = chaikin([(104, 94), (102, 70), (112, 56), (128, 56), (138, 70), (136, 94)], 3)
+    N.tube(R(body), G, 6.0)
+    N.tube(R([(78, 140), (162, 140)]), G, 5.0)  # 이음 띠
+    N.tube(R(shoulder), G, 5.5)
+    N.tube(R([(102, 96), (138, 96)]), G, 4.5)
+    N.tube(R(cap), G, 5.5)
+    N.tube(R([(96, 160), (104, 236)]), lighten(G, 0.6), 3.0, 0.5)  # 금속 빛
+    for s in (-1, 1):  # 흔들림 선
+        for k, (y, ln) in enumerate(((120, 22), (160, 28), (200, 22))):
+            x = 120 + s * (64 + k % 2 * 8)
+            N.tube([(x, y - ln / 2), (x + s * 8, y), (x, y + ln / 2)], lighten(L, 0.3), 3.0, 0.6)
+    for (dx, dy, r) in ((40, 92, 4), (200, 84, 3.5), (30, 236, 3), (212, 228, 4)):
+        N.tube(circle(dx, dy, r, n=14), lighten(L, 0.45), 2.2, 0.5)
+    return N.done()
+
+
+def swirl(gi):
+    """블렌드 B: 두 색 술이 소용돌이로 섞이는 긴 잔 + 바 스푼"""
+    N = Neon(); G = GLASS[gi]; L1 = LIQUID[gi]; L2 = LIQUID[(gi + 2) % 5]
+    TL, TR, BL, BR = (68, 76), (172, 76), (80, 262), (160, 262)
+    def x_at(p, q, y): return p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1])
+    yl = 102
+    # 경계 S 곡선
+    bnd = [(x_at(TL, BL, 170), 170)] + [(x, 176 + 26 * math.sin((x - 74) / 92 * 2 * math.pi)) for x in range(80, 166, 6)] + [(x_at(TR, BR, 176), 176)]
+    N.poly([(x_at(TL, BL, yl), yl), (x_at(TR, BR, yl), yl)] + bnd[::-1], L2, 0.42)
+    N.poly(bnd + [(BR[0] - 3, 250), (BL[0] + 3, 250)], L1, 0.42)
+    N.tube(wave(x_at(TL, BL, yl) + 6, x_at(TR, BR, yl) - 6, yl, 3.5, 4), lighten(L2, 0.2), 3.2, 0.7)
+    N.tube(bnd[1:-1], lighten(L1, 0.4), 2.6, 0.5)
+    N.tube([TL, BL, BR, TR], G, 6.0)
+    N.tube([(BL[0] + 4, 248), (BR[0] - 4, 248)], G, 3.0, 0.6)
+    # 바 스푼: 꼬인 자루 + 끝 원반
+    a, b = (106, 232), (178, 28)
+    pts = []
+    for k in range(61):
+        t = k / 60; x = a[0] + (b[0] - a[0]) * t; y = a[1] + (b[1] - a[1]) * t
+        o = 3.5 * math.sin(t * 22 * math.pi)
+        pts.append((x + o * 0.94, y + o * 0.33))
+    N.tube(pts, lighten(G, 0.3), 3.0, 0.7)
+    N.tube(circle(b[0] + 3, b[1] - 8, 8, n=18), lighten(G, 0.3), 3.0, 0.7)
+    N.tube(circle(102, 240, 7, n=18), lighten(G, 0.3), 2.6, 0.6)
+    return N.done()
+
+
+DECK = [(jigger, 0), (swirl, 1)]  # Content/UIArt/cock_deck_<0 더블 샷 · 1 블렌드>.png, 색 = 칵테일 번호 % 5 (60 → 0, 61 → 1)
+
+
 KINDS = [martini, highball, rocks, coupe, margarita, hurricane, flute, wine, shots, tiki, mule, snifter]  # 칵테일 번호 % 12 (D-423)
 NAMES = ['마티니', '하이볼', '온더록', '쿠페', '마가리타', '허리케인', '샴페인', '와인', '샷', '티키', '구리 머그', '브랜디']
 
 
+def main_deck():
+    os.makedirs(OUT, exist_ok=True)
+    for k, (fn, gi) in enumerate(DECK):
+        fn(gi).save(os.path.join(OUT, 'cock_deck_%d.png' % k))
+    print('ok', OUT)
+
+
 def main():
+    if '--deck' in sys.argv: return main_deck()
     os.makedirs(OUT, exist_ok=True)
     cw, ch = W // 2, H // 2
     sheet = Image.new('RGB', (5 * (cw + 6) + 140, 12 * (ch + 4) + 20), (14, 9, 30))
