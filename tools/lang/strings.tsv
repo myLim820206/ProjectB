@@ -43,7 +43,7 @@ ko	en	ja	zh-Hans	zh-Hant	file
 재료 %d	Ingredients %d	材料 %d	材料 %d	材料 %d	PDBoardCodex.cpp
 같은 무늬로 이어진 줄을 지켜 두면, 다음 카드가 가끔 그 줄로 온다	Keep a same-suit run on the board and the next card sometimes extends it	同じスートの連なりを残しておくと、次のカードがときどきその列に来る	保留同花色的连续牌，下一张牌有时会补上这一列	保留同花色的連續牌，下一張牌有時會補上這一列	PDBoardCodex.cpp
 레시피의 족보를 모두 골라 맞으면 조커 · 조커는 족보에 들어가지 않는다	Pick every hand in a recipe to make a Joker · Jokers don't count in hands	レシピの役をすべて選ぶとジョーカー · ジョーカーは役に入らない	选齐配方中的牌型即可得到小丑 · 小丑不计入牌型	選齊配方中的牌型即可得到小丑 · 小丑不計入牌型	PDBoardCodex.cpp
-서로 다른 조커 둘이 판에 있으면 상위 조커 (★ 대표 11종은 둘 다 조커 레벨 10)	Two different jokers anywhere on the board make an upper joker (★ 11 signatures need both at joker level 10)	異なるジョーカー2枚が盤上にあれば上位ジョーカー (★代表11種は両方ジョーカーレベル10)	盘面上有两张不同的小丑即成高级小丑 (★代表11种需两张都到小丑等级10)	盤面上有兩張不同的小丑即成高級小丑 (★代表11種需兩張都到小丑等級10)	PDBoardCodex.cpp
+서로 다른 조커 둘이 판에 있으면 상위 조커 (일반 ×1.5 · ★ 대표 11종 ×1.8)	Two different jokers anywhere on the board make an upper joker (normal ×1.5 · ★ 11 signatures ×1.8)	異なるジョーカー2枚が盤上にあれば上位ジョーカー (通常 ×1.5 · ★代表11種 ×1.8)	盘面上有两张不同的小丑即成高级小丑 (普通 ×1.5 · ★代表11种 ×1.8)	盤面上有兩張不同的小丑即成高級小丑 (普通 ×1.5 · ★代表11種 ×1.8)	PDBoardCodex.cpp
 30 · 60 · 100 모드는 보스 차례가 늘 같다. 무한 모드는 100웨이브 뒤 판마다 다르다	30 · 60 · 100 modes always have the same bosses. Endless changes every run after wave 100	30 · 60 · 100モードのボス順はいつも同じ。無限モードは100ウェーブ以降プレイごとに変わる	30 · 60 · 100模式的首领顺序固定。无尽模式在第100波后每局不同	30 · 60 · 100模式的首領順序固定。無盡模式在第100波後每局不同	PDBoardCodex.cpp
 Tab: 다음 판 · ←→: 쪽 · Esc · 오른쪽 클릭: 닫기	Tab: next board · ←→: page · Esc · Right-click: close	Tab: 次のボード · ←→: ページ · Esc · 右クリック: 閉じる	Tab: 下一块 · ←→: 翻页 · Esc · 右键: 关闭	Tab: 下一塊 · ←→: 翻頁 · Esc · 右鍵: 關閉	PDBoardCodex.cpp
 Tab: 다음 판 · ←→: 쪽 · J / Esc · 오른쪽 클릭: 닫기	Tab: next board · ←→: page · J / Esc · Right-click: close	Tab: 次のボード · ←→: ページ · J / Esc · 右クリック: 閉じる	Tab: 下一块 · ←→: 翻页 · J / Esc · 右键: 关闭	Tab: 下一塊 · ←→: 翻頁 · J / Esc · 右鍵: 關閉	PDBoardCodex.cpp
@@ -445,7 +445,7 @@ J 타워 공격력 +80%	J tower damage +80%	J タワー攻撃力 +80%	J 塔攻�
 조커 배율 1.2 → 1.6 / 합성은 레벨 2까지	Joker multiplier 1.2 → 1.6 / fusing only up to level 2	ジョーカー倍率 1.2 → 1.6 / 合成はレベル2まで	小丑倍率 1.2 → 1.6 / 合成最多到2级	小丑倍率 1.2 → 1.6 / 合成最多到2級	PDBoardDraw.h
 족보에 안 든 타워 위력 ×1.6 / 연쇄 덤 없음	Towers outside hands power ×1.6 / no chain bonus	役に入っていないタワー威力 ×1.6 / 連鎖ボーナスなし	不在牌型中的塔威力 ×1.6 / 无连锁加成	不在牌型中的塔威力 ×1.6 / 無連鎖加成	PDBoardDraw.h
 연쇄 덤 +25% → +40% / 족보에 안 든 타워 위력 ×0.5	Chain bonus +25% → +40% / towers outside hands power ×0.5	連鎖ボーナス +25% → +40% / 役に入っていないタワー威力 ×0.5	连锁加成 +25% → +40% / 不在牌型中的塔威力 ×0.5	連鎖加成 +25% → +40% / 不在牌型中的塔威力 ×0.5	PDBoardDraw.h
-상위 조커 위력 배율 ×1.5 → ×2.2 / 기본 조커 지휘 없음	Upper Joker power multiplier ×1.5 → ×2.2 / basic jokers lose their command	上位ジョーカー威力倍率 ×1.5 → ×2.2 / 基本ジョーカーの指揮なし	上位小丑威力倍率 ×1.5 → ×2.2 / 基本小丑没有指挥	上位小丑威力倍率 ×1.5 → ×2.2 / 基本小丑沒有指揮	PDBoardDraw.h
+상위 조커 위력 배율 ×1.5 · ×1.8 → ×2.4 / 기본 조커 지휘 없음	Upper joker power ×1.5 · ×1.8 → ×2.4 / base jokers lose command	上位ジョーカー威力倍率 ×1.5 · ×1.8 → ×2.4 / 基本ジョーカーの指揮なし	高级小丑威力倍率 ×1.5 · ×1.8 → ×2.4 / 基础小丑无指挥	高級小丑威力倍率 ×1.5 · ×1.8 → ×2.4 / 基礎小丑無指揮	PDBoardDraw.h
 판 위 기본 조커 하나마다 모든 조커 위력 +15% / 상위 조커를 만들 수 없음	Each basic joker on the board gives all jokers +15% power / cannot make Upper Jokers	盤面の基本ジョーカー1体ごとに全ジョーカー威力 +15% / 上位ジョーカーを作れない	场上每有一个基本小丑，所有小丑威力 +15% / 无法制作上位小丑	場上每有一個基本小丑，所有小丑威力 +15% / 無法製作上位小丑	PDBoardDraw.h
 연사 +50%	Rate +50%	連射 +50%	连射 +50%	連射 +50%	PDBoardDraw.h
 오라 공격력 +50% → +80%, 연사 +30%, 범위 주변 24칸	Aura ATK +50% → +80%, fire rate +30%, reaches 24 tiles	オーラ攻撃力 +50% → +80%、連射 +30%、範囲は周囲24マス	光环攻击力 +50% → +80%，射速 +30%，范围周围24格	光環攻擊力 +50% → +80%，射速 +30%，範圍周圍24格	PDBoardDraw.h
@@ -478,7 +478,7 @@ J 타워 공격력 +80%	J tower damage +80%	J タワー攻撃力 +80%	J 塔攻�
 모든 타워 공격 속도 +%d%%	All towers attack speed +%d%%	全タワー攻撃速度 +%d%%	所有塔攻击速度 +%d%%	所有塔攻擊速度 +%d%%	PDBoardDraw.h
 치명타 확률 +%d%%p	Crit chance +%d%%p	クリティカル率 +%d%%p	暴击率 +%d%%p	暴擊率 +%d%%p	PDBoardDraw.h
 치명타 배율 +%.2f	Crit multiplier +%.2f	クリティカル倍率 +%.2f	暴击倍率 +%.2f	暴擊倍率 +%.2f	PDBoardDraw.h
-상위 조커 위력 +%d%%, 조건 조커 레벨 10 → 7	Upper Joker power +%d%%, required Joker Level 10 → 7	上位ジョーカー威力 +%d%%、条件ジョーカーレベル 10 → 7	上位小丑威力 +%d%%，所需小丑等级 10 → 7	上位小丑威力 +%d%%，所需小丑等級 10 → 7	PDBoardDraw.h
+상위 조커 위력 +%d%%	Upper joker power +%d%%	上位ジョーカー威力 +%d%%	高级小丑威力 +%d%%	高級小丑威力 +%d%%	PDBoardDraw.h
 경험치 +%d%%	XP +%d%%	経験値 +%d%%	经验 +%d%%	經驗 +%d%%	PDBoardDraw.h
 손패 최대 +%d	Max hand +%d	手札上限 +%d	手牌上限 +%d	手牌上限 +%d	PDBoardDraw.h
 웨이브마다 카드 +%d	+%d cards per wave	ウェーブごとにカード +%d	每波卡牌 +%d	每波卡牌 +%d	PDBoardDraw.h
@@ -627,7 +627,7 @@ J 타워 공격력 +80%	J tower damage +80%	J タワー攻撃力 +80%	J 塔攻�
 조커 합치기	Merge Jokers	ジョーカー合体	合并小丑	合併小丑	PDBoardPaint.cpp
 %s: 판 어디서나 조커 둘을 고르세요 (%d/2) · 고른 칸 다시 클릭 = 빼기 · 오른쪽 클릭 / Esc = 끄기	%s: pick two jokers anywhere on the board (%d/2) · click a pick again = remove · right-click / Esc = off	%s: 盤上どこでもジョーカーを2体選んでください (%d/2) · 選んだマスを再クリック = 外す · 右クリック / Esc = 終了	%s: 在盘面任意位置选两个小丑 (%d/2) · 再次点击已选格 = 移除 · 右键 / Esc = 关闭	%s: 在盤面任意位置選兩個小丑 (%d/2) · 再次點擊已選格 = 移除 · 右鍵 / Esc = 關閉	PDBoardPaint.cpp
 %s + %s → %s (위력 ×%s)	%s + %s → %s (power ×%s)	%s + %s → %s (威力 ×%s)	%s + %s → %s (威力 ×%s)	%s + %s → %s (威力 ×%s)	PDBoardPaint.cpp
-%s ×2 → %s (위력 ×%s, Lv 높은 쪽, 경험치 0)	%s ×2 → %s (power ×%s, higher Lv, XP 0)	%s ×2 → %s (威力 ×%s, 高い方のLv, 経験値 0)	%s ×2 → %s (威力 ×%s, 取较高等级, 经验 0)	%s ×2 → %s (威力 ×%s, 取較高等級, 經驗 0)	PDBoardPaint.cpp
+%s ×2 → %s Lv%d (위력 ×%s, Lv 평균, 경험치 0)	%s ×2 → %s Lv%d (power ×%s, average Lv, XP 0)	%s ×2 → %s Lv%d (威力 ×%s, 平均Lv, 経験値 0)	%s ×2 → %s Lv%d (威力 ×%s, 平均等级, 经验 0)	%s ×2 → %s Lv%d (威力 ×%s, 平均等級, 經驗 0)	PDBoardPaint.cpp
 고른 두 칸 중 하나를 클릭 = 그 칸에 합침 (Enter · G = 나중에 고른 칸) · 오른쪽 클릭 / Esc = 끄기	Click one of the two picks = merge there (Enter · G = the later pick) · right-click / Esc = off	選んだ2マスの一方をクリック = そこに合体 (Enter · G = 後に選んだマス) · 右クリック / Esc = 終了	点击所选两格之一 = 合并到该格 (Enter · G = 后选的格) · 右键 / Esc = 关闭	點擊所選兩格之一 = 合併到該格 (Enter · G = 後選的格) · 右鍵 / Esc = 關閉	PDBoardPaint.cpp
 조커 만들기: 왼쪽 목록에서 조커를 고르세요 (마우스를 올리면 재료가 보인다) · Esc: 끄기	Make Joker: pick a Joker from the left list (hover to see materials) · Esc: off	ジョーカー作成: 左のリストからジョーカーを選んでください (マウスを乗せると素材が見える) · Esc: やめる	制作小丑: 从左侧列表选择小丑 (悬停可看素材) · Esc: 关闭	製作小丑: 從左側列表選擇小丑 (懸停可看素材) · Esc: 關閉	PDBoardPaint.cpp
 %s 만들기: 재료 %d개 고름 · 후보 칸 클릭 = 재료로 (추천 = 게임이 고른 재료)	Make %s: %d materials picked · click a candidate = add (Best = the game's pick)	%s 作成: 素材 %d 個選択 · 候補マスをクリック = 素材に (おすすめ = ゲームの選択)	制作 %s: 已选 %d 个素材 · 点击候选格 = 加入 (推荐 = 游戏所选)	製作 %s: 已選 %d 個素材 · 點擊候選格 = 加入 (推薦 = 遊戲所選)	PDBoardPaint.cpp
@@ -776,7 +776,7 @@ S로 넘기세요. 칵테일 칸은 5개예요	or press S to skip. You have 5 co
 판 어디서나 왕관 점 조커나 '조커' 목록에서 합쳐요	Anywhere on the board: use a crown-dot joker or the 'Joker' list	盤上どこでも、王冠マークのジョーカーか「ジョーカー」リストで合体します	在盘面任意位置，从带王冠点的小丑或「小丑」列表中合成	在盤面任意位置，從帶王冠點的小丑或「小丑」列表中合成	PDBoardPaint.cpp
 필요 없는 타워는 클릭 → [판매] 버튼	Click a tower you don't need → [Sell] button	不要なタワーはクリック → [売却] ボタン	不需要的塔点击 → [出售] 按钮	不需要的塔點擊 → [出售] 按鈕	PDBoardPaint.cpp
 팔면 레벨 경험치를 받아요 (조커는 더 많이)	Selling gives level XP (more for jokers)	売るとレベル経験値がもらえます（ジョーカーはもっと）	出售可获得等级经验（小丑更多）	出售可獲得等級經驗（小丑更多）	PDBoardPaint.cpp
-다른 조커 둘이 판에 있으면 합쳐요 (★ 대표는 둘 다 레벨 10)	Two different jokers on the board can merge (★: both Lv 10)	別のジョーカー2枚が盤上にあれば合体 (★代表は両方Lv10)	盘面上有两张不同小丑即可合并 (★代表需都到10级)	盤面上有兩張不同小丑即可合併 (★代表需都到10級)	PDBoardPaint.cpp
+다른 조커 둘이 판에 있으면 합쳐요 (★ 대표는 위력 ×1.8)	Two different jokers on the board can merge (★: power ×1.8)	別のジョーカー2枚が盤上にあれば合体 (★代表は威力 ×1.8)	盘面上有两张不同小丑即可合并 (★代表威力 ×1.8)	盤面上有兩張不同小丑即可合併 (★代表威力 ×1.8)	PDBoardPaint.cpp
 데모에서는 험프티 덤프티 · 바다코끼리와 목수를 만들 수 있어요	In the demo you can make Humpty Dumpty and The Walrus and the Carpenter	デモではハンプティ・ダンプティとセイウチと大工を作れます	试玩版中可以合成矮胖子和海象与木匠	試玩版中可以合成矮胖子和海象與木匠	PDBoardPaint.cpp
 상위 조커는 시작 화면 [잠금 해제]에서 열어요	Unlock upper jokers first in [Unlocks] on the title screen	上位ジョーカーはタイトル画面の［解放］で開放します	上位小丑需在标题画面的 [解锁] 中解锁	上位小丑需在標題畫面的 [解鎖] 中解鎖	PDBoardPaint.cpp
 오른쪽 위 톱니바퀴를 누르면 메뉴가 열려요	The gear at the top right opens the menu	右上の歯車でメニューが開きます	点击右上角齿轮打开菜单	點擊右上角齒輪打開選單	PDBoardPaint.cpp
@@ -854,6 +854,11 @@ S로 넘기세요. 칵테일 칸은 5개예요	or press S to skip. You have 5 co
 아틀라스 에셋 저장: Content/Sprites/T_PDAtlas_v%d · T_PDAtlasSoldier_v%d	Atlas assets saved: Content/Sprites/T_PDAtlas_v%d · T_PDAtlasSoldier_v%d	アトラス保存: Content/Sprites/T_PDAtlas_v%d · T_PDAtlasSoldier_v%d	图集已保存: Content/Sprites/T_PDAtlas_v%d · T_PDAtlasSoldier_v%d	圖集已儲存: Content/Sprites/T_PDAtlas_v%d · T_PDAtlasSoldier_v%d	PDBoardWidget.cpp
 아틀라스 에셋 저장 실패	Atlas asset save failed	アトラスアセットの保存に失敗	图集资源保存失败	圖集資源儲存失敗	PDBoardWidget.cpp
 한국어	한국어	한국어	한국어	한국어	PDLang.cpp
+서로 다른 조커 둘이 판에 있으면 상위 조커 (★ 대표 11종은 둘 다 조커 레벨 10)	Two different jokers anywhere on the board make an upper joker (★ 11 signatures need both at joker level 10)	異なるジョーカー2枚が盤上にあれば上位ジョーカー (★代表11種は両方ジョーカーレベル10)	盘面上有两张不同的小丑即成高级小丑 (★代表11种需两张都到小丑等级10)	盤面上有兩張不同的小丑即成高級小丑 (★代表11種需兩張都到小丑等級10)	PDLangTable.inl
+상위 조커 위력 배율 ×1.5 → ×2.2 / 기본 조커 지휘 없음	Upper Joker power multiplier ×1.5 → ×2.2 / basic jokers lose their command	上位ジョーカー威力倍率 ×1.5 → ×2.2 / 基本ジョーカーの指揮なし	上位小丑威力倍率 ×1.5 → ×2.2 / 基本小丑没有指挥	上位小丑威力倍率 ×1.5 → ×2.2 / 基本小丑沒有指揮	PDLangTable.inl
+상위 조커 위력 +%d%%, 조건 조커 레벨 10 → 7	Upper Joker power +%d%%, required Joker Level 10 → 7	上位ジョーカー威力 +%d%%、条件ジョーカーレベル 10 → 7	上位小丑威力 +%d%%，所需小丑等级 10 → 7	上位小丑威力 +%d%%，所需小丑等級 10 → 7	PDLangTable.inl
+%s ×2 → %s (위력 ×%s, Lv 높은 쪽, 경험치 0)	%s ×2 → %s (power ×%s, higher Lv, XP 0)	%s ×2 → %s (威力 ×%s, 高い方のLv, 経験値 0)	%s ×2 → %s (威力 ×%s, 取较高等级, 经验 0)	%s ×2 → %s (威力 ×%s, 取較高等級, 經驗 0)	PDLangTable.inl
+다른 조커 둘이 판에 있으면 합쳐요 (★ 대표는 둘 다 레벨 10)	Two different jokers on the board can merge (★: both Lv 10)	別のジョーカー2枚が盤上にあれば合体 (★代表は両方Lv10)	盘面上有两张不同小丑即可合并 (★代表需都到10级)	盤面上有兩張不同小丑即可合併 (★代表需都到10級)	PDLangTable.inl
 서로 다른 조커 둘을 맞닿게 놓으면 상위 조커 (★ 대표 11종은 둘 다 조커 레벨 10)	Place two different jokers side by side for an upper joker (★ 11 signatures need both at joker level 10)	異なるジョーカー2枚を隣り合わせると上位ジョーカー (★代表11種は両方ジョーカーレベル10)	两张不同的小丑相邻即成高级小丑 (★代表11种需两张都到小丑等级10)	兩張不同的小丑相鄰即成高級小丑 (★代表11種需兩張都到小丑等級10)	PDLangTable.inl
 조커 합치기 · %d장	Merge jokers · %d	ジョーカー合体 · %d枚	合并小丑 · %d张	合併小丑 · %d張	PDLangTable.inl
 조커 %d장의 위력 합 → 조커 하나	Power of %d jokers → one joker	ジョーカー%d枚の威力合計 → ジョーカー1枚	%d张小丑的威力总和 → 一张小丑	%d張小丑的威力總和 → 一張小丑	PDLangTable.inl

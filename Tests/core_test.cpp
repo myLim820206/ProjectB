@@ -807,8 +807,8 @@ static void UnitTests()
 		int Lv = 0;
 		float MXp = -1.f;
 		for (const auto& KV : G.Towers) if (KV.second.Joker == (int)EPDJoker::Clown) { Clowns++; M = KV.second.Mult; Lv = KV.second.JLevel; MXp = KV.second.JXp; }
-		Expect(bMerged && Clowns == 1 && std::fabs(M - 10.f * JokerMergeBonus) < 1e-4f && Lv == 5 && MXp == 0.f && G.Towers.size() == 2 && Pw.After > 0.f,
-			"같은 광대 둘을 하나로: 위력 (4+6) × 1.3, 레벨은 높은 쪽 5, 경험치는 0 부터 (D-500)");
+		Expect(bMerged && Clowns == 1 && std::fabs(M - 10.f * JokerMergeBonus) < 1e-4f && Lv == 4 && MXp == 0.f && G.Towers.size() == 2 && Pw.After > 0.f,
+			"같은 광대 둘을 하나로: 위력 (4+6) × 1.1, 레벨은 위력 기준 평균 (Lv3 위력 4 + Lv5 위력 6 → Lv4), 경험치는 0 부터 (D-516, D-500)");
 		// 조커 옆 족보를 먹여도 조커는 사라지지 않는다 (조커는 족보에 안 든다, D-489)
 		G.Towers.clear();
 		MakeJ(0, EPDJoker::Clown, 4.f, 1);
@@ -1628,10 +1628,8 @@ static void UnitTests()
 		PutJ(1, EPDJoker::Cheshire, 10);
 		G.Synergies = ApplyEffects(G.Towers, 0, &G.Mods);
 		auto Uppers = [&]() { int N = 0; for (const FPDJokerMerge& M : G.JokerMerges()) N += M.Upper >= 0; return N; };
-		Expect(Uppers() == 0, "조커 레벨 9 이면 상위 조커 재료가 아니다");
-		G.Mods.JokerUp |= 1u << (int)EPDJoker::Hatter; // 트리 끝자락을 찍은 셈
-		Expect(Uppers() == 1 && G.UpperNeed(G.Towers.at(CellKey(0, Row))) == UpperNeedLevelTip, "트리 끝자락을 찍은 조커는 레벨 5부터 재료");
-		G.Mods.JokerUp = 0;
+		G.Towers.at(CellKey(0, Row)).JLevel = 1;
+		Expect(Uppers() == 1, "★ 상위 조커는 레벨 조건 없이 재료 둘이 판에 있으면 (D-516, 예전 레벨 10)");
 		G.Towers.at(CellKey(0, Row)).JLevel = 10;
 		int Idx = -1;
 		const std::vector<FPDJokerMerge> Ms = G.JokerMerges();
@@ -1659,7 +1657,7 @@ static void UnitTests()
 		int Ci = -1;
 		const std::vector<FPDJokerMerge> M2 = G.JokerMerges();
 		for (int I = 0; I < (int)M2.size(); ++I) if (M2[I].Upper >= 0) Ci = I;
-		Expect(Ci >= 0 && G.MergeJokers(Ci) && G.Towers.size() == 1 && std::abs(G.Towers.begin()->second.Mult - 4.f * 2.2f) < 1e-3f && G.Towers.begin()->second.Joker == UpperBase + 26, "왕관의 무게: 잭 + 체셔 → 재버워키, 위력 합 × 2.2");
+		Expect(Ci >= 0 && G.MergeJokers(Ci) && G.Towers.size() == 1 && std::abs(G.Towers.begin()->second.Mult - 4.f * UpperCrownBonus) < 1e-3f && G.Towers.begin()->second.Joker == UpperBase + 26, "왕관의 무게: 잭 + 체셔 → 재버워키, 위력 합 × 2.4 (D-516)");
 	}
 	{ // 부적 상자 (D-233): 잠긴 부적은 안 나오고, 열면 나온다. 에이스 ×3, 유리 대포 목숨 −3
 		FPDGame G(31);
@@ -1836,15 +1834,15 @@ static void UnitTests()
 			FPDTower Ha = Ma, Ch = Co; // ★ 미친 다과회 (모자 장수 + 체셔) 레벨 1 은 안 됨
 			Ha.Joker = (int)EPDJoker::Hatter; Ch.Joker = (int)EPDJoker::Cheshire;
 			U.Towers.clear(); U.Towers[CellKey(0, 0)] = Ha; U.Towers[CellKey(1, 0)] = Ch;
-			bool bStarLocked = true;
-			for (const FPDJokerMerge& M : U.JokerMerges()) bStarLocked &= M.Upper != 9;
-			Expect(bMade && std::abs(Mult - 2.f * UpperBonusPlain) < 1e-3f && bStarLocked, "일반 상위 조커는 레벨 1 이어도 만들고 ×1.3, ★ 는 레벨 10 필요 (D-333)");
+			bool bStarOpen = false;
+			for (const FPDJokerMerge& M : U.JokerMerges()) bStarOpen |= M.Upper == 9;
+			Expect(bMade && std::abs(Mult - 2.f * UpperBonusPlain) < 1e-3f && UpperBonusPlain == 1.5f && bStarOpen, "일반 상위 조커는 ×1.5, ★ 미친 다과회도 레벨 1 이면 만든다 (D-516)");
 			// 바다코끼리와 목수 (희비극 + 지휘봉, 상위 17번)는 고유 능력은 없어도 ★ 대표: 레벨 10 조건, ×1.5 (#66)
 			FPDTower Cm = Ma, Bt = Co;
 			Cm.Joker = (int)EPDJoker::Comedy; Bt.Joker = (int)EPDJoker::Baton;
 			U.Towers.clear(); U.Towers[CellKey(0, 0)] = Cm; U.Towers[CellKey(1, 0)] = Bt;
-			bool bWalrusLocked = true;
-			for (const FPDJokerMerge& M : U.JokerMerges()) bWalrusLocked &= M.Upper != 17;
+			bool bWalrusLocked = false; // 레벨 조건 없음 (D-516)
+			for (const FPDJokerMerge& M : U.JokerMerges()) bWalrusLocked |= M.Upper == 17;
 			Cm.JLevel = Bt.JLevel = JokerUpLevel;
 			U.Towers.clear(); U.Towers[CellKey(0, 0)] = Cm; U.Towers[CellKey(1, 0)] = Bt;
 			int Wi = -1;
@@ -1854,7 +1852,7 @@ static void UnitTests()
 			int NStar = 0;
 			for (int K = 0; K < UpperJokerCount; ++K) NStar += UpperStar(K);
 			Expect(UpperStar(17) && NStar == 11 && bWalrusLocked && bWalrus && std::abs(U.Towers.begin()->second.Mult - 2.f * UpperBonus) < 1e-3f,
-				"바다코끼리와 목수는 ★ 대표: 레벨 1 이면 안 되고, 둘 다 레벨 10 이면 위력 합 ×1.5. ★ 는 모두 11종 (#66)");
+				"바다코끼리와 목수는 ★ 대표: 레벨 1 이어도 만들고 위력 합 ×1.8. ★ 는 모두 11종 (#66, D-516)");
 		}
 		{
 			// D-514: 상위 조커 · 같은 조커 합치기 모두 판 어디서나. 고른 두 칸만 쓰이고, 결과는 둘 중 고른 칸
@@ -1881,10 +1879,7 @@ static void UnitTests()
 			U.Towers.clear();
 			PutAt(0, 0, EPDJoker::Hatter, 9, 1.f);
 			PutAt(Cols - 1, Rows - 1, EPDJoker::Cheshire, 10, 1.f);
-			bool bLocked = true;
-			for (const FPDJokerMerge& M : U.JokerMerges()) bLocked &= M.Upper != 9;
-			U.Towers.at(KA).JLevel = 10;
-			Expect(bLocked && Find(9, KA, KB) >= 0, "★ 미친 다과회: 떨어져 있어도 둘 다 레벨 10 이어야 (D-514, D-333)");
+			Expect(Find(9, KA, KB) >= 0 && UpperBonus == 1.8f, "★ 미친 다과회: 떨어져 있고 레벨이 낮아도 만든다 (D-514, D-516)");
 			// 같은 조커 합치기: 떨어진 광대 셋 → 고른 둘만
 			U.Towers.clear();
 			U.UpperUnlocked = 0;
@@ -1894,8 +1889,10 @@ static void UnitTests()
 			const std::vector<FPDJokerMerge> Ss = U.JokerMerges();
 			const int Si = Find(-1, KA, KB);
 			const bool bSame = Ss.size() == 3 && Si >= 0 && U.MergeJokers(Si, KA);
-			Expect(bSame && U.Towers.size() == 2 && U.Towers.count(KA) && U.Towers.at(KA).JLevel == 5 && std::abs(U.Towers.at(KA).Mult - 10.f * JokerMergeBonus) < 1e-3f && U.Towers.count(KC),
-				"같은 광대 셋이 흩어져 있으면 짝 3개, 고른 둘만 합쳐 고른 칸에 (위력 합 ×1.3, 레벨 높은 쪽) (D-515)");
+			Expect(bSame && U.Towers.size() == 2 && U.Towers.count(KA) && U.Towers.at(KA).JLevel == 4 && std::abs(U.Towers.at(KA).Mult - 10.f * JokerMergeBonus) < 1e-3f && U.Towers.count(KC),
+				"같은 광대 셋이 흩어져 있으면 짝 3개, 고른 둘만 합쳐 고른 칸에 (위력 합 ×1.1, 레벨 위력 기준 평균) (D-515, D-516)");
+			Expect(JokerMergeLevel(1.f, 21, 1.f, 1) == 11 && JokerMergeLevel(3.f, 10, 1.f, 2) == 8 && JokerMergeLevel(1.f, 1, 1.f, 1) == 1 && JokerMergeLevel(0.f, 5, 0.f, 7) >= 1,
+				"같은 조커 합치기 레벨: Lv21 + Lv1 (위력 같음) = Lv11, 위력 3 Lv10 + 위력 1 Lv2 = Lv8 (D-516)");
 			// 조커가 많은 판도 빠르게 (짝 수 = n²)
 			U.Towers.clear();
 			U.UpperUnlocked = ~0u;
@@ -2190,7 +2187,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				const FPDTower& T = KV.second;
 				if (!T.IsJoker() || T.Joker < 0 || T.Joker >= NJ) continue;
 				Best[T.Joker] = std::max(Best[T.Joker], T.JLevel);
-				LvOk[T.Joker] = LvOk[T.Joker] || T.JLevel >= G.UpperNeed(T);
+				LvOk[T.Joker] = true; // ★ 레벨 조건은 D-516 으로 없어짐: preslv = pres
 				JMaxLv[T.Joker] = std::max(JMaxLv[T.Joker], T.JLevel);
 			}
 			for (int J = 0; J < NJ; ++J) { fJ[J] = fJ[J] || Best[J] >= 0; fJL[J] = fJL[J] || LvOk[J]; }
@@ -2212,7 +2209,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 					const int U = UpperOf((EPDJoker)A.Joker, (EPDJoker)B.Joker);
 					if (U < 0) continue;
 					fA[U] = true;
-					if (A.JLevel >= G.UpperNeedFor(U, A) && B.JLevel >= G.UpperNeedFor(U, B)) fAL[U] = true;
+					fAL[U] = true; // 레벨 조건 없음 (D-516)
 				}
 		};
 		auto UCommit = [&]() {

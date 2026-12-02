@@ -564,7 +564,7 @@ inline const TCHAR* KeystoneDesc(int K)
 		TEXT("5장 족보 위력 ×1.6 / 2장 족보는 효과·연쇄 없음"), TEXT("원 페어·투 페어 위력 ×1.8 / 5장 족보는 연쇄 덤 없음"),
 		TEXT("합성 배율 1.5 → 2.0 / 조커 포탑을 만들 수 없음"), TEXT("조커 배율 1.2 → 1.6 / 합성은 레벨 2까지"),
 		TEXT("족보에 안 든 타워 위력 ×1.6 / 연쇄 덤 없음"), TEXT("연쇄 덤 +25% → +40% / 족보에 안 든 타워 위력 ×0.5"),
-		TEXT("상위 조커 위력 배율 ×1.5 → ×2.2 / 기본 조커 지휘 없음"), TEXT("판 위 기본 조커 하나마다 모든 조커 위력 +15% / 상위 조커를 만들 수 없음")};
+		TEXT("상위 조커 위력 배율 ×1.5 · ×1.8 → ×2.4 / 기본 조커 지휘 없음"), TEXT("판 위 기본 조커 하나마다 모든 조커 위력 +15% / 상위 조커를 만들 수 없음")};
 	return Tr(N[K]);
 }
 inline const TCHAR* JokerUpDesc(int K)
@@ -610,7 +610,7 @@ inline FString TreeFxText(const FPDNodeFx& F)
 	case EPDStat::AllRate: return TrF(TEXT("모든 타워 공격 속도 +%d%%"), Pct);
 	case EPDStat::CritChance: return TrF(TEXT("치명타 확률 +%d%%p"), Pct);
 	case EPDStat::CritMult: return TrF(TEXT("치명타 배율 +%.2f"), F.Value);
-	case EPDStat::UpperPrep: return TrF(TEXT("상위 조커 위력 +%d%%, 조건 조커 레벨 10 → 7"), Pct);
+	case EPDStat::UpperPrep: return TrF(TEXT("상위 조커 위력 +%d%%"), Pct); // 조건 레벨 7 은 D-516 으로 없어짐
 	case EPDStat::XpPct: return TrF(TEXT("경험치 +%d%%"), Pct);
 	case EPDStat::HandMax: return TrF(TEXT("손패 최대 +%d"), (int)F.Value);
 	case EPDStat::Draw: return TrF(TEXT("웨이브마다 카드 +%d"), (int)F.Value);

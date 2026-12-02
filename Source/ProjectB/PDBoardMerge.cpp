@@ -36,31 +36,6 @@ std::vector<int> SPDBoardWidget::MergePartners(int32 Cell) const
 	return Out;
 }
 
-std::vector<int> SPDBoardWidget::MergeShort() const
-{
-	// ★ 레벨이 모자라 JokerMerges 에 안 든 짝: 상위 조커 모드면 그 재료 두 종류, 칸에서 시작했으면 첫 재료와 레시피가 맞는 종류
-	std::vector<int> Out;
-	const std::vector<int> Cands = MergeCands();
-	auto Pairs = [&](int32 JK, int32 Up) { // JK 종류 조커가 상위 조커 Up 의 재료인가
-		if (Up < 0 || !Game.UpperOpen(Up) || !UpperStar(Up)) return false;
-		const FPDUpperDef& D = UpperDef(Up);
-		return JK == (int32)D.A || JK == (int32)D.B;
-	};
-	const int32 P0 = MergePick(0);
-	const int32 PJ = P0 >= 0 && Game.Towers.count(P0) ? Game.Towers.at(P0).Joker : -1;
-	if (CraftSame >= 0 || Game.Mods.Key(EPDKeystone::Circus)) return Out;
-	for (const auto& KV : Game.Towers)
-	{
-		const FPDTower& T = KV.second;
-		if (!T.IsJoker() || T.Joker < 0 || T.Joker >= (int32)EPDJoker::Count || HasK(Cands, KV.first)) continue;
-		bool bShort = false;
-		if (CraftUpper >= 0) bShort = Pairs(T.Joker, CraftUpper);
-		else if (PJ >= 0 && PJ < (int32)EPDJoker::Count && PJ != T.Joker) bShort = Pairs(T.Joker, UpperOf((EPDJoker)PJ, (EPDJoker)T.Joker));
-		if (bShort) Out.push_back(KV.first);
-	}
-	return Out;
-}
-
 int32 SPDBoardWidget::MergeIndex(int32 A, int32 B) const
 {
 	if (A < 0 || B < 0 || A == B) return -1;
