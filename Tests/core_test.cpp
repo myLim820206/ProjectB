@@ -18,6 +18,7 @@
 using namespace PD;
 
 static int GFails = 0;
+static bool HasStar(const FPDTower& T) { return T.IsJoker() && IsUpperJoker(T.Joker) && UpperStar(T.Joker - UpperBase); }
 static void Expect(bool bOk, const std::string& Label)
 {
 	std::printf("%s %s\n", bOk ? "  ok " : "FAIL ", Label.c_str());
@@ -2308,6 +2309,8 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		int Line3Waves = 0, Line4Waves = 0, FirstLine4 = 0; // 행운의 한 장 줄 (D-490)
 		std::string LuckyLog; // 행운의 한 장이 온 웨이브
 		std::string UpperLog; // 상위 조커: 웨이브:번호
+		std::string StarLog; // ★ 상위 조커 (D-517): 웨이브:번호:만들 때 레벨
+		int StarMade = 0, StarSk1 = 0, StarSk2 = 0, StarMax = 0; // ★ 만든 수, Lv10 · Lv30 스킬이 처음 판에 있던 웨이브, 판 위 ★ 최고 레벨
 		int LuckySeen = 0;
 		int RunUppers = 0, RunSame = 0, Phases = 0;
 		const long FeedsAtStart = Feeds;
@@ -2422,6 +2425,13 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				UppersMade++;
 				RunUppers++;
 				UpperLog += (UpperLog.empty() ? "" : ",") + std::to_string(G.Wave + 1) + ":" + std::to_string(UpId); // 상위 조커 종류 (이슈 #33)
+				if (UpperStar(UpId))
+				{
+					int Lv = 0;
+					for (int K : MCells) if (G.Towers.count(K) && G.Towers.at(K).Joker == UpperBase + UpId) Lv = G.Towers.at(K).JLevel;
+					StarMade++;
+					StarLog += (StarLog.empty() ? "" : ",") + std::to_string(G.Wave + 1) + ":" + std::to_string(UpId) + ":" + std::to_string(Lv);
+				}
 			}
 			// 조커 먹이기: 판 위 위력을 15% 넘게 깎지 않는 족보 중 경험치가 가장 많은 것 (비운 칸은 바로 아래에서 다시 채움)
 			for (int Tries = 0; bJoker && Tries < 3 && !G.Hand.empty(); ++Tries)
@@ -2645,6 +2655,14 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 			if (bTree) BotSpend(G, bTree);
 			G.StartWave();
 			for (int K = 0; K < 20000 && G.Phase == EPDPhase::Wave; ++K) G.Update(0.05f);
+			for (const auto& KV : G.Towers) // ★ 레벨 스킬 (D-517): 웨이브를 마친 판
+			{
+				if (!HasStar(KV.second)) continue;
+				const int Tr = StarSkillTier(KV.second, &G.Mods);
+				StarMax = std::max(StarMax, KV.second.JLevel);
+				if (Tr >= 1 && !StarSk1) StarSk1 = G.Wave;
+				if (Tr >= 2 && !StarSk2) StarSk2 = G.Wave;
+			}
 			if (GStudy && G.Phase == EPDPhase::Wave) // 웨이브가 1000초 넘게 안 끝남: 남은 적을 적고 판을 멈춘 것으로 친다
 			{
 				std::printf("STUCK seed=%d wave=%d pending=%d enemies=%d:", Run, G.Wave, (int)G.PendingForTest().size(), (int)G.Enemies.size());
@@ -2692,6 +2710,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				Arr("jpres", JPres, NJ); Arr("fjpres", JFPres, NJ); Arr("jlv", JLvOk, NJ); Arr("fjlv", JFLvOk, NJ); Arr("jmax", JMaxLv, NJ);
 				std::printf(" upperlog=%s\n", UpperLog.empty() ? "-" : UpperLog.c_str());
 			}
+			std::printf("STAR seed=%d mode=%d clear=%d wave=%d made=%d sk1=%d sk2=%d starmax=%d lv1=%d lv2=%d starlog=%s\n", Run, (int)GBotMode, G.Phase == EPDPhase::Clear, G.Wave, StarMade, StarSk1, StarSk2, StarMax, StarSkillLv1, StarSkillLv2, StarLog.empty() ? "-" : StarLog.c_str()); // D-517: ★ 만든 웨이브 · 레벨, Lv10 · Lv30 스킬 처음 웨이브 (0 = 없음)
 			std::printf("STUDY mode=%d upg=%d content=%d mask=%ld smart=%d pursue=%d slack=%.2f aimsf=%d lucky=%d luckyhits=%d jbonus=%.2f growth=%.3f seed=%d stuck=%d wave=%d clear=%d lives=%d phases=%d uppers=%d samemerges=%d jnow=%d jmaxlv=%d feeds=%ld time=%.0f built=", (int)GBotMode, bUpg ? GBotUpgLv : 0, GBotContent, GJokerMask, GSmartJoker, GPursue, GJokerSlack, (int)GAimSF, (int)GLuckyOn, G.LuckyHits, GJokerBonus, G.HpGrowth(), Run, (int)bStuck, G.Wave, G.Phase == EPDPhase::Clear, G.Lives, Phases, RunUppers, RunSame, JNow, Mx, Feeds - FeedsAtStart, G.Time);
 			for (int J = 0; J < (int)EPDJoker::Count; ++J) std::printf("%s%d", J ? "," : "", Built[J]);
 			std::printf(" first=");
