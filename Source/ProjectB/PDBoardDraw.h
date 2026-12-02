@@ -400,7 +400,7 @@ inline const TCHAR* UpperSpecialText(EPDUpperSpecial S)
 	default: return TEXT("");
 	}
 }
-// ★ 레벨 스킬 (D-517, DOC/design/49 2-2절): 이름과 설명. Tier 1 = Lv10, 2 = Lv30. ★ 가 아니면 빈 글
+// ★ 레벨 스킬 (D-517, DOC/design/49 2-2절): 이름과 설명. Tier 1 = Lv10, 2 = Lv40 (StarSkillLv2). ★ 가 아니면 빈 글
 inline const TCHAR* StarSkillName(int U, int Tier)
 {
 	const bool b2 = Tier >= 2;
