@@ -20,8 +20,10 @@ UP = [
     (5, 9, "유니콘", 0), (6, 7, "재버워키", 1), (6, 8, "사자", 0), (7, 9, "꿈꾸는 붉은 왕", 0), (8, 9, "반짝반짝 작은 박쥐", 0),
 ]
 MODES = [(0, "30"), (1, "60"), (2, "100"), (3, "무한")]
-GROUPS = ("base", "keep", "nosame", "nobonus", "off", "on")  # off · on = deck_compare.sh (덱 칵테일 없음 / 있음, D-519)
-TITLE = {"base": "보통 봇 (상위 · 같은 조커 합치기 다 함)", "keep": "상위 조커를 합치지 않는 봇", "nosame": "같은 조커 합치기를 하지 않는 봇", "nobonus": "같은 조커 합치기 배율 ×1.0 봇", "off": "덱 칵테일 없음 (D-519 비교)", "on": "덱 칵테일 있음 (D-519, 봇이 먼저 마심)"}
+GROUPS = ("base", "keep", "nosame", "nobonus", "nostar", "off", "on", "d49", "d49nostar", "d516", "d516nostar")  # off · on = deck_compare.sh (덱 칵테일 없음 / 있음, D-519)
+TITLE = {"base": "보통 봇 (상위 · 같은 조커 합치기 다 함)", "keep": "상위 조커를 합치지 않는 봇", "nosame": "같은 조커 합치기를 하지 않는 봇", "nobonus": "같은 조커 합치기 배율 ×1.0 봇", "nostar": "★ 잠근 봇",
+         "off": "덱 칵테일 없음 (D-519 비교)", "on": "덱 칵테일 있음 (D-519, 봇이 먼저 마심)", "d49": "DOC/design/49 시안", "d49nostar": "49 시안 + ★ 잠금", "d516": "D-516 (★ ×1.8 · 왕관 ×2.4)", "d516nostar": "D-516 + ★ 잠금"}
+PAIRS = (("base", "nostar"), ("on", "nostar"), ("d49", "d49nostar"), ("d516", "d516nostar"))  # ★ 게임체인저: 앞 갈래 클리어 − 뒤 갈래 클리어
 ARR = ("pres", "fpres", "preslv", "fpreslv", "adj", "fadj", "adjlv", "fadjlv", "jpres", "fjpres", "jlv", "fjlv", "jmax")
 
 
@@ -49,8 +51,11 @@ def parse(path):
             d[k] = v
         for k in ("seed", "mode", "clear", "wave", "phases"):
             d[k] = int(d[k])
-        for k in ("samemerges", "samedeep", "samemaxdepth"):
+        for k in ("samemerges", "samedeep", "samemaxdepth", "starmaxlv", "starf10", "starf30"):
             d[k] = int(d.get(k, 0))
+        d["starlvat"] = [int(x) for x in d["starlvat"].split(",")] if "starlvat" in d else None
+        sl = d.get("starlog", "-")
+        d["stars"] = [] if sl == "-" else [(int(a), int(b), int(c), float(e)) for a, b, c, e in (x.split(":") for x in sl.split(","))]
         for k in ARR:
             d[k] = [int(x) for x in d[k].split(",")]
         d["built"] = set() if d["upperlog"] == "-" else {int(x.split(":")[1]) for x in d["upperlog"].split(",")}
@@ -133,6 +138,53 @@ def main(path, base_path=None):
             both = set(os_) & set(cs)
             print(f"| {mn} | {pct(sum(os_.values()), len(o))} | {pct(sum(cs.values()), len(c))} | "
                   f"{sum(1 for x in both if cs[x] and not os_[x])} · {sum(1 for x in both if os_[x] and not cs[x])} |")
+
+    if any(r.get("stars") for r in runs) or any(k[0] in ("d49", "d516", "nostar") for k in cell):
+        print("\n## ★ 상위 조커 (만든 판 · 만든 때 · 레벨)\n")
+        print("판 위력 배 = 만들기 직전 대비 직후 봇 판 위력 어림 (고유 능력은 일부만 반영). Lv10 · Lv30 = ★ 를 만든 판 중 판 위 ★ 가 그 레벨에 닿은 판\n")
+        print("| 갈래 | 모드 | ★ 만든 판 | 판당 ★ | 첫 ★ 웨이브 중앙 | 만들 때 레벨 중앙 | 판 위력 배 중앙 | Lv10 | Lv30 | 판 끝 ★ 최고 레벨 중앙 |")
+        print("|---|---|---|---|---|---|---|---|---|---|")
+        for g in groups:
+            for m, mn in MODES:
+                rs = cell[(g, m)]
+                if not rs:
+                    continue
+                n = len(rs)
+                sr = [r for r in rs if r["stars"]]
+                if not sr:
+                    print(f"| {g} | {mn} | 0% | 0 | — | — | — | — | — | — |")
+                    continue
+                allst = [x for r in sr for x in r["stars"]]
+                print(f"| {g} | {mn} | {pct(len(sr), n)} | {st.mean(len(r['stars']) for r in rs):.1f} | {st.median(r['stars'][0][0] for r in sr):.0f} | "
+                      f"{st.median(x[2] for x in allst):.0f} | {st.median(x[3] for x in allst):.2f} | {pct(sum(1 for r in sr if r['starf10']), len(sr))} | "
+                      f"{pct(sum(1 for r in sr if r['starf30']), len(sr))} | {st.median(r['starmaxlv'] for r in sr):.0f} |")
+        if any(r.get("starlvat") for r in runs):
+            print("\n### ★ 레벨 분포 (★ 를 만든 판만, 판 위 ★ 중 가장 높은 레벨)\n")
+            print("판 끝 = 판이 끝날 때까지 가장 높았던 레벨. 웨이브 열은 그 웨이브에 ★ 가 판에 있던 판의 중앙 (25~75%) · 판 수\n")
+            print("| 갈래 | 모드 | ★ 판 | 판 끝 중앙 (25~75%) | Lv10+ | Lv20+ | Lv30+ | Lv40+ | Lv50+ | 웨이브 30 | 45 | 60 | 80 |")
+            print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+            for g in groups:
+                for m, mn in MODES:
+                    sr = [r for r in cell[(g, m)] if r["stars"] and r.get("starlvat")]
+                    if not sr:
+                        continue
+                    mx = [r["starmaxlv"] for r in sr]
+                    reach = " | ".join(pct(sum(1 for x in mx if x >= L), len(sr)) for L in (10, 20, 30, 40, 50))
+                    at = []
+                    for qi in (1, 2, 3, 4):
+                        v = [r["starlvat"][qi] for r in sr if r["starlvat"][qi] > 0]
+                        at.append(f"{st.median(v):.0f} ({q(v, .25):.0f}~{q(v, .75):.0f}) · {len(v)}" if v else "—")
+                    print(f"| {g} | {mn} | {len(sr)} | {st.median(mx):.0f} ({q(mx, .25):.0f}~{q(mx, .75):.0f}) | {reach} | " + " | ".join(at) + " |")
+        print("\n### ★ 게임체인저: 같은 씨앗 클리어 차이 (★ 열림 − ★ 잠금)\n")
+        print("| 비교 | 모드 | ★ 열림 클리어 | ★ 잠금 클리어 | 차이 | 무너진 웨이브 중앙 (열림 · 잠금) |")
+        print("|---|---|---|---|---|---|")
+        for a, b in PAIRS:
+            for m, mn in MODES:
+                ra, rb = cell[(a, m)], cell[(b, m)]
+                if not ra or not rb:
+                    continue
+                ca, cb = sum(r["clear"] for r in ra) / len(ra), sum(r["clear"] for r in rb) / len(rb)
+                print(f"| {a} vs {b} | {mn} | {100 * ca:.0f}% | {100 * cb:.0f}% | {100 * (ca - cb):+.0f}%p | {st.median(r['wave'] for r in ra):.0f} · {st.median(r['wave'] for r in rb):.0f} |")
 
     for g in groups:
         title = TITLE[g]
