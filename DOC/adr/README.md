@@ -44,7 +44,7 @@
 | D-496 | [족보 메뉴판 줄은 한 줄 크게, 설명은 툴팁으로](D-496-hand-menu-one-line-tooltip.md) | 확정 |
 | D-497 | [처치 경험치도 판 위 모든 조커가 각자 (양 2/3)](D-497-kill-xp-shared.md) | 확정 |
 | D-498 | [족보 메뉴판 로고 관 선을 1.5배 → 1배로](D-498-hand-menu-logo-thinner-tube.md) | 확정 |
-| D-499 | [무한 모드 체력 증가율 1.18 → 1.19](D-499-endless-growth-119.md) | 확정 |
+| D-499 | [무한 모드 체력 증가율 1.18 → 1.19](D-499-endless-growth-119.md) | 대체 (D-518) |
 | D-500 | [조커를 합치면 경험치는 0 부터 (레벨은 높은 쪽, 상위 · 같은 종류 모두)](D-500-upper-merge-xp-zero.md) | 확정 |
 | D-501 | [게임 아이콘: 필기체 Alice + 왼쪽 위 BAR](D-501-game-icon.md) | 확정 |
 | D-502 | [도전 과제: 무한 75 · 100웨이브, 변이 붙은 보스, 스팀 등록표](D-502-achievements-endless-steam-sheet.md) | 확정 |
@@ -63,3 +63,4 @@
 | D-515 | [같은 조커 합치기도 판 어디서나 (맞닿기 조건 없앰)](D-515-same-joker-merge-anywhere.md) | 일부 대체 (D-516) |
 | D-516 | [같은 조커 합치기 ×1.1 · 레벨 평균, 상위 일반 ×1.5 · ★ ×1.8 (★ 레벨 조건 없음)](D-516-merge-efficiency-rebalance.md) | 확정 |
 | D-517 | [★ 상위 조커 11종에 레벨 10 · 40 스킬](D-517-star-upper-level-skills.md) | 확정 |
+| D-518 | [판 어디서나 합치기 뒤 모드 체력 증가율 60 1.225 · 100 1.1425 · 무한 1.2275](D-518-mode-growth-after-merge-anywhere.md) | 확정 |
