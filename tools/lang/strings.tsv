@@ -212,7 +212,7 @@ W: 위시리스트 · Esc: 닫기	W: Wishlist · Esc: Close	W: ウィッシュ�
 상위 조커 10종을 발견한다	Discover 10 upper jokers	上位ジョーカーを10種発見する	发现10种高级小丑	發現10種高級小丑	PDBoardDraw.h
 상위 조커 30종을 모두 발견한다	Discover all 30 upper jokers	上位ジョーカー30種をすべて発見する	发现全部30种高级小丑	發現全部30種高級小丑	PDBoardDraw.h
 칵테일 30종을 연다	Unlock 30 cocktails	カクテルを30種解放する	解锁30种鸡尾酒	解鎖30種雞尾酒	PDBoardDraw.h
-칵테일 60종을 모두 연다	Unlock all 60 cocktails	カクテル60種をすべて解放する	解锁全部60种鸡尾酒	解鎖全部60種雞尾酒	PDBoardDraw.h
+칵테일 62종을 모두 연다	Unlock all 62 cocktails	カクテル62種をすべて解放する	解锁全部62种鸡尾酒	解鎖全部62種雞尾酒	PDBoardDraw.h
 영구 강화 8종을 모두 20레벨까지 올린다	Raise all 8 permanent upgrades to level 20	永久強化8種をすべてレベル20にする	将全部8种永久强化升至20级	將全部8種永久強化升至20級	PDBoardDraw.h
 채널 TV 다이얼을 빠르게 7번 돌린다	Turn the TV dial 7 times quickly	TVのダイヤルを素早く7回回す	快速转动电视旋钮7次	快速轉動電視旋鈕7次	PDBoardDraw.h
 50판을 끝낸다	Finish 50 runs	50回プレイを終える	完成50局	完成50局	PDBoardDraw.h
@@ -289,6 +289,8 @@ W: 위시리스트 · Esc: 닫기	W: Wishlist · Esc: Close	W: ウィッシュ�
 해피 아워	Happy Hour	ハッピーアワー	欢乐时光	歡樂時光	PDBoardDraw.h
 풀코스	Full Course	フルコース	全套餐	全套餐	PDBoardDraw.h
 바텐더의 손	Bartender's Hand	バーテンダーの手	调酒师之手	調酒師之手	PDBoardDraw.h
+더블 샷	Double Shot	ダブル・ショット	双份一口杯	雙份一口杯	PDBoardDraw.h
+블렌드	Blend	ブレンド	调和	調和	PDBoardDraw.h
 ♥ 타워 공격력 +40%	♥ towers ATK +40%	♥ タワー攻撃力 +40%	♥ 塔攻击力 +40%	♥ 塔攻擊力 +40%	PDBoardDraw.h
 ♠ 타워 공격력 +40%	♠ towers ATK +40%	♠ タワー攻撃力 +40%	♠ 塔攻击力 +40%	♠ 塔攻擊力 +40%	PDBoardDraw.h
 ♦ 타워 공격력 +40%	♦ towers ATK +40%	♦ タワー攻撃力 +40%	♦ 塔攻击力 +40%	♦ 塔攻擊力 +40%	PDBoardDraw.h
@@ -349,6 +351,9 @@ J 타워 공격력 +80%	J tower damage +80%	J タワー攻撃力 +80%	J 塔攻�
 웨이브 시작 10초 동안 모든 피해 +50%	First 10s of a wave: all damage +50%	ウェーブ開始から10秒間 全ダメージ +50%	波次开始 10 秒内所有伤害 +50%	波次開始 10 秒內所有傷害 +50%	PDBoardDraw.h
 먹이기 흡수 60% → 90%	Feeding absorbs 60% → 90%	餌やり吸収 60% → 90%	喂食吸收 60% → 90%	餵食吸收 60% → 90%	PDBoardDraw.h
 손패 최대 +1, 웨이브마다 카드 +1	Max hand +1, +1 card per wave	手札上限 +1、ウェーブごとにカード +1	手牌上限 +1, 每波卡牌 +1	手牌上限 +1, 每波卡牌 +1	PDBoardDraw.h
+고른 문양 2~A 13장을 덱에 더한다 (덱 52 → 65장)	Add 13 cards (2~A) of a chosen suit to the deck (deck 52 → 65)	選んだスートの2~A 13枚をデッキに加える (デッキ 52 → 65枚)	将所选花色的2~A共13张加入牌库 (牌库 52 → 65张)	將所選花色的2~A共13張加入牌庫 (牌庫 52 → 65張)	PDBoardDraw.h
+다른 문양 13장을 고른 문양으로 바꾼다 (덱 52장 그대로)	Turn 13 cards of other suits into a chosen suit (deck stays 52)	他のスート13枚を選んだスートに変える (デッキは52枚のまま)	将其他花色的13张牌变为所选花色 (牌库仍为52张)	將其他花色的13張牌變為所選花色 (牌庫仍為52張)	PDBoardDraw.h
+덱 한 바퀴 %d장 중 %s %d장 (%d%%)	Deck of %d: %s %d (%d%%)	1巡 %d枚のうち %s %d枚 (%d%%)	每轮牌库 %d 张中 %s %d 张 (%d%%)	每輪牌庫 %d 張中 %s %d 張 (%d%%)	PDBoardDraw.h
 장미 칠하는 정원사	The Rose Painters	バラを塗る庭師	涂玫瑰的园丁	塗玫瑰的園丁	PDBoardDraw.h
 트위들덤과 트위들디	Tweedledum and Tweedledee	トゥイードルダムとトゥイードルディー	叮当兄和叮当弟	叮噹兄和叮噹弟	PDBoardDraw.h
 도도새	The Dodo	ドードー	渡渡鸟	渡渡鳥	PDBoardDraw.h
@@ -710,8 +715,15 @@ F: 배속 바꾸기	F: change speed	F: 倍速切替	F: 切换倍速	F: 切換倍
 타워 클릭: 메뉴 (합성 · 조커 · 먹이기 · 판매) · 왼쪽 족보 목록으로도 합성	Click a tower: menu (fuse · joker · feed · sell) · you can also fuse from the hand list	タワークリック: メニュー (合成 · ジョーカー · 餌やり · 売却) · 左の役リストからも合成	点击塔: 菜单 (合成 · 小丑 · 喂食 · 出售) · 也可从左侧牌型列表合成	點擊塔: 選單 (合成 · 小丑 · 餵食 · 出售) · 也可從左側牌型列表合成	PDBoardPaint.cpp
 Space 웨이브 시작 · F 속도 · P 일시정지 · M 소리 · F3 프레임 표시	Space start wave · F speed · P pause · M sound · F3 frame stats	Space ウェーブ開始 · F 速度 · P 一時停止 · M 音 · F3 フレーム表示	Space 开始波次 · F 速度 · P 暂停 · M 声音 · F3 帧数显示	Space 開始波次 · F 速度 · P 暫停 · M 聲音 · F3 幀數顯示	PDBoardPaint.cpp
 K 스킬 트리 · U 영구 강화 · J 도감 · Esc 또는 ? 클릭: 메뉴	K skill tree · U upgrades · J codex · Esc or click ?: menu	K スキルツリー · U 永久強化 · J 図鑑 · Esc か ? クリック: メニュー	K 技能树 · U 永久强化 · J 图鉴 · Esc 或点击 ?: 菜单	K 技能樹 · U 永久強化 · J 圖鑑 · Esc 或點擊 ?: 選單	PDBoardPaint.cpp
+덱 한 바퀴 %d장 · %d번째 덱	%d cards per deck · deck #%d	1巡 %d枚 · %d巡目	每轮 %d 张 · 第 %d 副	每輪 %d 張 · 第 %d 副	PDBoardPaint.cpp
+남은 카드 %d장	%d cards left	残り %d枚	剩余 %d 张	剩餘 %d 張	PDBoardPaint.cpp
+%s 남은 %d / 한 바퀴 %d장	%s %d left / %d per deck	%s 残り %d / 1巡 %d枚	%s 剩余 %d / 每轮 %d 张	%s 剩餘 %d / 每輪 %d 張	PDBoardPaint.cpp
 웨이브 %d 칵테일 — 하나를 고른다	Wave %d cocktail — pick one	ウェーブ %d カクテル — 1つ選ぶ	第%d波 鸡尾酒 — 选择一个	第%d波 雞尾酒 — 選擇一個	PDBoardPaint.cpp
 서비스	On the house	サービス	店家招待	店家招待	PDBoardPaint.cpp
+%s — 문양을 고른다	%s — choose a suit	%s — スートを選ぶ	%s — 选择花色	%s — 選擇花色	PDBoardPaint.cpp
+%s %d → %d장	%s %d → %d	%s %d → %d枚	%s %d → %d张	%s %d → %d張	PDBoardPaint.cpp
+덱 %d장 중 %d%%	Of %d cards: %d%%	%d枚中 %d%%	%d 张中占 %d%%	%d 張中佔 %d%%	PDBoardPaint.cpp
+1 · 2 · 3 · 4 또는 클릭으로 문양 고르기   S: 다시 고르기	Pick a suit with 1 · 2 · 3 · 4 or click   S: back	1 · 2 · 3 · 4 かクリックでスートを選ぶ   S: 戻る	按 1 · 2 · 3 · 4 或点击选择花色   S: 返回	按 1 · 2 · 3 · 4 或點擊選擇花色   S: 返回	PDBoardPaint.cpp
 1 · 2 · 3 또는 클릭으로 고르기   S: 건너뛰기	Pick with 1 · 2 · 3 or click   S: skip	1 · 2 · 3 かクリックで選ぶ   S: スキップ	按 1 · 2 · 3 或点击选择   S: 跳过	按 1 · 2 · 3 或點擊選擇   S: 跳過	PDBoardPaint.cpp
 칵테일 칸이 가득 찼다 (5/5)	Cocktail slots are full (5/5)	カクテル枠がいっぱい (5/5)	鸡尾酒栏已满 (5/5)	雞尾酒欄已滿 (5/5)	PDBoardPaint.cpp
 눌러서 보기	Click to view	クリックで表示	点击查看	點擊查看	PDBoardPaint.cpp
@@ -901,6 +913,7 @@ S로 넘기세요. 칵테일 칸은 5개예요	or press S to skip. You have 5 co
 아틀라스 에셋 저장: Content/Sprites/T_PDAtlas_v%d · T_PDAtlasSoldier_v%d	Atlas assets saved: Content/Sprites/T_PDAtlas_v%d · T_PDAtlasSoldier_v%d	アトラス保存: Content/Sprites/T_PDAtlas_v%d · T_PDAtlasSoldier_v%d	图集已保存: Content/Sprites/T_PDAtlas_v%d · T_PDAtlasSoldier_v%d	圖集已儲存: Content/Sprites/T_PDAtlas_v%d · T_PDAtlasSoldier_v%d	PDBoardWidget.cpp
 아틀라스 에셋 저장 실패	Atlas asset save failed	アトラスアセットの保存に失敗	图集资源保存失败	圖集資源儲存失敗	PDBoardWidget.cpp
 한국어	한국어	한국어	한국어	한국어	PDLang.cpp
+칵테일 60종을 모두 연다	Unlock all 60 cocktails	カクテル60種をすべて解放する	解锁全部60种鸡尾酒	解鎖全部60種雞尾酒	PDLangTable.inl
 서로 다른 조커 둘이 판에 있으면 상위 조커 (★ 대표 11종은 둘 다 조커 레벨 10)	Two different jokers anywhere on the board make an upper joker (★ 11 signatures need both at joker level 10)	異なるジョーカー2枚が盤上にあれば上位ジョーカー (★代表11種は両方ジョーカーレベル10)	盘面上有两张不同的小丑即成高级小丑 (★代表11种需两张都到小丑等级10)	盤面上有兩張不同的小丑即成高級小丑 (★代表11種需兩張都到小丑等級10)	PDLangTable.inl
 상위 조커 위력 배율 ×1.5 → ×2.2 / 기본 조커 지휘 없음	Upper Joker power multiplier ×1.5 → ×2.2 / basic jokers lose their command	上位ジョーカー威力倍率 ×1.5 → ×2.2 / 基本ジョーカーの指揮なし	上位小丑威力倍率 ×1.5 → ×2.2 / 基本小丑没有指挥	上位小丑威力倍率 ×1.5 → ×2.2 / 基本小丑沒有指揮	PDLangTable.inl
 상위 조커 위력 +%d%%, 조건 조커 레벨 10 → 7	Upper Joker power +%d%%, required Joker Level 10 → 7	上位ジョーカー威力 +%d%%、条件ジョーカーレベル 10 → 7	上位小丑威力 +%d%%，所需小丑等级 10 → 7	上位小丑威力 +%d%%，所需小丑等級 10 → 7	PDLangTable.inl

@@ -20,8 +20,8 @@ UP = [
     (5, 9, "유니콘", 0), (6, 7, "재버워키", 1), (6, 8, "사자", 0), (7, 9, "꿈꾸는 붉은 왕", 0), (8, 9, "반짝반짝 작은 박쥐", 0),
 ]
 MODES = [(0, "30"), (1, "60"), (2, "100"), (3, "무한")]
-GROUPS = ("base", "keep", "nosame", "nobonus")
-TITLE = {"base": "보통 봇 (상위 · 같은 조커 합치기 다 함)", "keep": "상위 조커를 합치지 않는 봇", "nosame": "같은 조커 합치기를 하지 않는 봇", "nobonus": "같은 조커 합치기 배율 ×1.0 봇"}
+GROUPS = ("base", "keep", "nosame", "nobonus", "off", "on")  # off · on = deck_compare.sh (덱 칵테일 없음 / 있음, D-519)
+TITLE = {"base": "보통 봇 (상위 · 같은 조커 합치기 다 함)", "keep": "상위 조커를 합치지 않는 봇", "nosame": "같은 조커 합치기를 하지 않는 봇", "nobonus": "같은 조커 합치기 배율 ×1.0 봇", "off": "덱 칵테일 없음 (D-519 비교)", "on": "덱 칵테일 있음 (D-519, 봇이 먼저 마심)"}
 ARR = ("pres", "fpres", "preslv", "fpreslv", "adj", "fadj", "adjlv", "fadjlv", "jpres", "fjpres", "jlv", "fjlv", "jmax")
 
 

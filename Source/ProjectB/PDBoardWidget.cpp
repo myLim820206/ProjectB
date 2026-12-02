@@ -805,9 +805,10 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 		{
 			if (Pt >= PourShakeT && Pt - Dt < PourShakeT) UiSound(EPDSound::Shake);
 			if (Pt >= PourFlowT && !bPourSnd) { bPourSnd = true; UiSound(EPDSound::Pour); }
-			if (Pt >= PourEndT) { const int32 J = PourIdx; PourIdx = -1; Game.TakeReward(J); }
+			if (Pt >= PourEndT) { const int32 J = PourIdx; PourIdx = -1; FinishPour(J); }
 		}
 	}
+	if (Game.Phase != EPDPhase::Reward) SuitPickIdx = -1;
 	TickSplash(Dt);
 	TitleT = Game.Phase == EPDPhase::Title && LoadT <= 0.f && (!bSplash || SplashT >= SplashHold) ? TitleT + Dt : 0.f; // 로고가 사라지기 시작하면 시작 화면 연출 (D-385)
 	if (bPaused && Game.Phase != EPDPhase::Build && Game.Phase != EPDPhase::Wave) bPaused = false; // 게임 오버·보상·제목이면 풀린다
@@ -1528,6 +1529,12 @@ void SPDBoardWidget::Click(FVector2f P, bool bRight)
 	}
 	if (Game.Phase == EPDPhase::Reward)
 	{
+		if (SuitPickIdx >= 0) // 덱 칵테일 문양 고르기 (D-519): 네 버튼, 오른쪽 클릭 = 다시 고르기
+		{
+			for (int32 S = 0; S < 4; ++S) { const FVector2f Q = SuitPickPos(S); if (InRect(P, Q.X, Q.Y, SuitPickW, SuitPickH)) { PickDeckSuit(S); return; } }
+			if (bRight) { SuitPickIdx = -1; UiSound(EPDSound::Move); }
+			return;
+		}
 		for (int32 I = 0; I < (int32)Game.Rewards.size(); ++I)
 		{
 			const FVector2f R = RewardPos(I);
@@ -1698,12 +1705,28 @@ void SPDBoardWidget::Click(FVector2f P, bool bRight)
 
 void SPDBoardWidget::StartPour(int32 I)
 {
-	if (Game.Phase != EPDPhase::Reward || I < 0 || I >= (int32)Game.Rewards.size()) return;
-	if (PourIdx >= 0) { const int32 J = PourIdx; PourIdx = -1; Game.TakeReward(J); return; } // 따르는 중에 또 누르면 바로 받기
+	if (Game.Phase != EPDPhase::Reward || I < 0 || I >= (int32)Game.Rewards.size() || SuitPickIdx >= 0) return;
+	if (PourIdx >= 0) { const int32 J = PourIdx; PourIdx = -1; FinishPour(J); return; } // 따르는 중에 또 누르면 바로 받기
 	if (!Game.Rewards[I].bCharm) { Game.TakeReward(I); return; } // 서비스(경험치 · 칩)는 따를 술이 없다
 	PourIdx = I;
 	PourAt = Clock;
 	bPourSnd = false;
+}
+
+void SPDBoardWidget::FinishPour(int32 I)
+{
+	if (Game.Phase != EPDPhase::Reward || I < 0 || I >= (int32)Game.Rewards.size()) return;
+	const FPDReward& R = Game.Rewards[I];
+	if (R.bCharm && IsDeckCharm(R.Id) && (int32)Game.Charms.size() < CharmMax) { SuitPickIdx = I; UiSound(EPDSound::Move); return; } // 덱 칵테일 (D-519): 마신 뒤 문양을 고른다
+	Game.TakeReward(I);
+}
+
+void SPDBoardWidget::PickDeckSuit(int32 S)
+{
+	if (Game.Phase != EPDPhase::Reward || SuitPickIdx < 0 || S < 0 || S > 3) return;
+	const int32 J = SuitPickIdx;
+	SuitPickIdx = -1;
+	Game.TakeReward(J, S);
 }
 
 void SPDBoardWidget::UiSound(EPDSound S)
@@ -2199,6 +2222,12 @@ FReply SPDBoardWidget::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& I
 	}
 	if (Game.Phase == EPDPhase::Reward)
 	{
+		if (SuitPickIdx >= 0) // 덱 칵테일 문양 고르기 (D-519): 1 ~ 4 = ♠ ♥ ♦ ♣, S · Esc = 다시 고르기
+		{
+			for (int32 I = 0; I < 4; ++I) if (K == Nums[I]) { PickDeckSuit(I); return FReply::Handled(); }
+			if (K == EKeys::S || K == EKeys::Escape) { SuitPickIdx = -1; UiSound(EPDSound::Move); return FReply::Handled(); }
+			return FReply::Handled();
+		}
 		for (int32 I = 0; I < 3; ++I) if (K == Nums[I]) { StartPour(I); return FReply::Handled(); }
 		if (K == EKeys::S) { PourIdx = -1; Game.TakeReward(-1); return FReply::Handled(); }
 		if (K == EKeys::Escape) { OpenMenu(); return FReply::Handled(); }

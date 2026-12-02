@@ -330,7 +330,7 @@ inline const TCHAR* AchDesc(int I)
 	static const TCHAR* N[] = {TEXT("30 모드를 클리어한다"), TEXT("60 모드를 클리어한다"), TEXT("100 모드를 클리어한다"), TEXT("조커를 처음 만든다"), TEXT("상위 조커를 처음 만든다"),
 		TEXT("기본 조커 10종을 모두 만든다"), TEXT("한 판에 레벨 30을 찍는다"), TEXT("한 판에 적 1,000마리를 처치한다"), TEXT("서로 다른 보스 9종을 처치한다"), TEXT("10판을 끝낸다"),
 		TEXT("무한 모드에서 75웨이브에 이른다"), TEXT("무한 모드에서 100웨이브에 이른다"), TEXT("로열 스트레이트 플러시를 만든다"), TEXT("파이브 카드를 만든다"), TEXT("족보 10종을 모두 만들어 본다"),
-		TEXT("타워를 레벨 4까지 합성한다"), TEXT("상위 조커 10종을 발견한다"), TEXT("상위 조커 30종을 모두 발견한다"), TEXT("칵테일 30종을 연다"), TEXT("칵테일 60종을 모두 연다"),
+		TEXT("타워를 레벨 4까지 합성한다"), TEXT("상위 조커 10종을 발견한다"), TEXT("상위 조커 30종을 모두 발견한다"), TEXT("칵테일 30종을 연다"), TEXT("칵테일 62종을 모두 연다"),
 		TEXT("영구 강화 8종을 모두 20레벨까지 올린다"), TEXT("채널 TV 다이얼을 빠르게 7번 돌린다"), TEXT("50판을 끝낸다"), TEXT("모든 판을 합쳐 적 100,000마리를 처치한다"),
 		TEXT("일반 보스 19종을 모두 처치한다"), TEXT("최종 보스 셋(바운서 · 하이롤러 · 더 하우스)을 처치한다"), TEXT("변이가 붙은 보스를 처치한다")};
 	return I >= 0 && I < (int)UE_ARRAY_COUNT(N) ? Tr(N[I]) : TEXT("");
@@ -355,7 +355,8 @@ inline const TCHAR* CharmName(int J)
 		TEXT("트리플 섹"), TEXT("온 더 록"), TEXT("와일드 체리"), TEXT("웰컴 드링크"), TEXT("보스 킬러"), TEXT("라스트 콜"),
 		TEXT("잭 로즈"), TEXT("듀스"), TEXT("레인보우 슈터"), TEXT("골든 플러시"), TEXT("더블 더블"), TEXT("트리플 샷"),
 		TEXT("쿼드 슬링"), TEXT("듀엣"), TEXT("쿼텟"), TEXT("퀵 셰이크"), TEXT("빅 조커"), TEXT("스나이퍼"),
-		TEXT("크러시드 아이스"), TEXT("래피드 샷"), TEXT("올드 패션드"), TEXT("해피 아워"), TEXT("풀코스"), TEXT("바텐더의 손")}; // D-239
+		TEXT("크러시드 아이스"), TEXT("래피드 샷"), TEXT("올드 패션드"), TEXT("해피 아워"), TEXT("풀코스"), TEXT("바텐더의 손"),
+		TEXT("더블 샷"), TEXT("블렌드")}; // D-239, 덱 칵테일 D-519
 	return Tr(N[J]);
 }
 inline const TCHAR* CharmDesc(int J)
@@ -371,8 +372,23 @@ inline const TCHAR* CharmDesc(int J)
 		TEXT("족보에 안 든 타워 공격력 +60%"), TEXT("와일드 카드 타워 공격력 ×2"), TEXT("레벨업할 때마다 목숨 +1"), TEXT("보스에게 주는 피해 +40%"), TEXT("웨이브 통과 경험치 ×2"),
 		TEXT("J 타워 공격력 +80%"), TEXT("숫자 2 타워 공격력 ×3"), TEXT("판에 ♠♥♦♣ 가 다 있으면 모든 타워 공격력 +25%"), TEXT("스트레이트 플러시·로열 위력 +60%"), TEXT("투 페어 위력 +60%"),
 		TEXT("트리플 공격 ×2 → ×2.6"), TEXT("포카드 위력 +50%"), TEXT("2장 족보 타워 공격력 +60%"), TEXT("4장 족보 타워 공격력 +40%"), TEXT("합성 타워 연사 +30%"), TEXT("조커 사거리 +30%"),
-		TEXT("♠ 타워 사거리 +50%"), TEXT("♣ 타워 둔화 +15%p"), TEXT("♦ 타워 연사 +40%"), TEXT("보스 웨이브 동안 모든 피해 +30%"), TEXT("웨이브 시작 10초 동안 모든 피해 +50%"), TEXT("먹이기 흡수 60% → 90%"), TEXT("손패 최대 +1, 웨이브마다 카드 +1")};
+		TEXT("♠ 타워 사거리 +50%"), TEXT("♣ 타워 둔화 +15%p"), TEXT("♦ 타워 연사 +40%"), TEXT("보스 웨이브 동안 모든 피해 +30%"), TEXT("웨이브 시작 10초 동안 모든 피해 +50%"), TEXT("먹이기 흡수 60% → 90%"), TEXT("손패 최대 +1, 웨이브마다 카드 +1"),
+		TEXT("고른 문양 2~A 13장을 덱에 더한다 (덱 52 → 65장)"), TEXT("다른 문양 13장을 고른 문양으로 바꾼다 (덱 52장 그대로)")}; // 덱 칵테일 (D-519)
 	return Tr(N[J]);
+}
+// 가진 칵테일 이름 · 설명 (칵테일 칸): 덱 칵테일(D-519)은 고른 문양을 붙이고, 설명은 지금 한 바퀴 장수
+inline FString CharmLabel(const FPDGame& G, int J)
+{
+	const int S = G.DeckCharmSuit(J);
+	return S >= 0 ? FString::Printf(TEXT("%s %s"), CharmName(J), S == 0 ? TEXT("♠") : S == 1 ? TEXT("♥") : S == 2 ? TEXT("♦") : TEXT("♣")) : FString(CharmName(J));
+}
+inline FString CharmDescFor(const FPDGame& G, int J)
+{
+	const int S = G.DeckCharmSuit(J);
+	if (S < 0) return CharmDesc(J);
+	const std::array<int, 4> Cy = G.DeckCycleBySuit();
+	const int N = G.DeckCycle();
+	return TrF(TEXT("덱 한 바퀴 %d장 중 %s %d장 (%d%%)"), N, S == 0 ? TEXT("♠") : S == 1 ? TEXT("♥") : S == 2 ? TEXT("♦") : TEXT("♣"), Cy[S], N > 0 ? FMath::RoundToInt(100.f * Cy[S] / N) : 0);
 }
 // 상위 조커 30종 (D-231, DOC/design/18 4절 순서)
 inline const TCHAR* UpperName(int U)
@@ -539,6 +555,11 @@ inline const TCHAR* InstantDesc(int I)
 // 보상 카드 위치 (판 가운데 3장)
 // 칵테일 보상 = 바텐더 추천 (D-286): 선반 위 잔 + 가격표 꼬리표. 칸 = 잔부터 꼬리표 아래 글자까지 (마우스 · 클릭)
 constexpr float RewardW = 220.f, RewardH = 236.f, RewardShelfY = FY + 270.f;
+// 덱 칵테일 문양 고르기 (D-519): 칵테일을 따른 뒤 ♠ ♥ ♦ ♣ 네 버튼
+constexpr float SuitPickW = 150.f, SuitPickH = 150.f, SuitPickGap = 16.f, SuitPickY = FY + 200.f;
+inline FVector2f SuitPickPos(int S) { const float Tot = 4.f * SuitPickW + 3.f * SuitPickGap; return FVector2f(FX + Cols * CS / 2.f - Tot / 2.f + S * (SuitPickW + SuitPickGap), SuitPickY); }
+inline const TCHAR* SuitSym(int S) { static const TCHAR* Sym[] = {TEXT("♠"), TEXT("♥"), TEXT("♦"), TEXT("♣")}; return S >= 0 && S < 4 ? Sym[S] : TEXT(""); }
+inline int32 DeckPct(int32 N, int32 Cycle) { return Cycle > 0 ? FMath::RoundToInt(100.f * N / Cycle) : 0; }
 inline FVector2f RewardPos(int I) { return FVector2f(FX + Cols * CS / 2.f - RewardW / 2.f + (I - 1) * 245.f, FY + 146.f); }
 inline FVector2f CellPx(float X, float Y) { return FVector2f(FX + X * CS, FY + Y * CS); } // 칸 좌표(실수) → 화면
 inline FVector2f CellCenter(int Key) { return CellPx(Key % Cols + 0.5f, Key / Cols + 0.5f); }

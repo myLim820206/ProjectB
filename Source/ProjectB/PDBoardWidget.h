@@ -565,6 +565,9 @@ private:
 	float TreeBuyT = 0.f;
 	// 칵테일 따라 주기 (D-306): 고른 잔 위에서 셰이커가 흔들고(쉐킷) 기울여 따른 뒤(조로록) 보상을 받는다. 다시 누르면 바로 받기
 	int32 PourIdx = -1;                    // 고른 칵테일 (-1 = 없음)
+	int32 SuitPickIdx = -1;                // 덱 칵테일 문양 고르기 중인 보상 번호 (D-519, -1 = 아님)
+	void FinishPour(int32 I);              // 따르기가 끝남: 덱 칵테일이면 문양 고르기, 아니면 받기
+	void PickDeckSuit(int32 S);            // 문양 고르기: S 문양으로 받기 (0 ♠ 1 ♥ 2 ♦ 3 ♣)
 	float PourAt = 0.f;                    // 시작 시각 (Clock)
 	bool bPourSnd = false;                 // 따르는 소리를 냈나
 	static constexpr float PourShakeT = 0.25f, PourTiltT = 1.5f, PourFlowT = 1.8f, PourEndT = 3.0f; // 내려옴 → 흔들기 → 기울이기 → 따르기 → 받기

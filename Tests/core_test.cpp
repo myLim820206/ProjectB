@@ -120,7 +120,7 @@ static void DemoTests()
 	Expect(NUp == 2 && G.UpperOpen(11) && G.UpperOpen(17), "데모: 상위 조커는 험프티 덤프티(11) · 바다코끼리와 목수(17) 둘");
 	Expect(UpperDef(11).A == EPDJoker::Mask && UpperDef(11).B == EPDJoker::Comedy, "데모: 11 = 웃는 가면 + 희비극 (험프티 덤프티)");
 	Expect(UpperDef(17).A == EPDJoker::Comedy && UpperDef(17).B == EPDJoker::Baton && UpperDef(17).bStarPlain, "데모: 17 = 희비극 + 지휘봉 ★ (바다코끼리와 목수)");
-	Expect(G.CharmUnlocked == CharmBaseMask, "데모: 칵테일은 기본 18종만");
+	Expect(G.CharmUnlocked == CharmFreeMask, "데모: 칵테일은 기본 18종 + 덱 칵테일 2종 (D-519)");
 	bool bNoUpg = true;
 	for (int U : G.Upg) bNoUpg &= U == 0;
 	Expect(bNoUpg, "데모: 영구 강화 0");
@@ -1328,8 +1328,8 @@ static void UnitTests()
 			Put(Four, 0, 0, C(5)); Put(Four, 3, 0, C(5, He)); Put(Four, 6, 0, C(5, Di)); Put(Four, 9, 0, C(5, Cl));
 			ApplyEffects(Four, FPDCharmBits(1) << (int)EPDCharm::Rainbow);
 			const bool bRainbow = std::fabs(Four.begin()->second.Eff.Dmg - 1.25f) < 1e-3f;
-			Expect(bLocked && bOpen && bRebel && bRainbow && (int)EPDCharm::Count == 60 && CharmPrice(59) > 0 && JokerPrice((int)EPDJoker::Star) == 500,
-				"잠긴 스타는 못 만들고 열면 된다, 2의 반란 ×3, 무지개 +25%, 묘약 60종");
+			Expect(bLocked && bOpen && bRebel && bRainbow && (int)EPDCharm::Count == 62 && CharmPrice(59) > 0 && CharmPrice((int)EPDCharm::Blend) == 0 && JokerPrice((int)EPDJoker::Star) == 500,
+				"잠긴 스타는 못 만들고 열면 된다, 2의 반란 ×3, 무지개 +25%, 칵테일 62종 (덱 칵테일 무료)");
 			// 상위 조커 잠금 (D-241): 잭 + 체셔 = 재버워키
 			G.Towers.clear();
 			FPDTower Ja, Ch;
@@ -1664,10 +1664,10 @@ static void UnitTests()
 		FPDGame G(31);
 		G.NewGame(true);
 		bool bLocked = true, bSeen = false;
-		for (int K = 0; K < 200; ++K) for (const FPDReward& R : G.RollRewards()) if (R.bCharm) bLocked = bLocked && R.Id < CharmBaseCount;
+		for (int K = 0; K < 200; ++K) for (const FPDReward& R : G.RollRewards()) if (R.bCharm) bLocked = bLocked && (R.Id < CharmBaseCount || IsDeckCharm(R.Id));
 		G.CharmUnlocked = ~FPDCharmBits(0);
-		for (int K = 0; K < 200 && !bSeen; ++K) for (const FPDReward& R : G.RollRewards()) if (R.bCharm) bSeen = bSeen || R.Id >= CharmBaseCount;
-		Expect((int)EPDCharm::Count == 60 && bLocked && bSeen, "묘약 60개: 열기 전엔 새 묘약이 안 나오고, 열면 나온다 (D-239)");
+		for (int K = 0; K < 200 && !bSeen; ++K) for (const FPDReward& R : G.RollRewards()) if (R.bCharm) bSeen = bSeen || (R.Id >= CharmBaseCount && !IsDeckCharm(R.Id));
+		Expect((int)EPDCharm::Count == 62 && bLocked && bSeen, "칵테일 62개: 열기 전엔 새 칵테일이 안 나오고(덱 칵테일은 처음부터), 열면 나온다 (D-239, D-519)");
 		FPDTower A;
 		A.Card = C(14);
 		const float D0 = TowerStats(A, 0).Dmg;
@@ -1677,6 +1677,76 @@ static void UnitTests()
 		G.Rewards = {{true, (int)EPDCharm::GlassCannon}};
 		G.TakeReward(0);
 		Expect(G.Lives == 7 && G.Has(EPDCharm::GlassCannon), "유리 대포: 고르면 목숨 −3");
+	}
+	{ // 덱 칵테일 (D-519): 더블 샷 = 고른 문양 13장 더함 (65장), 블렌드 = 다른 문양 13장(4 · 4 · 5)을 고른 문양으로 (52장)
+		auto SuitN = [](const std::vector<FPDCard>& V, EPDSuit S) { int N = 0; for (const FPDCard& Cd : V) N += Cd.Suit == S; return N; };
+		FPDGame G(41);
+		G.NewGame(true);
+		Expect(G.DeckCycle() == 52 && G.DeckSet.empty() && HasCharm(G.CharmUnlocked, EPDCharm::DoubleShot) && HasCharm(G.CharmUnlocked, EPDCharm::Blend), "덱 칵테일: 처음 덱 52장, 2종은 처음부터 열림");
+		const int Left0 = (int)G.Deck.size(), Hand0 = (int)G.Hand.size();
+		const int He0 = SuitN(G.Deck, EPDSuit::Heart);
+		Expect(G.DeckSuitAfter((int)EPDCharm::DoubleShot, 1) == 26, "미리 보기: 더블 샷 ♥ 13 → 26장");
+		G.Phase = EPDPhase::Reward;
+		G.Rewards = {{true, (int)EPDCharm::DoubleShot}};
+		G.TakeReward(0, (int)EPDSuit::Heart);
+		std::array<int, 4> Cy = G.DeckCycleBySuit();
+		Expect(G.DeckCycle() == 65 && Cy[1] == 26 && Cy[0] == 13 && Cy[2] == 13 && Cy[3] == 13 && G.DeckSuit[0] == 1 && G.DeckCharmSuit((int)EPDCharm::DoubleShot) == 1, "더블 샷 ♥: 한 바퀴 65장, ♥ 26장");
+		Expect((int)G.Deck.size() == Left0 + 13 && SuitN(G.Deck, EPDSuit::Heart) == He0 + 13 && (int)G.Hand.size() == Hand0, "더블 샷: 남은 덱에 13장 더하고 손패는 그대로");
+		bool bAllRanks = true;
+		for (int R = 2; R <= 14; ++R) { int N = 0; for (const FPDCard& Cd : G.DeckSet) N += Cd.Rank == R; bAllRanks &= N == 5; }
+		Expect(bAllRanks, "더블 샷: 숫자마다 5장 (파이브 카드 가능)");
+		G.Phase = EPDPhase::Reward;
+		G.Rewards = {{true, (int)EPDCharm::Blend}};
+		const std::array<int, 4> LeftB = G.DeckLeftBySuit();
+		G.TakeReward(0, (int)EPDSuit::Heart);
+		Cy = G.DeckCycleBySuit();
+		Expect(G.DeckCycle() == 65 && Cy[1] == 39 && Cy[0] + Cy[2] + Cy[3] == 26 && std::min({Cy[0], Cy[2], Cy[3]}) >= 8 && std::max({Cy[0], Cy[2], Cy[3]}) <= 9, "블렌드 ♥ (더블 샷 ♥ 뒤): 39 / 65장, 다른 문양 9 · 9 · 8");
+		const std::array<int, 4> LeftA = G.DeckLeftBySuit();
+		Expect(LeftA[1] >= LeftB[1] && LeftA[0] + LeftA[1] + LeftA[2] + LeftA[3] == LeftB[0] + LeftB[1] + LeftB[2] + LeftB[3], "블렌드: 남은 덱 장수는 그대로, ♥ 만 늘어남");
+		// 저장 · 불러오기: 덱 구성과 문양이 남는다
+		const std::string Sv = G.SaveRun();
+		FPDGame L(1);
+		L.NewGame(true);
+		Expect(L.LoadRun(Sv) && L.DeckCycle() == 65 && L.DeckCycleBySuit() == Cy && L.DeckSuit[0] == 1 && L.DeckSuit[1] == 1 && L.Deck.size() == G.Deck.size(), "덱 구성 저장 · 불러오기");
+		// 덱이 비면 바뀐 구성으로 다시 채운다
+		L.Deck.clear(); L.Hand.clear();
+		L.Phase = EPDPhase::Reward;
+		L.Rewards = {{false, (int)EPDInstant::Draw2}};
+		L.TakeReward(0);
+		Expect((int)L.Deck.size() + (int)L.Hand.size() == 65 && SuitN(L.Deck, EPDSuit::Heart) + SuitN(L.Hand, EPDSuit::Heart) == 39, "덱이 비면 65장 (♥ 39) 한 벌로 다시 채움");
+		// 블렌드 혼자: 52장 그대로, 4 · 4 · 5
+		FPDGame B(43);
+		B.NewGame(true);
+		B.Phase = EPDPhase::Reward;
+		B.Rewards = {{true, (int)EPDCharm::Blend}};
+		B.TakeReward(0, (int)EPDSuit::Spade);
+		Cy = B.DeckCycleBySuit();
+		std::array<int, 3> Ot = {Cy[1], Cy[2], Cy[3]};
+		std::sort(Ot.begin(), Ot.end());
+		Expect(B.DeckCycle() == 52 && Cy[0] == 26 && Ot[0] == 8 && Ot[1] == 9 && Ot[2] == 9, "블렌드 ♠: 52장, ♠ 26 · 다른 문양 9 · 9 · 8");
+		// 문양을 안 고르면 판에 맞는 문양 (봇): ♦ 러버 + ♦ 타워
+		FPDGame A(44);
+		A.NewGame(true);
+		A.Charms = {EPDCharm::DiaLover};
+		Put(A.Towers, 0, 0, C(5, Di)); Put(A.Towers, 1, 0, C(6, Di));
+		A.Phase = EPDPhase::Reward;
+		A.Rewards = {{true, (int)EPDCharm::DoubleShot}};
+		A.TakeReward(0);
+		Expect(A.DeckSuit[0] == (int)EPDSuit::Diamond && A.DeckCycleBySuit()[2] == 26, "문양 안 고름: 러버 · 판에 많은 ♦");
+		// 첫 칵테일 창(5웨이브) 보장, 꺼 두면 안 나옴
+		int Guar = 0, Off = 0;
+		for (int K = 0; K < 60; ++K)
+		{
+			FPDGame W(500 + K);
+			W.NewGame(true);
+			W.Wave = CharmEvery;
+			bool bD = false;
+			for (const FPDReward& R : W.RollRewards()) bD |= R.bCharm && IsDeckCharm(R.Id);
+			Guar += bD;
+			W.bDeckCharms = false;
+			for (int T = 0; T < 5; ++T) for (const FPDReward& R : W.RollRewards()) Off += R.bCharm && IsDeckCharm(R.Id);
+		}
+		Expect(Guar == 60 && Off == 0, "첫 칵테일 창에 덱 칵테일 한 칸 보장 (" + std::to_string(Guar) + "/60), 끄면 안 나옴");
 	}
 	{ // 포인트 구매
 		FPDGame G(5);
@@ -2197,6 +2267,7 @@ static bool GAimSF = false;      // 스트레이트 플러시 노림 (D-490): �
 static bool GLuckyOn = true;     // 행운의 한 장 켬 (QA: 끈 판과 비교)
 static float GJokerBonus = JokerBonus; // 조커 덤 갈래 (D-492)
 static float GModeGrowth = 0.f; // 15웨이브 뒤 체력 증가율 갈래 (D-492), 0 이면 모드 기본값
+static bool GDeckOn = true;      // 덱 칵테일 (D-519) 켬: 보상에 나오고, 봇은 나오면 먼저 마신다. 끄면 보상에 안 나옴 (QA 있음/없음 비교)
 // 노림 봇이 지키는 칸: 행운의 한 장 줄(3 ~ 4장) + 판 위 스트레이트 플러시 · 로열 (모자 장수 · 스타 재료)
 static FPDLucky BotLine(const FPDGame& G, const FPDTowerMap& Tw)
 {
@@ -2329,7 +2400,9 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		G.bLucky = GLuckyOn;
 		G.JokerBonusK = GJokerBonus;
 		G.ModeGrowthK = GModeGrowth;
+		G.bDeckCharms = GDeckOn;
 		if (GMergeK > 0.f) G.JokerMergeK = GMergeK;
+		int DeckPick[2] = {0, 0}, DeckOffer = 0; // 덱 칵테일 (D-519): 마신 웨이브 (0 = 안 마심), 창에 나온 횟수
 		std::map<int, int> MergeDepth; // 같은 조커 합치기 겹침 (D-515): 칸 → 그 조커가 거친 같은 종류 합치기 수
 		int SameDeep = 0, SameMaxDepth = 0; // 이미 합친 조커를 또 합친 횟수 (×1.3 이 겹침) · 가장 깊은 겹침
 		std::mt19937 R(77 + Run);
@@ -2677,7 +2750,11 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 			if (G.Phase == EPDPhase::Reward) // 보상: 부적 먼저, 없으면 수리 (bNoReward면 건너뛰기)
 			{
 				int Pick = -1;
-				for (int I = 0; I < (int)G.Rewards.size() && !bNoReward; ++I) if (G.Rewards[I].bCharm) { Pick = I; break; }
+				bool bDeckOffer = false;
+				for (int I = 0; I < (int)G.Rewards.size() && !bNoReward; ++I) if (G.Rewards[I].bCharm && IsDeckCharm(G.Rewards[I].Id)) { if (Pick < 0) Pick = I; bDeckOffer = true; } // 덱 칵테일을 먼저 (D-519): 문양은 BestDeckSuit
+				DeckOffer += bDeckOffer;
+				for (int I = 0; I < (int)G.Rewards.size() && !bNoReward && Pick < 0; ++I) if (G.Rewards[I].bCharm) { Pick = I; break; }
+				if (Pick >= 0 && G.Rewards[Pick].bCharm && IsDeckCharm(G.Rewards[Pick].Id)) DeckPick[G.Rewards[Pick].Id == (int)EPDCharm::Blend] = G.Wave;
 				for (int I = 0; I < (int)G.Rewards.size() && Pick < 0 && !bNoReward; ++I) if (!G.Rewards[I].bCharm && G.Rewards[I].Id == (int)EPDInstant::Repair) Pick = I;
 				G.TakeReward(Pick);
 			}
@@ -2709,6 +2786,11 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				Arr("adj", UAdj, NU); Arr("fadj", UFAdj, NU); Arr("adjlv", UAdjLv, NU); Arr("fadjlv", UFAdjLv, NU);
 				Arr("jpres", JPres, NJ); Arr("fjpres", JFPres, NJ); Arr("jlv", JLvOk, NJ); Arr("fjlv", JFLvOk, NJ); Arr("jmax", JMaxLv, NJ);
 				std::printf(" upperlog=%s\n", UpperLog.empty() ? "-" : UpperLog.c_str());
+			}
+			{ // 덱 칵테일 (D-519): 켬 여부 · 창에 나온 횟수 · 마신 웨이브와 문양 (0 = 안 마심) · 한 바퀴 문양별 장수 · 판에 나온 족보 웨이브 수 (파이브 · 스트레이트 플러시 · 로열)
+				const std::array<int, 4> Cy = G.DeckCycleBySuit();
+				std::printf("DECK seed=%d mode=%d deckon=%d clear=%d wave=%d offers=%d ds=%d ds_suit=%d bl=%d bl_suit=%d cycle=%d s=%d h=%d d=%d c=%d five=%d sf=%d royal=%d flush=%d four=%d\n", Run, (int)GBotMode, (int)GDeckOn, G.Phase == EPDPhase::Clear, G.Wave, DeckOffer, DeckPick[0], G.DeckSuit[0], DeckPick[1], G.DeckSuit[1], G.DeckCycle(), Cy[0], Cy[1], Cy[2], Cy[3],
+					HandWaves[(int)EPDHand::Five], HandWaves[(int)EPDHand::StraightFlush], HandWaves[(int)EPDHand::RoyalFlush], HandWaves[(int)EPDHand::Flush], HandWaves[(int)EPDHand::Four]);
 			}
 			std::printf("STAR seed=%d mode=%d clear=%d wave=%d made=%d sk1=%d sk2=%d starmax=%d lv1=%d lv2=%d starlog=%s\n", Run, (int)GBotMode, G.Phase == EPDPhase::Clear, G.Wave, StarMade, StarSk1, StarSk2, StarMax, StarSkillLv1, StarSkillLv2, StarLog.empty() ? "-" : StarLog.c_str()); // D-517: ★ 만든 웨이브 · 레벨, Lv10 · Lv30 스킬 처음 웨이브 (0 = 없음)
 			std::printf("STUDY mode=%d upg=%d content=%d mask=%ld smart=%d pursue=%d slack=%.2f aimsf=%d lucky=%d luckyhits=%d jbonus=%.2f growth=%.3f seed=%d stuck=%d wave=%d clear=%d lives=%d phases=%d uppers=%d samemerges=%d jnow=%d jmaxlv=%d feeds=%ld time=%.0f built=", (int)GBotMode, bUpg ? GBotUpgLv : 0, GBotContent, GJokerMask, GSmartJoker, GPursue, GJokerSlack, (int)GAimSF, (int)GLuckyOn, G.LuckyHits, GJokerBonus, G.HpGrowth(), Run, (int)bStuck, G.Wave, G.Phase == EPDPhase::Clear, G.Lives, Phases, RunUppers, RunSame, JNow, Mx, Feeds - FeedsAtStart, G.Time);
@@ -2767,7 +2849,7 @@ int main(int Argc, char** Argv)
 		std::printf("   → CHIPS mode=%s upg=%d content=%d clear=%d/%d\n", Argv[3], GBotUpgLv, GBotContent, GBotClears, Runs);
 		GBotMode = EPDMode::Endless; GBotUpgLv = 10; GBotContent = 0;
 	}
-	else if (Runs > 0 && Argc > 9 && std::string(Argv[2]) == "study") // 조커 연구 (이슈 #5): study <모드> <강화> <해금> <조커 비트, -1 그대로> <씨앗 시작> <똑똑한 조커 0/1> <레시피 노림 0/1> [문턱] [스트레이트 플러시 노림 0/1] [행운의 한 장 1/0] [조커 덤, 기본 JokerBonus] [체력 증가율, 0 = 모드 기본] [상위 조커 비트, -1 그대로] [상위 조커 안 합침 0/1] [같은 조커 안 합침 0/1] [같은 조커 합치기 배율, 0 = 기본]. 해금 3 = 데모 콘텐츠 (D-507)
+	else if (Runs > 0 && Argc > 9 && std::string(Argv[2]) == "study") // 조커 연구 (이슈 #5): study <모드> <강화> <해금> <조커 비트, -1 그대로> <씨앗 시작> <똑똑한 조커 0/1> <레시피 노림 0/1> [문턱] [스트레이트 플러시 노림 0/1] [행운의 한 장 1/0] [조커 덤, 기본 JokerBonus] [체력 증가율, 0 = 모드 기본] [상위 조커 비트, -1 그대로] [상위 조커 안 합침 0/1] [같은 조커 안 합침 0/1] [같은 조커 합치기 배율, 0 = 기본] [덱 칵테일 1/0, D-519]. 해금 3 = 데모 콘텐츠 (D-507)
 	{
 		GStudy = true;
 		GBotMode = (EPDMode)std::atoi(Argv[3]); GBotUpgLv = std::atoi(Argv[4]); GBotContent = std::atoi(Argv[5]);
@@ -2781,6 +2863,7 @@ int main(int Argc, char** Argv)
 		GNoUpperMerge = Argc > 16 && std::atoi(Argv[16]) != 0; // 상위 조커 안 합침 (#135)
 		GNoSameMerge = Argc > 17 && std::atoi(Argv[17]) != 0; // 같은 조커 안 합침 (D-515 재측정)
 		GMergeK = Argc > 18 ? (float)std::atof(Argv[18]) : 0.f; // 같은 조커 합치기 배율 갈래
+		GDeckOn = Argc > 19 ? std::atoi(Argv[19]) != 0 : true; // 덱 칵테일 켬 1 / 끔 0 (D-519 있음/없음 비교)
 		BotTest(Runs, false, false, true, true, true, GBotUpgLv > 0);
 	}
 	else if (Runs > 0) { BotTest(Runs, false); BotTest(Runs, false, false, true); BotTest(Runs, false, false, true, true); BotTest(Runs, false, false, true, true, true); BotTest(Runs, false, false, true, true, true, true); BotTest(Runs, false, true); BotTest(Runs, true); }
