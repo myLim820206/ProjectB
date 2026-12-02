@@ -65,4 +65,4 @@
 | D-517 | [★ 상위 조커 11종에 레벨 10 · 40 스킬](D-517-star-upper-level-skills.md) | 확정 |
 | D-518 | [판 어디서나 합치기 뒤 모드 체력 증가율 60 1.225 · 100 1.1425 · 무한 1.2275](D-518-mode-growth-after-merge-anywhere.md) | 확정 |
 | D-519 | [덱에 문양을 더하는 칵테일 2종 (더블 샷 · 블렌드)](D-519-deck-suit-cocktails.md) | 확정 |
-| D-520 | [덱 칵테일 잔 그림 (더블 샷 = 지거, 블렌드 = 두 색 소용돌이)](D-520-deck-cocktail-glass-art.md) | 임씨 확인 대기 |
+| D-520 | [덱 칵테일 잔 그림 (더블 샷 = 지거, 블렌드 = 두 색 소용돌이)](D-520-deck-cocktail-glass-art.md) | 확정 |
