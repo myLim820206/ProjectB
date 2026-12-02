@@ -2034,55 +2034,45 @@ std::vector<FPDJokerMerge> FPDGame::JokerMerges() const
 {
 	std::vector<FPDJokerMerge> Out;
 	if (!InPlay()) return Out;
-	std::set<int> Seen;
+	// 같은 조커 합치기 (D-114, D-514): 판 어디에 있든 같은 종류 조커 둘 (기본 · 상위 모두). 예전엔 맞닿은 묶음을 한꺼번에 합쳤다
+	std::vector<int> All; // 조커 칸 (칸 번호 순)
+	for (const auto& KV : Towers) if (KV.second.IsJoker()) All.push_back(KV.first);
+	for (size_t I = 0; I < All.size(); ++I)
+		for (size_t Q = I + 1; Q < All.size(); ++Q)
+			if (Towers.at(All[I]).Joker == Towers.at(All[Q]).Joker)
+			{
+				FPDJokerMerge M;
+				M.Joker = Towers.at(All[I]).Joker;
+				M.Cells = {All[I], All[Q]};
+				Out.push_back(M);
+			}
+	// 상위 조커 (D-231, D-514): 판 어디에 있든 서로 다른 기본 조커 둘, 레시피가 있고 ★ 는 둘 다 조건 레벨 이상. 서커스 키스톤이면 못 만듦 (D-232)
+	// 예전엔 상하좌우로 맞닿아야 했다 (D-514 로 없앰). 쌍은 한 번만, Cells = {작은 칸, 큰 칸}
+	if (Mods.Key(EPDKeystone::Circus)) return Out;
+	std::vector<int> Base; // 기본 조커 칸 (칸 번호 순)
 	for (const auto& KV : Towers)
+		if (KV.second.IsJoker() && KV.second.Joker >= 0 && KV.second.Joker < (int)EPDJoker::Count) Base.push_back(KV.first);
+	for (size_t I = 0; I < Base.size(); ++I)
 	{
-		if (!KV.second.IsJoker() || Seen.count(KV.first)) continue;
-		FPDJokerMerge M;
-		M.Joker = KV.second.Joker;
-		std::vector<int> St{KV.first};
-		Seen.insert(KV.first);
-		while (!St.empty())
+		const FPDTower& A = Towers.at(Base[I]);
+		for (size_t Q = I + 1; Q < Base.size(); ++Q)
 		{
-			const int K = St.back();
-			St.pop_back();
-			M.Cells.push_back(K);
-			PDForNeighbors(K, [&](int NK) {
-				auto It = Towers.find(NK);
-				if (It != Towers.end() && It->second.IsJoker() && It->second.Joker == M.Joker && !Seen.count(NK)) { Seen.insert(NK); St.push_back(NK); }
-			});
-		}
-		if (M.Cells.size() >= 2)
-		{
-			std::sort(M.Cells.begin(), M.Cells.end());
-			Out.push_back(M);
-		}
-	}
-	// 상위 조커 (D-231): 맞닿은 서로 다른 기본 조커 둘, 레시피가 있고 둘 다 조건 레벨 이상. 서커스 키스톤이면 못 만듦 (D-232)
-	for (const auto& KV : Towers)
-	{
-		const FPDTower& A = KV.second;
-		if (Mods.Key(EPDKeystone::Circus) || !A.IsJoker() || A.Joker < 0 || A.Joker >= (int)EPDJoker::Count) continue;
-		PDForNeighbors(KV.first, [&](int NK) {
-			if (NK <= KV.first) return; // 쌍은 한 번만
-			auto It = Towers.find(NK);
-			if (It == Towers.end()) return;
-			const FPDTower& B = It->second;
-			if (!B.IsJoker() || B.Joker < 0 || B.Joker >= (int)EPDJoker::Count || B.Joker == A.Joker) return;
+			const FPDTower& B = Towers.at(Base[Q]);
+			if (B.Joker == A.Joker) continue;
 			const int U = UpperOf((EPDJoker)A.Joker, (EPDJoker)B.Joker);
-			if (U < 0 || !UpperOpen(U)) return; // 잠긴 상위 조커는 못 만든다 (D-241)
-			if (A.JLevel < UpperNeedFor(U, A) || B.JLevel < UpperNeedFor(U, B)) return; // 레벨 조건은 대표 11종(★)만 (D-333)
+			if (U < 0 || !UpperOpen(U)) continue; // 잠긴 상위 조커는 못 만든다 (D-241)
+			if (A.JLevel < UpperNeedFor(U, A) || B.JLevel < UpperNeedFor(U, B)) continue; // 레벨 조건은 대표 11종(★)만 (D-333)
 			FPDJokerMerge M;
 			M.Joker = UpperBase + U;
-			M.Cells = {KV.first, NK};
+			M.Cells = {std::min(Base[I], Base[Q]), std::max(Base[I], Base[Q])};
 			M.Upper = U;
 			Out.push_back(M);
-		});
+		}
 	}
 	return Out;
 }
 
-int FPDGame::UpperNeedFor(int U, const FPDTower& T) const { return UpperStar(U) ? UpperNeed(T) : 0; } // 일반 19종은 맞닿기만 하면, ★ 11종은 레벨 조건 (D-333)
+int FPDGame::UpperNeedFor(int U, const FPDTower& T) const { return UpperStar(U) ? UpperNeed(T) : 0; } // 일반 19종은 재료 둘이 판에 있기만 하면 (D-514), ★ 11종은 레벨 조건 (D-333)
 int FPDGame::UpperNeed(const FPDTower& T) const { return T.Joker >= 0 && T.Joker < (int)EPDJoker::Count && Mods.Up(T.Joker) ? UpperNeedLevelTip : Mods.UpperPrep > 0.f ? 7 : UpperNeedLevel; } // 트리 끝자락 5, 다과회 초대장 7 (D-232)
 
 bool FPDGame::MergeJokers(int MergeIdx, int TargetCell)

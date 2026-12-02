@@ -271,7 +271,7 @@ inline int JokerPrice(int J) { static const int P[10] = {350, 350, 0, 0, 150, 0,
 constexpr float JokerBonus = 10.0f; // 조커 합성: 재료 위력 합 × 10 (D-492, 예전 3.0 D-491 · 1.2: 만능 제거로 사라진 족보 효과를 덤으로 되돌림)
 constexpr float JokerCardBonus = 0.1f; // 재료 카드 한 장마다 조커 위력 +10% (4장 ×1.4, 10장 ×2) (D-114, D-118)
 constexpr float JokerMergeBonus = 1.3f; // 같은 조커끼리 합치기: 위력 합 × 1.3 (D-114)
-// 같은 조커끼리 맞닿은 묶음 (D-114). 합치면 한 칸에 하나로
+// 조커 합치기 짝 (D-114 같은 조커 · D-231 상위 조커). 판 어디서나 두 칸 (D-514), 합치면 둘 중 고른 칸에 하나로
 struct FPDJokerMerge
 {
 	int Joker = -1;
@@ -279,7 +279,7 @@ struct FPDJokerMerge
 	int Upper = -1; // 상위 조커 합성 (D-231): 서로 다른 두 조커 → 상위 조커 번호 (0~29). -1 = 같은 조커 합치기
 };
 // ---------------------------------------------------------------- 상위 조커 (D-231, DOC/design/18)
-// 서로 다른 기본 조커 둘(맞닿음, 둘 다 조커 레벨 10 이상, 트리 끝자락을 찍은 조커는 5)을 합친 최종형. 타워의 Joker 값 10~39.
+// 서로 다른 기본 조커 둘(판 어디서나 D-514, ★ 는 둘 다 조커 레벨 10 이상, 트리 끝자락을 찍은 조커는 5)을 합친 최종형. 타워의 Joker 값 10~39.
 // 능력 = 두 재료 조커의 능력 (강화된 상태) + 대표 조커 몇은 고유 능력. 위력 = 재료 합 × 1.5 (트리 끝자락 재료 하나마다 +25%)
 constexpr int UpperBase = 10, UpperJokerCount = 30;
 constexpr int UpperNeedLevel = 10, UpperNeedLevelTip = 5;
@@ -634,7 +634,7 @@ public:
 	// 족보를 먹인다 (족보 칸은 사라짐). 판 위 모든 조커가 각자 경험치 전량 + 흡수 60% 를 받는다 (D-494). 조커마다 Feed 사건 하나
 	bool Feed(int SynergyIdx);
 	float FeedGain(float Val, const FPDTower& Joker) const; // 먹인 세기 Val 을 이 조커 단위로 바꾼 흡수량 (D-191)
-	std::vector<FPDJokerMerge> JokerMerges() const;  // 같은 조커끼리 맞닿은 묶음 (2개 이상)
+	std::vector<FPDJokerMerge> JokerMerges() const;  // 같은 조커 둘 (D-114) + 상위 조커 짝 (D-231). 둘 다 판 어디서나 두 칸 (D-514)
 	bool MergeJokers(int MergeIdx, int TargetCell = -1); // 묶음을 조커 하나로 (위력 합 × JokerMergeBonus, 레벨은 가장 높은 것)
 	// 버튼을 누르기 전 판 위력 비교 (D-107): 지금 / 누른 뒤 (기본 칸에 합칠 때). 누를 수 없으면 After < 0
 	enum class EPowerAction : uint8_t { Fuse, JokerFuse, Feed, JokerMerge };

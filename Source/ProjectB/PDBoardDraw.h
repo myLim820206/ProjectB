@@ -501,14 +501,7 @@ inline FVector2f JokerButtonCenter(const FPDJokerGroup& G)
 	for (int K : G.Cells) if (K / Cols < Top / Cols || (K / Cols == Top / Cols && K % Cols < Top % Cols)) Top = K;
 	return CellPx(Top % Cols + 0.5f, (float)(Top / Cols)) - FVector2f(0.f, 2.f);
 }
-// 조커 합치기 버튼 (D-114): 같은 조커 묶음 맨 아래 칸(같으면 왼쪽)의 아래 변 가운데
-constexpr float MergeW = 76.f, MergeH = 16.f;
-inline FVector2f MergeButtonCenter(const std::vector<int>& Cells)
-{
-	int Bottom = Cells[0];
-	for (int K : Cells) if (K / Cols > Bottom / Cols || (K / Cols == Bottom / Cols && K % Cols < Bottom % Cols)) Bottom = K;
-	return CellPx(Bottom % Cols + 0.5f, Bottom / Cols + 1.f) - FVector2f(0.f, 4.f);
-}
+// 판 위 조커 합치기 버튼 (D-114 · D-231)은 없앴다: 짝이 있는 조커 칸의 점 + 고르기 모드 (D-514 · D-515, PDBoardMerge.cpp)
 // 합성 버튼: 족보 맨 아래 칸(같으면 왼쪽)의 아래 변 가운데
 constexpr float FuseW = 46.f, FuseH = 16.f; // 먹이기 버튼 크기 (합성 버튼 높이도)
 // 합성 버튼 글자 (D-122): "합성 · 원 페어" 처럼 족보 이름을 같이. 너비는 글자 수로 어림 (한글 10, 그 밖 6)

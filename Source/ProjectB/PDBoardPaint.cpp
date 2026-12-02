@@ -1417,9 +1417,16 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 		int32 J = CraftJoker;
 		bool bPreview = false;
 		std::vector<std::vector<int>> Show;
-		int32 UJ = CraftUpper; // 상위 조커 (D-237): 합칠 두 조커
-		if (J >= 0 || UJ >= 0) Show = CraftPicks;
-		else if (const int32 R = JokerListAt(Mouse); R >= 0 && JokerList[R].bMake) { if (JokerList[R].Upper >= 0) UJ = JokerList[R].Upper; else J = JokerList[R].J; Show = JokerList[R].Best; bPreview = true; }
+		int32 UJ = CraftUpper, SJ = CraftSame; // 조커 합치기 고르기 (D-514 · D-515): 상위 조커 / 같은 종류
+		std::vector<int> MCands;                // 합치기: 고를 수 있는 조커 칸
+		if (J >= 0 || InMerge()) { Show = CraftPicks; if (InMerge()) MCands = MergeCands(); }
+		else if (const int32 R = JokerListAt(Mouse); R >= 0 && JokerList[R].bMake)
+		{
+			bPreview = true;
+			if (JokerList[R].Upper >= 0 || JokerList[R].Same >= 0) { UJ = JokerList[R].Upper; SJ = JokerList[R].Same; for (const std::vector<int>& Pk : JokerList[R].Best) MCands.push_back(Pk[0]); } // 목록 줄 위: 고를 수 있는 칸만 밝게
+			else { J = JokerList[R].J; Show = JokerList[R].Best; }
+		}
+		const bool bMergeV = InMerge() || UJ >= 0 || SJ >= 0;
 		std::vector<int> CandNodes; // 고른 조커의 레시피 족보인 재료 (바꿀 후보)
 		if (J >= 0 && !bPreview)
 		{
@@ -1434,7 +1441,8 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 			}
 		}
 		TSet<int32> Lit;
-		if (J >= 0 || UJ >= 0) { for (const std::vector<int>& Pk : Show) for (int K : Pk) Lit.Add(K); for (int N : CandNodes) for (int K : Ns[N].Cells) Lit.Add(K); }
+		if (bMergeV) for (int K : MCands) Lit.Add(K);
+		else if (J >= 0) { for (const std::vector<int>& Pk : Show) for (int K : Pk) Lit.Add(K); for (int N : CandNodes) for (int K : Ns[N].Cells) Lit.Add(K); }
 		else for (const FJokerEntry& E : JokerList) if (E.bMake) for (const std::vector<int>& Pk : E.Best) for (int K : Pk) Lit.Add(K);
 		{
 			const int32 DL = F.NextLayer();
@@ -1464,13 +1472,61 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 				if (!bR) F.Glow({FVector2f(X1, Y0), FVector2f(X1, Y1)}, Col, Ew, Eg);
 			}
 		};
-		if (UJ >= 0 && !bPreview && Lit.Contains(HKey)) // 상위 조커: 두 조커 중 마우스 칸에 생긴다
+		if (bMergeV) // 조커 합치기 고르기 (D-514 · D-515): 후보 칸 테두리, 짝 후보는 밝게 + 결과 이름, ★ 레벨 모자란 짝은 Lv 표시, 둘을 고르면 점선 + 미리보기
 		{
-			const FVector2f C0 = CellPx((float)HoverX, (float)HoverY);
-			F.Badge(TEXT("여기에 상위 조커"), C0.X + CS / 2.f, C0.Y + CS + 20.f, Gold, 1.f);
-			BadgeRects.Add(FBox2f(FVector2f(C0.X - 20.f, C0.Y + CS + 11.f), FVector2f(C0.X + CS + 20.f, C0.Y + CS + 29.f)));
+			const int32 P0 = InMerge() ? MergePick(0) : -1, P1 = InMerge() ? MergePick(1) : -1;
+			const int32 MI = P1 >= 0 ? MergeIndex(P0, P1) : -1;
+			const std::vector<FPDJokerMerge> Ms = G.JokerMerges();
+			const bool bUpPair = MI >= 0 && Ms[MI].Upper >= 0;
+			const FLinearColor MCol = UJ >= 0 || bUpPair ? Gold : JokerPink;
+			const std::vector<int> Partners = P0 >= 0 && P1 < 0 ? MergePartners(P0) : std::vector<int>();
+			for (int K : MCands)
+			{
+				if (K == P0 || K == P1) continue;
+				const bool bPartner = std::find(Partners.begin(), Partners.end(), K) != Partners.end(), bH = K == HKey;
+				const FVector2f C0 = CellPx((float)(K % Cols), (float)(K / Cols));
+				const FLinearColor Cc = UJ >= 0 ? Gold : SJ >= 0 ? JokerPink : (P0 >= 0 && G.Towers.count(P0) && G.Towers.count(K) && G.Towers.at(K).Joker != G.Towers.at(P0).Joker ? Gold : JokerPink);
+				Block({K}, WithAlpha(Cc, bH || bPartner ? 0.95f : 0.6f), bH ? 0.2f : bPartner ? 0.12f : 0.06f, bH || bPartner ? 2.6f : 1.6f, bH || bPartner ? 1.1f + 0.4f * Wv : 0.45f);
+				if (bPartner && G.Towers.count(K) && G.Towers.count(P0)) // 짝 후보 위에 결과 이름 (작게)
+				{
+					const int32 KJ = G.Towers.at(K).Joker, PJ = G.Towers.at(P0).Joker;
+					const int32 Up = KJ != PJ && KJ < (int32)EPDJoker::Count && PJ < (int32)EPDJoker::Count ? UpperOf((EPDJoker)KJ, (EPDJoker)PJ) : -1;
+					const FString Nm = Up >= 0 ? FString((G.UpperFound >> Up) & 1u ? UpperName(Up) : TEXT("???")) : FString(Tr(TEXT("합치기")));
+					F.Box(C0.X + 2.f, C0.Y + 2.f, CS - 4.f, 13.f, Hex(TEXT("06060b"), 0.85f));
+					F.TextCentered(Nm, C0.X + CS / 2.f, C0.Y + 8.5f, Cc, 8.f, true, CS - 6.f);
+				}
+				if (bH && !bPreview) F.Badge(TEXT("클릭: 재료로 고르기"), C0.X + CS / 2.f, C0.Y + CS + 20.f, Cc, 1.f);
+			}
+			if (!bPreview)
+				for (int K : MergeShort()) // ★ 레벨이 모자란 짝: 어둡게 둔 채 "희비극 Lv7/10"
+				{
+					const FPDTower& T = G.Towers.at(K);
+					int32 Up = UJ;
+					if (Up < 0 && P0 >= 0 && G.Towers.count(P0) && G.Towers.at(P0).Joker < (int32)EPDJoker::Count) Up = UpperOf((EPDJoker)G.Towers.at(P0).Joker, (EPDJoker)T.Joker);
+					if (Up < 0) continue;
+					const FVector2f C0 = CellPx((float)(K % Cols), (float)(K / Cols));
+					F.Box(C0.X + 2.f, C0.Y + CS - 15.f, CS - 4.f, 13.f, Hex(TEXT("06060b"), 0.85f));
+					F.TextCentered(FString::Printf(TEXT("%s Lv%d/%d"), JokerName(T.Joker), T.JLevel, G.UpperNeedFor(Up, T)), C0.X + CS / 2.f, C0.Y + CS - 8.5f, Grey, 8.f, false, CS - 6.f);
+				}
+			if (MI >= 0) // 둘 다 고름: 금색(상위) / 분홍(같은 종류) 점선 + 판 위력 전후
+			{
+				F.Dashed({CellCenter(P0), CellCenter(P1)}, WithAlpha(MCol, 0.75f), 1.6f, 5.f, 5.f);
+				const FVector2f Mid = (CellCenter(P0) + CellCenter(P1)) * 0.5f;
+				F.PowerBadge(G.PreviewPower(FPDGame::EPowerAction::JokerMerge, MI), Mid.X, Mid.Y);
+			}
+			if (!bPreview && (HKey == P0 || HKey == P1) && HKey >= 0)
+			{
+				const FVector2f C0 = CellPx((float)HoverX, (float)HoverY);
+				if (MI >= 0)
+				{
+					F.Glow(FCanvas::RoundRectPoints(C0.X + 2.f, C0.Y + 2.f, CS - 4.f, CS - 4.f, RadSmall), WithAlpha(Hex(TEXT("5ff2ff")), 0.9f), 3.8f, (1.8f + Wv) * 0.9f);
+					F.Badge(bUpPair ? TEXT("여기에 상위 조커") : TEXT("여기에 합치기"), C0.X + CS / 2.f, C0.Y + CS + 20.f, MCol, 1.f);
+				}
+				else F.Badge(TEXT("클릭: 빼기"), C0.X + CS / 2.f, C0.Y + CS + 20.f, Hex(TEXT("cfd8e6")), 1.f);
+				BadgeRects.Add(FBox2f(FVector2f(C0.X - 20.f, C0.Y + CS + 11.f), FVector2f(C0.X + CS + 20.f, C0.Y + CS + 29.f)));
+			}
 		}
-		if (J < 0 && UJ < 0) // 목록만: 만들 수 있는 조커들의 재료를 옅은 분홍 덩어리로
+		if (J < 0 && !bMergeV) // 목록만: 만들 수 있는 조커들의 재료를 옅은 분홍 덩어리로
 			for (const FJokerEntry& E : JokerList) if (E.bMake) for (const std::vector<int>& Pk : E.Best) Block(Pk, WithAlpha(JokerPink, 0.7f), 0.08f, 1.8f, 0.5f + 0.3f * Wv);
 		for (int N : CandNodes) // 후보: 족보 색 덩어리, 마우스가 올라가면 밝게 + "재료로 고르기"
 		{
@@ -1481,7 +1537,8 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 		}
 		for (int32 Pi = 0; Pi < (int32)Show.size(); ++Pi) // 고른 재료: 분홍 덩어리(진한 채움 + 굵은 테두리) + 번호
 		{
-			const FLinearColor Pc = FMath::Lerp(JokerPink, FLinearColor::White, 0.2f * Wv);
+			const bool bGoldPick = bMergeV && (UJ >= 0 || (Show.size() == 2 && MergeIndex(Show[0][0], Show[1][0]) >= 0 && G.JokerMerges()[MergeIndex(Show[0][0], Show[1][0])].Upper >= 0));
+			const FLinearColor Pc = FMath::Lerp(bGoldPick ? Gold : JokerPink, FLinearColor::White, 0.2f * Wv);
 			Block(Show[Pi], WithAlpha(Pc, 0.9f), (0.26f + 0.1f * Wv) * 0.9f, 3.f, (1.3f + 0.7f * Wv) * 0.9f);
 			const int K0 = *std::min_element(Show[Pi].begin(), Show[Pi].end());
 			const FVector2f C0 = CellPx((float)(K0 % Cols), (float)(K0 / Cols));
@@ -1740,7 +1797,25 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 		}
 		else if (InCraft())
 		{
-			if (CraftUpper >= 0) F.Badge(TrF(TEXT("%s 만들기: 두 조커 중 하나를 클릭 = 그 칸에 상위 조커 · 오른쪽 클릭 / Esc = 목록으로"), (G.UpperFound >> CraftUpper) & 1u ? UpperName(CraftUpper) : TEXT("???")), FX + Cols * CS / 2.f, FY + 12.f, Gold, 1.f);
+			if (InMerge()) // 조커 합치기 고르기 (D-514 · D-515)
+			{
+				const int32 P0 = MergePick(0), P1 = MergePick(1), MI = P1 >= 0 ? MergeIndex(P0, P1) : -1;
+				const std::vector<FPDJokerMerge> Ms = G.JokerMerges();
+				const FString Title = CraftUpper >= 0 ? TrF(TEXT("%s 만들기"), (G.UpperFound >> CraftUpper) & 1u ? UpperName(CraftUpper) : TEXT("???"))
+					: CraftSame >= 0 ? TrF(TEXT("%s 합치기"), JokerName(CraftSame)) : FString(Tr(TEXT("조커 합치기")));
+				const bool bUp = CraftUpper >= 0 || (MI >= 0 && Ms[MI].Upper >= 0);
+				if (MI < 0) F.Badge(TrF(TEXT("%s: 판 어디서나 조커 둘을 고르세요 (%d/2) · 고른 칸 다시 클릭 = 빼기 · 오른쪽 클릭 / Esc = 끄기"), *Title, (int32)CraftPicks.size()), FX + Cols * CS / 2.f, FY + 12.f, bUp ? Gold : JokerPink, 1.f);
+				else
+				{
+					const FPDJokerMerge& M = Ms[MI];
+					const int32 JA = G.Towers.at(P0).Joker, JB = G.Towers.at(P1).Joker;
+					const FString Pv = M.Upper >= 0
+						? TrF(TEXT("%s + %s → %s (위력 ×%s)"), JokerName(JA), JokerName(JB), (G.UpperFound >> M.Upper) & 1u ? UpperName(M.Upper) : TEXT("???"), *FString::SanitizeFloat(G.Mods.Key(EPDKeystone::Crown) ? 2.2f : UpperStar(M.Upper) ? UpperBonus : UpperBonusPlain))
+						: TrF(TEXT("%s ×2 → %s (위력 ×%s, Lv 높은 쪽, 경험치 0)"), JokerName(JA), JokerName(JA), *FString::SanitizeFloat(JokerMergeBonus));
+					F.Badge(Pv, FX + Cols * CS / 2.f, FY + 12.f, bUp ? Gold : JokerPink, 1.f);
+					F.Badge(TEXT("고른 두 칸 중 하나를 클릭 = 그 칸에 합침 (Enter · G = 나중에 고른 칸) · 오른쪽 클릭 / Esc = 끄기"), FX + Cols * CS / 2.f, FY + 32.f, Hex(TEXT("5ff2ff")), 1.f);
+				}
+			}
 			else if (CraftJoker < 0) F.Badge(TEXT("조커 만들기: 왼쪽 목록에서 조커를 고르세요 (마우스를 올리면 재료가 보인다) · Esc: 끄기"), FX + Cols * CS / 2.f, FY + 12.f, JokerPink, 1.f);
 			else
 			{
@@ -1774,34 +1849,8 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 					F.Lines({S - FVector2f(L, 0.f), S + FVector2f(L, 0.f)}, WithAlpha(FLinearColor::White, Tw), 1.2f); F.Lines({S - FVector2f(0.f, L), S + FVector2f(0.f, L)}, WithAlpha(FLinearColor::White, Tw), 1.2f); }
 			}
 		}
-	// 조커 합치기 버튼 (같은 조커끼리, D-114): 평소엔 분홍 점 둘, 마우스를 올리면 버튼
-	if (!bPv && G.Phase != EPDPhase::Reward && PickCells.empty() && !InFeed())
-	{
-		const std::vector<FPDJokerMerge> Ms = G.JokerMerges();
-		const int32 HKey = HoverX >= 0 ? CellKey(HoverX, HoverY) : -1;
-		for (int32 I = 0; I < (int32)Ms.size(); ++I)
-		{
-			const FVector2f B = MergeButtonCenter(Ms[I].Cells);
-			const bool bHov = InBox(Mouse, B, MergeW, MergeH);
-			if (!bHov && std::find(Ms[I].Cells.begin(), Ms[I].Cells.end(), HKey) == Ms[I].Cells.end())
-			{
-				F.Glow(FCanvas::CirclePoints(B - FVector2f(4.f, 0.f), 2.4f, 10), JokerPink, 1.5f, 0.6f + 0.3f * Pulse);
-				F.Glow(FCanvas::CirclePoints(B + FVector2f(4.f, 0.f), 2.4f, 10), JokerPink, 1.5f, 0.6f + 0.3f * Pulse);
-				continue;
-			}
-			if (bHov)
-			{
-				for (int K : Ms[I].Cells) { const FVector2f C0 = CellPx((float)(K % Cols), (float)(K / Cols)); F.Box(C0.X + 2.f, C0.Y + 2.f, CS - 4.f, CS - 4.f, WithAlpha(JokerPink, 0.12f)); }
-				F.PowerBadge(G.PreviewPower(FPDGame::EPowerAction::JokerMerge, I), B.X, B.Y - MergeH - 6.f);
-			}
-			BadgeRects.Add(FBox2f(FVector2f(B.X - MergeW / 2.f, B.Y - MergeH / 2.f), FVector2f(B.X - MergeW / 2.f + MergeW, B.Y - MergeH / 2.f + MergeH))); // 툴팁이 피할 자리 (D-150)
-			F.Box(B.X - MergeW / 2.f, B.Y - MergeH / 2.f, MergeW, MergeH, Hex(TEXT("06060b"), 0.92f));
-			F.Glow(FCanvas::RoundRectPoints(B.X - MergeW / 2.f, B.Y - MergeH / 2.f, MergeW, MergeH, RadPill(MergeH)), JokerPink, bHov ? 1.6f : 1.1f, bHov ? 1.2f + 0.5f * Pulse : 0.6f);
-			if (Ms[I].Upper >= 0) // 상위 조커 (D-231): 처음이면 이름은 ???
-				F.TextCentered((G.UpperFound >> Ms[I].Upper) & 1u ? TrF(TEXT("상위: %s"), UpperName(Ms[I].Upper)) : FString(Tr(TEXT("상위 조커 ???"))), B.X, B.Y, WithAlpha(Gold, bHov ? 1.f : 0.85f), 10.f, true, MergeW - 6.f);
-			else F.TextCentered(TEXT("조커 합치기"), B.X, B.Y, WithAlpha(JokerPink, bHov ? 1.f : 0.85f), 10.f, true, MergeW - 6.f);
-		}
-	}
+	// 조커 합치기 (D-514 · D-515): 판 위 버튼 대신 짝이 있는 조커 칸에 점 (상위 = 금색 왕관 점, 같은 종류 = 분홍 점). 칸 메뉴 · '조커' 목록에서 고른다
+	if (!bPv && G.Phase != EPDPhase::Reward && PickCells.empty() && !InFeed() && !InCraft()) PaintMergeDots(F);
 	for (const FFloatText& Ft : Floats)
 	{
 		const float U = Ft.T / Ft.MaxT, A = FMath::Min(1.f, (1.f - U) * 3.f), Pop = U < 0.12f ? 1.f + (0.12f - U) * 4.f : 1.f;
@@ -2719,7 +2768,7 @@ void SPDBoardWidget::PaintUnlock(FCanvas& C) const
 	}
 	// 아래: 안내 + 쪽 넘기기
 	C.Glow({FVector2f(UnlBX + 30.f, 640.f), FVector2f(UnlBX + UnlBW - 30.f, 640.f)}, WithAlpha(Pink, 0.5f), 1.f, 0.2f * NK);
-	C.TextCentered(bCdx ? (UnlockTab == 3 ? TEXT("30 · 60 · 100 모드는 보스 차례가 늘 같다. 무한 모드는 100웨이브 뒤 판마다 다르다") : UnlockTab == 2 ? TEXT("서로 다른 조커 둘을 맞닿게 놓으면 상위 조커 (★ 대표 11종은 둘 다 조커 레벨 10)") : UnlockTab == 1 ? TEXT("레시피의 족보를 모두 골라 맞으면 조커 (판 어디에 있어도) · 재료가 적을수록 귀한 족보") : TEXT("줄에 마우스를 올리면 설명"))
+	C.TextCentered(bCdx ? (UnlockTab == 3 ? TEXT("30 · 60 · 100 모드는 보스 차례가 늘 같다. 무한 모드는 100웨이브 뒤 판마다 다르다") : UnlockTab == 2 ? TEXT("서로 다른 조커 둘이 판에 있으면 상위 조커 (★ 대표 11종은 둘 다 조커 레벨 10)") : UnlockTab == 1 ? TEXT("레시피의 족보를 모두 골라 맞으면 조커 (판 어디에 있어도) · 재료가 적을수록 귀한 족보") : TEXT("줄에 마우스를 올리면 설명"))
 		: TEXT("줄에 마우스를 올리면 설명 · 클릭하면 칩으로 연다"), HCX, 668.f, Dim, 12.f, false, UnlBW - 120.f);
 	if (UnlPages() > 1)
 		for (int32 Dir = -1; Dir <= 1; Dir += 2)
@@ -3699,9 +3748,9 @@ void SPDBoardWidget::PaintHint(FCanvas& C) const
 		{TEXT("다음 웨이브에 보스가 나와요"), TEXT("채널 TV 다음 화 예고에 보스 이름이 나와요")},
 		{TEXT("레벨이 올라 포인트가 생겼어요"), TEXT("스킬 트리(K)에서 노드를 찍어 보세요")},
 		{TEXT("칵테일(판 내내 효과)이나 즉시 보상 중 하나를 고르거나"), TEXT("S로 넘기세요. 칵테일 칸은 5개예요")},
-		{TEXT("맞닿은 두 조커를 합쳐 상위 조커를 만들 수 있어요"), TEXT("두 조커 사이의 금색 버튼이나 '조커' 목록에서 합쳐요")},
+		{TEXT("서로 다른 조커 둘을 합쳐 상위 조커를 만들 수 있어요"), TEXT("판 어디서나 왕관 점 조커나 '조커' 목록에서 합쳐요")},
 		{TEXT("필요 없는 타워는 클릭 → [판매] 버튼"), TEXT("팔면 레벨 경험치를 받아요 (조커는 더 많이)")},
-		{TEXT("다른 조커 둘이 맞닿으면 합쳐요 (★ 대표는 둘 다 레벨 10)"), PD::DemoBuild ? TEXT("데모에서는 험프티 덤프티 · 바다코끼리와 목수를 만들 수 있어요") : TEXT("상위 조커는 시작 화면 [잠금 해제]에서 열어요")},
+		{TEXT("다른 조커 둘이 판에 있으면 합쳐요 (★ 대표는 둘 다 레벨 10)"), PD::DemoBuild ? TEXT("데모에서는 험프티 덤프티 · 바다코끼리와 목수를 만들 수 있어요") : TEXT("상위 조커는 시작 화면 [잠금 해제]에서 열어요")},
 		{TEXT("오른쪽 위 톱니바퀴를 누르면 메뉴가 열려요"), TEXT("설정과 도감도 메뉴 안에 있어요 (Esc)")},
 		{TEXT("판의 타워를 누르면 할 일 버튼이 떠요"), TEXT("합성 · 조커 · 먹이기 · 판매를 여기서 바로 할 수 있어요")},
 		{TEXT("도감이 열렸어요: 메뉴 → 도감 (J)"), TEXT("칵테일 · 조커 · 상위 조커 · 보스를 책처럼 넘겨 봐요")}};
@@ -3968,7 +4017,7 @@ void SPDBoardWidget::PaintHandGuide(FCanvas& C) const
 		{
 			const FJokerEntry& E = JokerList[R];
 			const float Y = Y0 + (R + 1) * RowH;
-			if (R > 0 && (JokerList[R - 1].bMake != E.bMake || (JokerList[R - 1].Upper >= 0) != (E.Upper >= 0))) C.Lines({FVector2f(LX + 18.f, Y + 1.f), FVector2f(LX + LW - 18.f, Y + 1.f)}, WithAlpha(Grey, 0.35f), 1.f); // 무리(만들 수 있음 · 상위 · 하나 모자람) 사이 구분선 (D-328 ④)
+			if (R > 0 && (JokerList[R - 1].bMake != E.bMake || (JokerList[R - 1].Upper >= 0) != (E.Upper >= 0) || (JokerList[R - 1].Same >= 0) != (E.Same >= 0))) C.Lines({FVector2f(LX + 18.f, Y + 1.f), FVector2f(LX + LW - 18.f, Y + 1.f)}, WithAlpha(Grey, 0.35f), 1.f); // 무리(만들 수 있음 · 상위 · 하나 모자람) 사이 구분선 (D-328 ④)
 			if (E.Upper >= 0) // 상위 조커 줄 (D-237): 금색, 재료 조커 둘 (못 만들면 레벨 진행 / 맞붙이기)
 			{
 				const bool bUS = E.Upper == CraftUpper, bUH = HovR == R;
@@ -3981,9 +4030,19 @@ void SPDBoardWidget::PaintHandGuide(FCanvas& C) const
 				const FPDUpperDef& D = UpperDef(E.Upper);
 				const FString UA = JokerName((int32)D.A), UB = JokerName((int32)D.B);
 				const FString USub = E.bMake ? FString::Printf(TEXT("%s + %s"), *UA, *UB)
-					: E.bApart ? TrF(TEXT("%s + %s · 맞붙여 놓아야 해요"), *UA, *UB)
-					: FString::Printf(TEXT("%s Lv%d/%d · %s Lv%d/%d"), *UA, E.LvA, E.NeedA, *UB, E.LvB, E.NeedB);
+					: FString::Printf(TEXT("%s Lv%d/%d · %s Lv%d/%d"), *UA, E.LvA, E.NeedA, *UB, E.LvB, E.NeedB); // 판 어디서나 되므로 남는 까닭은 ★ 레벨뿐 (D-514)
 				C.Text(USub, LX + 18.f, Y + 31.f, E.bMake ? Fg : Dim, 9.f, 0, false, LW - 36.f);
+				continue;
+			}
+			if (E.Same >= 0) // 같은 조커 합치기 줄 (D-515): 분홍, 그 종류가 판에 몇 마리
+			{
+				const bool bSS = E.Same == CraftSame, bSH = HovR == R;
+				if (bSS) C.Box(LX + 8.f, Y + 2.f, LW - 16.f, RowH - 4.f, WithAlpha(JokerPink, 0.18f));
+				else C.Box(LX + 8.f, Y + 2.f, LW - 16.f, RowH - 4.f, WithAlpha(JokerPink, bSH ? 0.14f : 0.03f + 0.08f * JFl));
+				if (bSS || bSH) C.Glow(FCanvas::RoundRectPoints(LX + 8.f, Y + 2.f, LW - 16.f, RowH - 4.f, RadSmall), JokerPink, 1.6f, bSS ? 1.2f : 0.8f);
+				C.Text(TrF(TEXT("같은 조커 합치기 ×%d"), (int32)E.Best.size()), LX + 18.f, Y + 16.f, JokerPink, 12.f, 0, true, LW - 70.f);
+				C.Text(FString::Printf(TEXT("×%s"), *FString::SanitizeFloat(JokerMergeBonus)), LX + LW - 18.f, Y + 16.f, Gold, 10.f, 2, true);
+				C.Text(TrF(TEXT("%s 둘 → 하나 (판 어디서나)"), JokerName(E.Same)), LX + 18.f, Y + 31.f, Fg, 9.f, 0, false, LW - 36.f);
 				continue;
 			}
 			const bool bSel = CraftJoker >= 0 && E.J == CraftJoker, bH = HovR == R;
