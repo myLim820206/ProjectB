@@ -296,8 +296,8 @@ inline bool IsUpperJoker(int Joker) { return Joker >= UpperBase && Joker < Upper
 bool JokerHas(int Joker, EPDJoker K);        // 그 조커이거나, 그 조커를 재료로 한 상위 조커
 EPDUpperSpecial JokerSpecial(int Joker);
 bool UpperStar(int U); // ★ 대표 11종 (D-333): 위력 합 ×1.8 (D-516, 레벨 조건 없음). 고유 능력 10종 + 바다코끼리와 목수
-// ★ 레벨 스킬 (D-517, DOC/design/49 2-2절): 조커 레벨 10 에 첫 스킬, 30 에 둘째 스킬. 다과회 초대장이 있으면 둘 다 3 낮다
-constexpr int StarSkillLv1 = 10, StarSkillLv2 = 30, StarSkillPrep = 3;
+// ★ 레벨 스킬 (D-517, DOC/design/49 2-2절): 조커 레벨 10 에 첫 스킬, 40 에 둘째 스킬 (예전 30, PR #151). 다과회 초대장이 있으면 둘 다 3 낮다
+constexpr int StarSkillLv1 = 10, StarSkillLv2 = 40, StarSkillPrep = 3; // 둘째 스킬 Lv40 (D-517 갱신, PR #151)
 constexpr float StarPctCap = 0.2f;     // 비율 피해 합 상한: 보스 한 마리당 최대 체력의 20%
 constexpr float QueenCutPct = 0.08f, QueenCutAt = 0.2f;   // 하트 여왕 Lv30: 보스 체력 20% 아래에서 8% 한 방 (보스마다 한 번)
 constexpr float JabPctHit = 0.005f, JabPctMax = 0.1f;     // 재버워키 Lv30: 맞힐 때마다 0.5%, 보스마다 최대 10%
