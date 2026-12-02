@@ -2402,11 +2402,8 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		G.ModeGrowthK = GModeGrowth;
 		G.bDeckCharms = GDeckOn;
 		if (GMergeK > 0.f) G.JokerMergeK = GMergeK;
-<<<<<<< HEAD
 		std::string StarLogQ; int StarMaxLv = 0, StarF10 = 0, StarF30 = 0; int StarLvAt[6] = {-1, -1, -1, -1, -1, -1}; // 웨이브 20 · 30 · 45 · 60 · 80 · 100 때 판 위 ★ 최고 레벨 (0 = ★ 없음, -1 = 그 웨이브 전에 끝남) // ★ 상위 조커: 만든 웨이브:번호:레벨:판 위력 배 · 판 끝까지 가장 높은 레벨 · Lv10 · Lv30 처음 웨이브
-=======
 		int DeckPick[2] = {0, 0}, DeckOffer = 0; // 덱 칵테일 (D-519): 마신 웨이브 (0 = 안 마심), 창에 나온 횟수
->>>>>>> origin/main
 		std::map<int, int> MergeDepth; // 같은 조커 합치기 겹침 (D-515): 칸 → 그 조커가 거친 같은 종류 합치기 수
 		int SameDeep = 0, SameMaxDepth = 0; // 이미 합친 조커를 또 합친 횟수 (×1.3 이 겹침) · 가장 깊은 겹침
 		std::mt19937 R(77 + Run);
