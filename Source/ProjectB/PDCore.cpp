@@ -1872,6 +1872,21 @@ double OneTowerPower(const FPDTowerMap& Towers, const FPDTower& T, FPDCharmBits 
 	}
 }
 
+double StarBrandDps(const FPDTower& T, FPDCharmBits Charms, const FPDTreeMods* Tree, float RefHp, float Pct1, float Pct2, float Gap)
+{
+	if (!T.IsJoker() || !IsUpperJoker(T.Joker) || !UpperStar(T.Joker - UpperBase) || RefHp <= 0.f) return 0.0;
+	static const FPDTreeMods NoTree;
+	const FPDTreeMods& Tm = Tree ? *Tree : NoTree;
+	const FPDTowerStats S = TowerStats(T, Charms, Tree);
+	const double Frac = StarSkillTier(T, Tree) >= 2 ? Pct2 : Pct1;
+	const double Near = 8.0; // 어림: 사거리 안 적 수
+	const double Cap = Near / std::max(0.05f, Gap); // 적마다 Gap 에 한 번
+	double Hits;
+	if (JokerHas(T.Joker, EPDJoker::Star)) Hits = std::min((double)S.Rate * Near, Cap) * 0.5; // 판 전체: 모든 적, 절반
+	else Hits = std::min((double)S.Rate * (1 + (JokerHas(T.Joker, EPDJoker::Comedy) ? ComedyExtras(T, Tm) : 0)), Cap);
+	return Frac * RefHp * Hits;
+}
+
 double SumBoardPower(const FPDTowerMap& Towers, FPDCharmBits Charms, const FPDTreeMods* Tree, const FPDPowerWeight& Weight)
 {
 	double Sum = 0;
@@ -2586,6 +2601,25 @@ void FPDGame::Hit(FPDEnemy& E, float Dmg, float Slow)
 		}
 	}
 	if (bVorpal && E.JabPct < JabPctMax) E.JabPct += PctHit(E, std::min(JabPctHit, JabPctMax - E.JabPct), Dmg); // 보팔 검: 최대 체력 0.5% 씩, 보스마다 10% 까지
+	if (Src && IsUpperJoker(Src->Joker) && UpperStar(Src->Joker - UpperBase)) // 여왕의 낙인 (D-522): ★ 하나당 같은 적 0.5초에 한 번, 방어력 무시
+	{
+		int Slot = 0;
+		for (int K = 0; K < StarBrandSlots; ++K) { if (E.BrandKey[K] == HitSrc) { Slot = K; break; } if (E.BrandAt[K] < E.BrandAt[Slot]) Slot = K; }
+		if (E.BrandKey[Slot] != HitSrc || Time - E.BrandAt[Slot] >= BrandGap)
+		{
+			const float Frac = (SrcTier >= 2 ? BrandPct2 : BrandPct) * (bHitArea ? 0.5f : 1.f); // 범위 · 판 전체는 절반
+			float Bd = 0.f;
+			if (bBoss) PctHit(E, Frac, Bd); // 보스: 비율 피해 합계 20% 상한에 합산
+			else Bd = Frac * E.MaxHp;
+			if (Bd > 0.f)
+			{
+				Dmg += Bd * (E.WeakT > 0.f ? 1.f + E.Weak : 1.f); // 약점은 곱함
+				E.BrandFx = 0.35f;
+			}
+			E.BrandKey[Slot] = HitSrc;
+			E.BrandAt[Slot] = Time;
+		}
+	}
 	if (E.Shield > 0.f) { const float A = std::min(E.Shield, Dmg); E.Shield -= A; Dmg -= A; } // 수호자 보호막 · 보호막 변이가 먼저 받는다
 	E.Hp -= Dmg;
 	if (Slow > 0.f) { E.SlowT = 1.2f; E.SlowAmt = std::max(E.SlowAmt, Slow); }
@@ -2734,7 +2768,7 @@ void FPDGame::Explode(const FPDProjectile& P, FPDEnemy* Target)
 		{
 			if (&O == Target || O.bDead) continue;
 			const FPDPoint Q = Path.At(O.D);
-			if (std::hypot(Q.X - At.X, Q.Y - At.Y) <= P.Splash) Hit(O, P.Dmg * 0.6f, P.Slow);
+			if (std::hypot(Q.X - At.X, Q.Y - At.Y) <= P.Splash) { bHitArea = true; Hit(O, P.Dmg * 0.6f, P.Slow); bHitArea = false; } // 범위 (여왕의 낙인 절반, D-522)
 		}
 		FPDEvent Sp;
 		Sp.Kind = FPDEvent::EKind::Splash;
@@ -3064,6 +3098,7 @@ void FPDGame::Update(float Dt)
 		if (E.ArmorCutT > 0.f && (E.ArmorCutT -= Dt) <= 0.f) { E.ArmorCutT = 0.f; E.ArmorCut = 0.f; } // ★ 스킬 상태 (D-517)
 		if (E.WeakT > 0.f && (E.WeakT -= Dt) <= 0.f) { E.WeakT = 0.f; E.Weak = 0.f; }
 		if (E.TwT > 0.f && (E.TwT -= Dt) <= 0.f) { E.TwT = 0.f; E.TwSuits = 0; }
+		E.BrandFx = std::max(0.f, E.BrandFx - Dt);
 		const float Rg = EnemyDef(E.Type).Regen + ((E.Mut & MutRegen) ? Boss::MutRegen : 0.f); // 재생하는 변이
 		if (Rg > 0.f && !E.bDead) E.Hp = std::min(E.MaxHp, E.Hp + E.MaxHp * Rg * Dt);
 		float PileK = 1.f;
@@ -3174,6 +3209,7 @@ void FPDGame::Update(float Dt)
 			if (bMirror && MirrorSuit == (int)EPDSuit::Heart) SD *= 2.f;
 			HitSrc = CellKey(T.X, T.Y);
 			bHitJoker = true;
+			bHitArea = true; // 판 전체 피해 (여왕의 낙인 절반, D-522)
 			for (FPDEnemy& E : Enemies) if (!E.bDead) { Hit(E, SD, 0.f); if (bMirror && MirrorSuit == (int)EPDSuit::Club) { E.SlowT = std::max(E.SlowT, 1.5f); E.SlowAmt = std::max(E.SlowAmt, 0.35f); } bAny = true; }
 			if (bMirror) T.Cycle++;
 			if (bMirror && Tier >= 2 && bAny) // 거울 나라 Lv30 거울 반사: 한 번 더, 다음 무늬로
@@ -3185,6 +3221,7 @@ void FPDGame::Update(float Dt)
 			}
 			HitSrc = -1;
 			bHitJoker = false;
+			bHitArea = false;
 			if (bAny)
 			{
 				T.Cd = 1.f / St.Rate;
