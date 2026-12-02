@@ -52,9 +52,10 @@
 | D-504 | [도전 과제를 게임 안에서 보기: 도감 책자 판 + 알림 아이콘](D-504-achievements-in-game.md) | 확정 |
 | D-505 | [스팀 상품 이미지: 게임 화면 + 간판 로고, 가운데 벽돌 벽 띠](D-505-steam-store-images.md) | 확정 |
 | D-506 | [도전 과제 달성 알림을 오른쪽 아래로](D-506-ach-toast-bottom-right.md) | 확정 |
-| D-507 | [넥스트 페스트 데모 범위: 30 모드 + 상위 조커 가장 강한 2종](D-507-next-fest-demo-scope.md) | 확정 |
+| D-507 | [넥스트 페스트 데모 범위: 30 모드 + 상위 조커 가장 강한 2종](D-507-next-fest-demo-scope.md) | 폐기 (D-513 로 대체) |
 | D-508 | [데모는 별도 Target + 컴파일 상수, 저장은 SaveGames/Demo](D-508-demo-build-target.md) | 확정 |
 | D-509 | [넥스트 페스트는 2027년 2월 회차에 나간다](D-509-next-fest-feb-2027.md) | 폐기 (D-512 로 대체) |
 | D-510 | [판에 적 길 입구 · 출구 표시: 하늘색 아치 문 + 금 간 빨간 하트](D-510-path-entry-exit-markers.md) | 폐기 (D-511 로 대체) |
 | D-511 | [길 입구 · 출구 표시를 셰브론으로 (하늘색 › 입구, 빨간 › 출구)](D-511-path-markers-chevrons.md) | 확정 |
 | D-512 | [넥스트 페스트를 기다리지 않고 2027년 2월에 정식 출시한다](D-512-release-feb-2027-no-next-fest.md) | 확정 |
+| D-513 | [데모는 내지 않는다](D-513-no-demo.md) | 확정 |
