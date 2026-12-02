@@ -87,17 +87,26 @@ void SPDBoardWidget::BuildCellActs(int32 Cell, TArray<FCellAct>& Out) const
 	}
 	else
 	{
-		const std::vector<FPDJokerMerge> Ms = G.JokerMerges(); // 같은 조커 합치기 / 상위 조커
-		for (int32 I = 0; I < (int32)Ms.size(); ++I)
+		// 상위 조커 (종류마다 한 줄) · 같은 조커 합치기 (한 줄): 누르면 이 조커를 첫 재료로 짝을 판 어디서나 고른다 (D-514 · D-515)
+		const std::vector<FPDJokerMerge> Ms = G.JokerMerges();
+		for (const FPDJokerMerge& M : Ms)
 		{
-			if (!HasCell(Ms[I].Cells, Cell)) continue;
-			FCellAct A;
-			A.Kind = ECellAct::Merge; A.A = I; A.Cells = Ms[I].Cells;
-			const bool bUp = Ms[I].Upper >= 0;
-			A.Col = bUp ? Hex(TEXT("ffd26e")) : JokerPink;
-			A.Label = bUp ? TrF(TEXT("상위 조커: %s"), (G.UpperFound >> Ms[I].Upper) & 1u ? UpperName(Ms[I].Upper) : TEXT("???")) : TrF(TEXT("조커 합치기 · %d장"), (int32)Ms[I].Cells.size());
-			Out.Add(MoveTemp(A));
+			if (!HasCell(M.Cells, Cell)) continue;
+			FCellAct* Row = nullptr;
+			for (FCellAct& Q : Out) if (Q.Kind == ECellAct::Merge && Q.A == M.Upper) Row = &Q;
+			if (!Row)
+			{
+				FCellAct A;
+				A.Kind = ECellAct::Merge; A.A = M.Upper; A.B = T.Joker; A.Cells = {Cell};
+				const bool bUp = M.Upper >= 0;
+				A.Col = bUp ? Hex(TEXT("ffd26e")) : JokerPink;
+				A.Label = bUp ? TrF(TEXT("상위 조커: %s"), (G.UpperFound >> M.Upper) & 1u ? UpperName(M.Upper) : TEXT("???")) : TrF(TEXT("조커 합치기 · %s"), JokerName(T.Joker));
+				Out.Add(MoveTemp(A));
+				Row = &Out.Last();
+			}
+			for (int K : M.Cells) if (!HasCell(Row->Cells, K)) Row->Cells.push_back(K);
 		}
+		for (FCellAct& Q : Out) if (Q.Kind == ECellAct::Merge) Q.Right = TrF(TEXT("짝 %d"), (int32)Q.Cells.size() - 1);
 	}
 	if (const int32 Price = G.SellPrice(Cell); Price > 0)
 	{
@@ -167,16 +176,9 @@ void SPDBoardWidget::DoCellAct(int32 Row)
 	{
 	case ECellAct::Fuse: DoFuse(A.A, Cell); break; // 클릭한 칸으로 합성 (D-312 ②)
 	case ECellAct::Feed: DoFeed(A.A); break; // 판 위 모든 조커가 먹는다 (D-494)
-	case ECellAct::Merge:
-	{
-		int32 Mi = -1; // 번호가 아니라 칸으로 다시 찾는다 (그사이 조커 레벨이 올라 묶음 번호가 밀렸을 수 있다)
-		const std::vector<FPDJokerMerge> Ms = Game.JokerMerges();
-		for (int32 I = 0; I < (int32)Ms.size() && Mi < 0; ++I) { std::vector<int> X = Ms[I].Cells, Y = A.Cells; std::sort(X.begin(), X.end()); std::sort(Y.begin(), Y.end()); if (X == Y) Mi = I; }
-		PendingFuseCells.Reset();
-		for (int K : A.Cells) PendingFuseCells.Add(CellCenter(K));
-		if (Mi < 0 || !Game.MergeJokers(Mi, Cell)) { PendingFuseCells.Reset(); UiSound(EPDSound::Denied); }
+	case ECellAct::Merge: // 조커 합치기 (D-514 · D-515): 이 칸을 첫 재료로 고르기 모드, 짝이 하나뿐이면 저절로 골라진다
+		MergeStart(A.A, A.A >= 0 ? -1 : A.B, Cell);
 		break;
-	}
 	case ECellAct::Craft: // 조커 (D-313): 그 칸을 재료로 넣은 채 조커 고르기(D-211)로 넘어가 나머지를 고른다
 	{
 		if (!InCraft()) ToggleCraft();
@@ -262,12 +264,24 @@ void SPDBoardWidget::CellTipLines(int32 Cell, int32 Row, TArray<FTipLine>& Out) 
 	}
 	case ECellAct::Merge:
 	{
-		if (!Copy.MergeJokers(A->A, Cell) || !Copy.Towers.count(Cell)) break;
+		// 짝 중 판 위력이 가장 많이 오르는 것으로 미리 본다 (실제 짝은 고르기 모드에서 직접, D-514 · D-515)
+		const std::vector<FPDJokerMerge> Ms = G.JokerMerges();
+		float BestP = -1.f;
+		int32 BestI = -1;
+		for (int32 I = 0; I < (int32)Ms.size(); ++I)
+		{
+			if (Ms[I].Upper != A->A || !HasCell(Ms[I].Cells, Cell)) continue;
+			FPDGame C2 = G;
+			C2.bMuted = true;
+			if (!C2.MergeJokers(I, Cell)) continue;
+			if (C2.Power() > BestP) { BestP = C2.Power(); BestI = I; }
+		}
+		if (BestI < 0 || !Copy.MergeJokers(BestI, Cell) || !Copy.Towers.count(Cell)) break;
 		const FPDTower& R = Copy.Towers.at(Cell);
-		const float PwB = PowSum(A->Cells), PwA = PowIn(Copy, Cell), Pct = PwB > 0.f ? (PwA / PwB - 1.f) * 100.f : 0.f;
-		Add(TrF(TEXT("합치면: %s Lv%d"), JokerName(R.Joker), R.JLevel), IsUpperJoker(R.Joker) ? Gold : JokerPink, 13.f, true);
+		const float PwB = PowSum(Ms[BestI].Cells), PwA = PowIn(Copy, Cell), Pct = PwB > 0.f ? (PwA / PwB - 1.f) * 100.f : 0.f;
+		Add(TrF(TEXT("합치면: %s Lv%d"), JokerName(R.Joker), R.JLevel), IsUpperJoker(R.Joker) && A->A >= 0 ? Gold : JokerPink, 13.f, true);
 		Add(TrF(TEXT("위력 %s/초 → %s/초 (%s)"), *ShortNum(PwB), *ShortNum(PwA), *Signed(Pct)), Pct >= 0.f ? Up : Down, 11.f, true);
-		Add(TrF(TEXT("조커 %d장의 위력 합 → 조커 하나"), (int32)A->Cells.size()), Grey, 9.f);
+		Add(TrF(TEXT("짝 %d마리 중 하나를 판 어디서나 골라 합친다"), (int32)A->Cells.size() - 1), Grey, 9.f);
 		Add(JokerAbility(R.Joker), Fg, 10.f);
 		break;
 	}

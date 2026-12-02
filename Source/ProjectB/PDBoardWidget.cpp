@@ -844,7 +844,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 	// 고르는 사이 족보가 바뀌었거나(교체·다른 합성) 보상 화면이 뜨면 고르기 취소
 	if (!PickCells.empty() && (Game.Phase == EPDPhase::Reward || FindPickIndex() < 0)) PickCells.clear();
 	UpdateHints(Dt);
-	if (!InCraft()) { CraftPicks.clear(); CraftJoker = -1; CraftUpper = -1; }
+	if (!InCraft()) { CraftPicks.clear(); CraftJoker = -1; MergeOff(); }
 	else
 	{
 		RefreshJokerList();
@@ -856,12 +856,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 				return std::none_of(Ns.begin(), Ns.end(), [&Pk](const FPDJokerNode& N) { std::vector<int> A = N.Cells, B = Pk; std::sort(A.begin(), A.end()); std::sort(B.begin(), B.end()); return A == B; }); }), CraftPicks.end());
 			if (std::none_of(JokerList.begin(), JokerList.end(), [this](const FJokerEntry& E) { return E.Upper < 0 && E.J == CraftJoker && E.bMake; })) { CraftJoker = -1; CraftPicks.clear(); }
 		}
-		if (CraftUpper >= 0) // 상위 조커 (D-237): 더는 못 합치면 목록으로, 합칠 조커 칸은 늘 최신으로
-		{
-			bool bFound = false;
-			for (const FJokerEntry& E : JokerList) if (E.Upper == CraftUpper && E.bMake) { CraftPicks = E.Best; bFound = true; }
-			if (!bFound) { CraftUpper = -1; CraftPicks.clear(); }
-		}
+		MergeTick(); // 조커 합치기 고르기 (D-514 · D-515): 사라진 재료는 빼고, 더는 못 합치면 목록으로
 	}
 	// 판 흔들림 + 스프라이트 아틀라스 (D-140): 처음 한 번 굽고, 렌더가 끝난 몇 프레임 뒤부터 쓴다
 	{
@@ -993,21 +988,33 @@ void SPDBoardWidget::RefreshJokerList()
 		if (E.bMake) { JokerList.push_back(E); continue; }
 		if (Game.JokerMissing((EPDJoker)J, &E.Missing) == 1) Near.push_back(E); // 하나만 모자란 조커는 흐리게 아래에
 	}
-	// 상위 조커 (D-237): 지금 합칠 수 있는 것 (금색 합치기 버튼과 같은 묶음) + 두 재료 조커가 판에 있는데 아직 안 되는 것 (레벨 진행·맞붙이기)
-	std::vector<FJokerEntry> UMake, UNear;
+	// 상위 조커 (D-237, D-514): 지금 합칠 수 있는 것 (Best = 고를 수 있는 재료 칸, 판 어디서나) + 두 재료 조커가 판에 있는데 ★ 레벨이 모자란 것
+	// 같은 조커 합치기 (D-515): 같은 종류가 판에 둘 이상
+	std::vector<FJokerEntry> UMake, UNear, SMake;
 	{
 		const std::vector<FPDJokerMerge> Ms = Game.JokerMerges();
 		uint32 Made = 0;
+		std::map<int32, size_t> SameAt; // 조커 종류 → SMake 자리
+		auto AddCell = [](FJokerEntry& E, int K) { for (const std::vector<int>& Pk : E.Best) if (Pk[0] == K) return; E.Best.push_back({K}); };
 		for (const FPDJokerMerge& M : Ms)
 		{
-			if (M.Upper < 0 || ((Made >> M.Upper) & 1u)) continue;
-			Made |= 1u << M.Upper;
-			FJokerEntry E;
-			E.J = -1;
-			E.Upper = M.Upper;
-			E.bMake = true;
-			for (int K : M.Cells) E.Best.push_back({K});
-			UMake.push_back(E);
+			if (M.Upper < 0)
+			{
+				auto It = SameAt.find(M.Joker);
+				if (It == SameAt.end()) { FJokerEntry E; E.J = -1; E.Same = M.Joker; E.bMake = true; It = SameAt.emplace(M.Joker, SMake.size()).first; SMake.push_back(E); }
+				for (int K : M.Cells) AddCell(SMake[It->second], K);
+				continue;
+			}
+			if (!((Made >> M.Upper) & 1u))
+			{
+				Made |= 1u << M.Upper;
+				FJokerEntry E;
+				E.J = -1;
+				E.Upper = M.Upper;
+				E.bMake = true;
+				UMake.push_back(E);
+			}
+			for (FJokerEntry& E : UMake) if (E.Upper == M.Upper) for (int K : M.Cells) AddCell(E, K);
 		}
 		for (int32 U = 0; U < UpperJokerCount; ++U)
 		{
@@ -1027,13 +1034,12 @@ void SPDBoardWidget::RefreshJokerList()
 			E.Upper = U;
 			E.LvA = Game.Towers.at(KA).JLevel; E.NeedA = Game.UpperNeedFor(U, Game.Towers.at(KA));
 			E.LvB = Game.Towers.at(KB).JLevel; E.NeedB = Game.UpperNeedFor(U, Game.Towers.at(KB));
-			E.bApart = E.LvA >= E.NeedA && E.LvB >= E.NeedB;
 			UNear.push_back(E);
 		}
 	}
 	std::vector<FJokerEntry> Make = JokerList;
 	JokerList.clear();
-	for (const auto* L : {&Make, &UMake, &Near, &UNear}) for (const FJokerEntry& E : *L) if (JokerList.size() < 11) JokerList.push_back(E);
+	for (const auto* L : {&Make, &UMake, &SMake, &Near, &UNear}) for (const FJokerEntry& E : *L) if (JokerList.size() < 11) JokerList.push_back(E);
 }
 
 int32 SPDBoardWidget::JokerListAt(FVector2f P) const
@@ -1047,8 +1053,8 @@ int32 SPDBoardWidget::JokerListAt(FVector2f P) const
 void SPDBoardWidget::CraftSelect(int32 Entry)
 {
 	if (Entry < 0 || Entry >= (int32)JokerList.size() || !JokerList[Entry].bMake) { UiSound(EPDSound::Denied); return; }
-	if (JokerList[Entry].Upper >= 0) { CraftUpper = JokerList[Entry].Upper; CraftJoker = -1; CraftPicks = JokerList[Entry].Best; UiSound(EPDSound::Move); return; } // 상위 조커 (D-237): 두 조커가 정해져 있다
-	CraftUpper = -1;
+	if (JokerList[Entry].Upper >= 0 || JokerList[Entry].Same >= 0) { MergeStart(JokerList[Entry].Upper, JokerList[Entry].Same, -1); return; } // 상위 조커 · 같은 조커 합치기 (D-514 · D-515): 재료 둘을 판 어디서나 고른다
+	MergeOff();
 	CraftJoker = JokerList[Entry].J;
 	RuleLog(FString::Printf(TEXT("craft select %s (J%d)"), JokerName(CraftJoker), CraftJoker));
 	CraftPicks.clear(); // 재료는 직접 고른다 (D-211): 게임이 고른 재료는 "추천" 표시만
@@ -1079,36 +1085,22 @@ bool PDCraftFits(const std::vector<FPDJokerNode>& Ns, const std::vector<int>& Id
 
 void SPDBoardWidget::CraftClick(int32 Cell)
 {
-	if (CraftUpper >= 0) // 상위 조커 (D-237): 두 조커 중 하나를 클릭 = 그 칸에 상위 조커
-	{
-		const std::vector<FPDJokerMerge> Ms = Game.JokerMerges();
-		for (int32 I = 0; I < (int32)Ms.size(); ++I)
-		{
-			if (Ms[I].Upper != CraftUpper || std::find(Ms[I].Cells.begin(), Ms[I].Cells.end(), Cell) == Ms[I].Cells.end()) continue;
-			PendingFuseCells.Reset();
-			for (int K : Ms[I].Cells) PendingFuseCells.Add(CellCenter(K));
-			if (Game.MergeJokers(I, Cell)) { CraftUpper = -1; CraftPicks.clear(); HandFilter = -1; }
-			else { PendingFuseCells.Reset(); UiSound(EPDSound::Denied); }
-			return;
-		}
-		UiSound(EPDSound::Denied);
-		return;
-	}
+	if (InMerge()) { MergeClick(Cell); return; } // 조커 합치기 고르기 (D-514 · D-515)
 	const std::vector<FPDJokerNode> Ns = Game.JokerNodes();
 	RuleLog(FString::Printf(TEXT("craft click (%d,%d) joker=%d picks=%d"), Cell % Cols, Cell / Cols, CraftJoker, (int32)CraftPicks.size()));
 	if (CraftJoker < 0) // 조커를 안 고르고 빛나는 재료 칸을 누름 = 그 칸을 쓰는 조커를 골라 바로 재료로 (사용자 2026-11-16: 활성화된 칸이 클릭이 안 된다)
 	{
 		auto InBest = [Cell](const FJokerEntry& E) { for (const std::vector<int>& Pk : E.Best) if (std::find(Pk.begin(), Pk.end(), Cell) != Pk.end()) return true; return false; };
 		int32 Pick = -1;
-		for (int32 R = 0; R < (int32)JokerList.size() && Pick < 0; ++R) if (JokerList[R].bMake && JokerList[R].Upper < 0 && InBest(JokerList[R])) Pick = R; // 추천 재료에 이 칸이 든 조커 먼저
+		for (int32 R = 0; R < (int32)JokerList.size() && Pick < 0; ++R) if (JokerList[R].bMake && JokerList[R].Upper < 0 && JokerList[R].Same < 0 && InBest(JokerList[R])) Pick = R; // 추천 재료에 이 칸이 든 조커 먼저
 		for (int32 R = 0; R < (int32)JokerList.size() && Pick < 0; ++R) // 그 밖: 이 칸이 든 재료 하나가 레시피에 들어가는 조커
 		{
-			if (!JokerList[R].bMake || JokerList[R].Upper >= 0) continue;
+			if (!JokerList[R].bMake || JokerList[R].Upper >= 0 || JokerList[R].Same >= 0) continue;
 			for (int32 I = 0; I < (int32)Ns.size() && Pick < 0; ++I)
 				if (std::find(Ns[I].Cells.begin(), Ns[I].Cells.end(), Cell) != Ns[I].Cells.end() && PDCraftFits(Ns, {I}, JokerList[R].J)) Pick = R;
 		}
 		if (Pick >= 0) { CraftSelect(Pick); if (CraftJoker >= 0) CraftClick(Cell); return; }
-		for (int32 R = 0; R < (int32)JokerList.size(); ++R) if (JokerList[R].bMake && JokerList[R].Upper >= 0 && InBest(JokerList[R])) { CraftSelect(R); return; } // 상위 조커: 고르기만 (한 번 더 누르면 합침)
+		if (Game.Towers.count(Cell) && Game.Towers.at(Cell).IsJoker()) { MergeStart(-1, -1, Cell); return; } // 짝이 있는 조커 칸 = 그 조커를 첫 재료로 합치기 고르기 (D-514 · D-515)
 		UiSound(EPDSound::Denied);
 		return;
 	}
@@ -1179,7 +1171,7 @@ void SPDBoardWidget::CraftClick(int32 Cell)
 void SPDBoardWidget::CraftRightClick(int32 Cell)
 {
 	// 고른 재료 위 = 빼기, 그 밖 = 목록으로 (상위 조커는 늘 목록으로)
-	if (CraftUpper >= 0) { CraftUpper = -1; CraftPicks.clear(); UiSound(EPDSound::Move); return; }
+	if (InMerge()) { MergeOff(); UiSound(EPDSound::Move); return; } // 합치기 고르기: 오른쪽 클릭 = 모드 끄기 (D-514)
 	for (size_t P = 0; P < CraftPicks.size(); ++P)
 		if (std::find(CraftPicks[P].begin(), CraftPicks[P].end(), Cell) != CraftPicks[P].end())
 		{
@@ -1284,7 +1276,7 @@ void SPDBoardWidget::UpdateHints(float Dt)
 		case EHint::Reward: bOn = Game.Phase == EPDPhase::Reward; break;
 		case EHint::Upper: bOn = (bBuild || bWave) && AnyUpper() && (!PD::DemoBuild || ((HintSeen >> (int32)EHint::UpperHow) & 1u)); break; // 데모는 상위 조커 조건을 먼저 (D-507)
 		case EHint::Sell: bOn = bBuild && Game.Wave >= 3 && Game.Towers.size() >= 4; break;
-		case EHint::UpperHow: bOn = PD::DemoBuild ? (bBuild || bWave) && AnyUpper() : bBuild && BaseJokers() >= 2 && !AnyUpper(); break; // 데모 (D-507, #103): 재료 둘(희비극 + 웃는 가면 · 지휘봉)이 처음 맞닿으면 한 번
+		case EHint::UpperHow: bOn = PD::DemoBuild ? (bBuild || bWave) && AnyUpper() : bBuild && BaseJokers() >= 2 && !AnyUpper(); break; // 데모 (D-507, #103): 재료 둘(희비극 + 웃는 가면 · 지휘봉)이 처음 판에 같이 있으면 한 번 (D-514)
 		case EHint::Menu: bOn = bBuild && Game.Wave >= 2; break; // 톱니바퀴 = 메뉴, 설정 · 도감은 메뉴 안 (D-349, D-355)
 		case EHint::CellMenu: bOn = bBuild && Game.Wave >= 1 && Game.Towers.size() >= 2 && ((HintSeen >> (int32)EHint::Place) & 1u); break; // 타워 클릭 = 할 일 버튼 (D-350)
 		case EHint::Codex: bOn = bBuild && Game.Discovered != 0; break; // 첫 조커를 만들면 도감 책자 안내 (D-354)
@@ -1321,12 +1313,12 @@ bool SPDBoardWidget::HintTarget(int32 H, FBox2f& Out) const
 	case EHint::Boss: Out = FBox2f(FVector2f(WaveBoxX, WaveBoxY), FVector2f(WaveBoxX + WaveBoxW, WaveBoxY + WaveBoxH)); return true; // WAVE 숫자 상자 (Alice 시안 D-403)
 	case EHint::Shop: Out = FBox2f(FVector2f(TreeBtnX, TreeBtnY), FVector2f(TreeBtnX + RBtnW, TreeBtnY + TreeBtnH)); return true;
 	case EHint::Sell: for (const auto& KV : Game.Towers) if (!KV.second.IsJoker()) return Cells({KV.first}); return false;
-	case EHint::UpperHow: // 데모 (D-507): 맞닿은 두 조커 사이 금색 버튼을 가리킨다
-		if (PD::DemoBuild) for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) { const FVector2f B = MergeButtonCenter(M.Cells); Out = FBox2f(B - FVector2f(MergeW / 2.f, MergeH / 2.f), B + FVector2f(MergeW / 2.f, MergeH / 2.f)); return true; }
+	case EHint::UpperHow: // 데모 (D-507): 왕관 점이 있는 조커 칸을 가리킨다 (D-514)
+		if (PD::DemoBuild) for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) return Cells({M.Cells[0]});
 		return Row(JokerFilterId);
 	case EHint::Menu: case EHint::Codex: Out = FBox2f(FVector2f(SetOpenX, HudBtnY), FVector2f(SetOpenX + HudBtnS, HudBtnY + HudBtnS)); return true; // 톱니바퀴 (D-355)
 	case EHint::CellMenu: for (const auto& KV : Game.Towers) return Cells({KV.first}); return false;
-	case EHint::Upper: for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) { const FVector2f B = MergeButtonCenter(M.Cells); Out = FBox2f(B - FVector2f(MergeW / 2.f, MergeH / 2.f), B + FVector2f(MergeW / 2.f, MergeH / 2.f)); return true; } return false;
+	case EHint::Upper: for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) return Cells({M.Cells[0]}); return Row(JokerFilterId); // 왕관 점 조커 칸, 없으면 '조커' 줄 (D-514)
 	default: return false;
 	}
 }
@@ -1389,11 +1381,10 @@ void SPDBoardWidget::FeedClick(int32 Cell, bool bRight)
 
 void SPDBoardWidget::ToggleCraft()
 {
-	if (InCraft()) { HandFilter = -1; CraftJoker = -1; UiSound(EPDSound::Move); return; }
+	if (InCraft()) { HandFilter = -1; CraftJoker = -1; MergeOff(); UiSound(EPDSound::Move); return; }
 	HandFilter = JokerFilterId;
 	CraftJoker = -1;
-	CraftUpper = -1;
-	CraftPicks.clear();
+	MergeOff();
 	RefreshJokerList();
 	RuleLogNodes(TEXT("craft mode on")); // 룰 로그 (D-358)
 	JokerListSig = 0;
@@ -1641,7 +1632,7 @@ void SPDBoardWidget::Click(FVector2f P, bool bRight)
 	{
 		const int32 R = JokerListAt(P);
 		if (R == -2) ToggleCraft();
-		else if (R >= 0 && JokerList[R].bMake && (JokerList[R].Upper >= 0 ? JokerList[R].Upper == CraftUpper : (CraftJoker >= 0 && JokerList[R].J == CraftJoker))) { CraftJoker = -1; CraftUpper = -1; CraftPicks.clear(); UiSound(EPDSound::Move); }
+		else if (R >= 0 && JokerList[R].bMake && (JokerList[R].Upper >= 0 ? JokerList[R].Upper == CraftUpper : JokerList[R].Same >= 0 ? JokerList[R].Same == CraftSame : (CraftJoker >= 0 && JokerList[R].J == CraftJoker))) { CraftJoker = -1; MergeOff(); UiSound(EPDSound::Move); }
 		else if (R >= 0) CraftSelect(R);
 		return;
 	}
@@ -1674,24 +1665,9 @@ void SPDBoardWidget::Click(FVector2f P, bool bRight)
 	if (InCraft())
 	{
 		const int32 Cell = CellAt(P);
-		if (Cell >= 0) { if (bRight) { if (CraftJoker >= 0) CraftRightClick(Cell); else ToggleCraft(); } else CraftClick(Cell); return; }
+		if (Cell >= 0) { if (bRight) { if (CraftJoker >= 0 || InMerge()) CraftRightClick(Cell); else ToggleCraft(); } else CraftClick(Cell); return; }
 	}
-	// 조커 합치기 버튼 (같은 조커끼리, D-114): 마우스가 그 조커들 위나 버튼 자리에 있을 때만
-	if (!bRight)
-	{
-		const std::vector<FPDJokerMerge> Ms = Game.JokerMerges();
-		const int32 HKey = HoverX >= 0 ? CellKey(HoverX, HoverY) : -1;
-		for (int32 I = 0; I < (int32)Ms.size(); ++I)
-		{
-			const FVector2f B = MergeButtonCenter(Ms[I].Cells);
-			const bool bRev = std::find(Ms[I].Cells.begin(), Ms[I].Cells.end(), HKey) != Ms[I].Cells.end() || InBox(Mouse, B, MergeW, MergeH);
-			if (!bRev || !InBox(P, B, MergeW, MergeH)) continue;
-			PendingFuseCells.Reset();
-			for (int K : Ms[I].Cells) PendingFuseCells.Add(CellCenter(K));
-			if (!Game.MergeJokers(I)) PendingFuseCells.Reset();
-			return;
-		}
-	}
+	// 판 위 조커 합치기 버튼은 없앴다 (D-514 · D-515): 짝이 있는 조커 칸의 점 → 칸 메뉴 · '조커' 목록에서 재료 둘을 고른다
 	int32 HandHit = -1;
 	for (int32 I = 0; I < (int32)Game.Hand.size(); ++I)
 	{
@@ -2073,7 +2049,7 @@ void SPDBoardWidget::MenuSelect(int32 Item)
 		if (Game.Phase == EPDPhase::Build) WriteRunSave(Game.SaveRun());
 		Game.NewGame(false);
 		bTree = bUpg = bCodex = bMenu = bSettings = bPaused = false;
-		Sel = -1; HandFilter = -1; PickCells.clear(); CraftJoker = -1; CraftUpper = -1; CraftPicks.clear();
+		Sel = -1; HandFilter = -1; PickCells.clear(); CraftJoker = -1; MergeOff();
 		TitleSel = bHasRunSave ? (int32)ETitleItem::Continue : (int32)ETitleItem::Start;
 		UiSound(EPDSound::Move);
 		break;
@@ -2255,8 +2231,9 @@ FReply SPDBoardWidget::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& I
 			return FReply::Handled();
 		}
 	if (K == EKeys::SpaceBar && (Game.Phase == EPDPhase::Wave || bPaused)) bPaused = !bPaused; // 스페이스: 웨이브 중엔 일시정지/계속 (D-183)
+	else if ((K == EKeys::G || K == EKeys::Enter) && InCraft() && InMerge() && CraftPicks.size() == 2) MergeDo(MergePick(1)); // 합치기 고르기: 나중에 고른 칸에 (D-514)
 	else if (K == EKeys::SpaceBar || K == EKeys::Enter) Game.StartWave(); // 준비 단계에선 웨이브 시작
-	else if (K == EKeys::Escape) { if (MenuCell >= 0) CloseCellMenu(); else if (SellCell >= 0) SellCell = -1; else if (bSwapMode) { bSwapMode = false; SwapFrom = -1; } else if (Sel >= 0) Sel = -1; else if (InCraft() && (CraftJoker >= 0 || CraftUpper >= 0)) { CraftJoker = -1; CraftUpper = -1; CraftPicks.clear(); } else if (HandFilter >= 0) HandFilter = -1; else OpenMenu(); }
+	else if (K == EKeys::Escape) { if (MenuCell >= 0) CloseCellMenu(); else if (SellCell >= 0) SellCell = -1; else if (bSwapMode) { bSwapMode = false; SwapFrom = -1; } else if (Sel >= 0) Sel = -1; else if (InCraft() && (CraftJoker >= 0 || InMerge())) { CraftJoker = -1; MergeOff(); } else if (HandFilter >= 0) HandFilter = -1; else OpenMenu(); }
 	else if (K == EKeys::X) { if (bSwapMode) { bSwapMode = false; SwapFrom = -1; } else if (Game.Swaps > 0) { bSwapMode = true; SwapFrom = -1; Sel = -1; } } // 자리바꿈 (D-149)
 	else if (K == EKeys::J) { if (bCodex) bCodex = false; else CdxOpen(1); }
 	else if (K == EKeys::K) { bTree = true; Sel = -1; }

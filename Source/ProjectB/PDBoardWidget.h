@@ -222,12 +222,31 @@ private:
 	std::vector<int> CraftNodeIdx() const;   // CraftPicks → JokerNodes 번호 (못 찾은 재료는 빠진다)
 	// 조커 목록 (D-210): 조커 줄을 누르면 왼쪽 족보 목록 자리가 만들 수 있는 조커(+하나만 모자란 조커) 목록으로 바뀐다.
 	// 조커를 고르면 게임이 고른 가장 좋은 재료가 판에 표시되고, 재료 칸 클릭 = 그 칸에 조커, 흐린 후보 클릭 = 재료 바꾸기
-	// Upper >= 0 이면 상위 조커 줄 (D-237): Best = 합칠 조커 칸 둘 (각각 한 칸), 못 만들면 LvA/NeedA·LvB/NeedB 와 bApart(레벨은 되는데 안 맞붙음)
-	struct FJokerEntry { int32 J = 0; bool bMake = false; PD::EPDHand Missing = PD::EPDHand::Count; std::vector<std::vector<int>> Best; int32 Upper = -1; int32 LvA = 0, NeedA = 0, LvB = 0, NeedB = 0; bool bApart = false; };
+	// Upper >= 0 이면 상위 조커 줄 (D-237): Best = 고를 수 있는 재료 조커 칸 (각각 한 칸, D-514 판 어디서나), 못 만들면 LvA/NeedA·LvB/NeedB (★ 레벨 진행)
+	// Same >= 0 이면 같은 조커 합치기 줄 (D-515): 그 종류가 판에 둘 이상, Best = 그 종류 칸
+	struct FJokerEntry { int32 J = 0; bool bMake = false; PD::EPDHand Missing = PD::EPDHand::Count; std::vector<std::vector<int>> Best; int32 Upper = -1; int32 LvA = 0, NeedA = 0, LvB = 0, NeedB = 0; int32 Same = -1; };
 	std::vector<FJokerEntry> JokerList;
 	uint64 JokerListSig = 0;
 	int32 CraftJoker = -1;                   // 고른 조커 (-1 = 목록만 보는 중)
-	int32 CraftUpper = -1;                   // 고른 상위 조커 (D-237, -1 = 없음). CraftPicks = 합칠 조커 칸 둘
+	int32 CraftUpper = -1;                   // 고른 상위 조커 (D-237, -1 = 없음). CraftPicks = 고른 조커 칸 (한 칸씩, 둘까지)
+	// 조커 합치기 고르기 (D-514 · D-515): 판 어디서나 조커 둘을 직접 고르고, 둘 중 클릭한 칸에 합친다. 조커 목록(InCraft) 안의 모드.
+	// CraftUpper >= 0 = 그 상위 조커만, CraftSame >= 0 = 그 종류 같은 조커 합치기만, bMergeFree = 칸에서 시작 (둘째 조커가 같은 종류면 합치기, 다르면 상위 조커)
+	int32 CraftSame = -1;
+	bool bMergeFree = false;
+	bool InMerge() const { return CraftUpper >= 0 || CraftSame >= 0 || bMergeFree; }
+	void MergeOff() { CraftUpper = -1; CraftSame = -1; bMergeFree = false; CraftPicks.clear(); }
+	bool MergeAllowed(const PD::FPDJokerMerge& M) const;
+	std::vector<int> MergeCands() const;              // 지금 모드에서 고를 수 있는 조커 칸
+	std::vector<int> MergePartners(int32 Cell) const; // 그 칸과 짝이 되는 칸 (지금 모드 안에서)
+	std::vector<int> MergeShort() const;              // ★ 레벨이 모자라 아직 못 고르는 짝 조커 칸 (흐리게 + Lv 표시)
+	int32 MergeIndex(int32 A, int32 B) const;         // 두 칸의 JokerMerges 번호 (-1 = 지금 모드에서 안 됨)
+	int32 MergePick(size_t I) const { return I < CraftPicks.size() && !CraftPicks[I].empty() ? CraftPicks[I][0] : -1; }
+	void MergeStart(int32 Upper, int32 Same, int32 Cell); // 모드 켜기 (Cell >= 0 이면 첫 재료로). 재료가 하나뿐이면 저절로 고른다
+	void MergeAutoPick();
+	void MergeClick(int32 Cell);
+	void MergeDo(int32 Cell);                         // 고른 둘을 Cell 에 합친다
+	void MergeTick();                                 // 판이 바뀌면 고른 칸 정리, 짝이 없으면 모드 끄기
+	void PaintMergeDots(FCanvas& F) const;            // 짝이 있는 조커 칸: 상위 = 금색 왕관 점, 같은 종류 = 분홍 점
 	void RefreshJokerList();
 	int32 JokerListAt(FVector2f P) const;    // 왼쪽 목록 줄: -2 = 돌아가기, -1 = 없음, 그 밖 = JokerList 번호
 	void CraftSelect(int32 Entry);
@@ -407,7 +426,7 @@ private:
 	// 입력과 미리보기
 	int32 Sel = -1;
 	// 칸 메뉴 상자 (D-312, D-313): 타워 클릭 = 툴팁이 그 자리에 고정되며 메뉴가 된다. 위 = 툴팁(줄여서) 또는 줄에 마우스를 올린 할 일의 전후 비교, 아래 = 할 일 줄
-	enum class ECellAct : uint8 { Fuse, Feed, Merge, Craft, Sell, NoFuse }; // NoFuse: 누를 수 없는 '합성 불가' 줄, A = 족보 번호, B = 까닭 (D-371)
+	enum class ECellAct : uint8 { Fuse, Feed, Merge, Craft, Sell, NoFuse }; // NoFuse: 누를 수 없는 '합성 불가' 줄, A = 족보 번호, B = 까닭 (D-371). Merge: A = 상위 조커 번호 (-1 = 같은 종류), B = 조커 종류 → 고르기 모드로 (D-514)
 	struct FCellAct { ECellAct Kind = ECellAct::Sell; int32 A = -1, B = 0; std::vector<int> Cells; FString Label, Right; FLinearColor Col = FLinearColor::White; };
 	struct FTipLine { FString S; FLinearColor Col; float Px = 11.f; bool bBold = false; };
 	int32 MenuCell = -1;                     // 메뉴를 연 칸 (-1 = 닫힘)

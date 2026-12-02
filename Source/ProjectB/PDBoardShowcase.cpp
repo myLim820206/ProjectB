@@ -50,7 +50,7 @@ bool SPDBoardWidget::ShowAct()
 		}
 		if (BestI >= 0 && Game.MergeJokers(BestI)) { ShowPending = TEXT("upper"); ShowPendingT = 2.2f; return true; }
 	}
-	// 2) 조커 만들기: 열린 조커마다 가장 좋은 재료, 위력이 30% 넘게 깎이지 않으면 (조커는 자라므로). 상위 조커 짝 옆 칸이면 덤
+	// 2) 조커 만들기: 열린 조커마다 가장 좋은 재료, 위력이 30% 넘게 깎이지 않으면 (조커는 자라므로). 상위 조커는 판 어디서나 합치므로 자리 덤은 없음 (D-514)
 	if (Game.Wave >= ShowJokerWave + 2) // 조커는 두 웨이브에 하나까지 (재료 족보가 판에 남아 보이게)
 	{
 		const double Before = PowerOf(Game);
@@ -67,25 +67,6 @@ bool SPDBoardWidget::ShowAct()
 			if (!Copy.JokerCraft(Picks, -1)) continue;
 			const double Gain = PowerOf(Copy) - Before;
 			if (Gain > BestGain) { BestGain = Gain; BestPicks = Picks; BestCell = -1; }
-			const std::vector<FPDJokerNode> Ns = Game.JokerNodes();
-			for (int P : Picks)
-				for (int K : Ns[P].Cells)
-				{
-					bool bNext = false;
-					for (const auto& OV : Game.Towers)
-					{
-						const FPDTower& O = OV.second;
-						if (!O.IsJoker() || IsUpperJoker(O.Joker) || O.Joker == J || FMath::Abs(O.X - K % Cols) + FMath::Abs(O.Y - K / Cols) != 1) continue;
-						const int U = UpperOf((EPDJoker)J, (EPDJoker)O.Joker);
-						if (U >= 0 && Game.UpperOpen(U) && Game.UpperNeedFor(U, O) <= O.JLevel) bNext = true;
-					}
-					if (!bNext) continue;
-					FPDGame C2 = Game;
-					C2.bMuted = true;
-					if (!C2.JokerCraft(Picks, K)) continue;
-					const double G2 = PowerOf(C2) - Before + 0.2 * Before;
-					if (G2 > BestGain) { BestGain = G2; BestPicks = Picks; BestCell = K; }
-				}
 		}
 		if (!BestPicks.empty() && Game.JokerCraft(BestPicks, BestCell)) { ShowJokerWave = Game.Wave; ShowPending = TEXT("joker"); ShowPendingT = 2.2f; return true; }
 	}
