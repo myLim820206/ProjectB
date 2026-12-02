@@ -1,7 +1,7 @@
 # 53. 광대 · 모자 장수 · 스타 레시피를 "판에서 나오는 큰 족보 둘"로 (기획안)
 
 작성: 2026-12-02, 기획
-상태: **시안** (임씨 확인 대기). 확정되면 ADR + 개발 · QA 이슈
+상태: **확정** ([D-523](../adr/D-523-rare-joker-recipes.md), 임씨 A안)
 관련: [25 조합법](25-joker-recipe-tiers.md) (D-487), [28 모자 장수 · 스타](28-hatter-star-harlequin.md) (D-490), [QA 47](47-qa-upper-joker-chance.md), [QA 51](51-qa-overall-d514-d519.md) P1
 시뮬 원자료: [data/recipe-rare-2026-12-02.tar.gz](data/recipe-rare-2026-12-02.tar.gz) (갈래 A ~ F, 폴더째 `upper_chance.py`)
 
@@ -75,6 +75,6 @@
 
 ## 6. 확정 뒤
 
-- ADR (D-523 이후 번호) · 25 문서 5절 표 갱신
+- ADR D-523 · 25 문서 5절 표 갱신
 - 개발: `GPDRecipe` 세 줄, 시험, 언어팩 문구 확인
 - QA: `tools/sim/upper_chance.sh` 같은 씨앗 재측정 (덱 칵테일 덤 D-521 · 여왕의 낙인 D-522 뒤 main 기준), 무한 포함
