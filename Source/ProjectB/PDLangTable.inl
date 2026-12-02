@@ -441,6 +441,7 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("보스 방어력 무시 + 보스를 맞힐 때마다 최대 체력 0.5% 추가 (보스마다 10% 까지)"), TEXT("Ignores boss armor + each boss hit deals 0.5% of max HP extra (up to 10% per boss)"), TEXT("ボスの防御力無視 + ボスに当てるたび最大体力0.5%追加 (ボスごとに10%まで)"), TEXT("无视首领护甲 + 每次命中首领追加其最大生命0.5% (每个首领最多10%)"), TEXT("無視首領護甲 + 每次命中首領追加其最大生命0.5% (每個首領最多10%)")},
 	{TEXT("보스에게 +50% → +100%"), TEXT("+50% → +100% vs bosses"), TEXT("ボスに +50% → +100%"), TEXT("对首领 +50% → +100%"), TEXT("對首領 +50% → +100%")},
 	{TEXT(" (Lv%d 에 열림)"), TEXT(" (unlocks at Lv%d)"), TEXT(" (Lv%dで解放)"), TEXT(" (Lv%d解锁)"), TEXT(" (Lv%d解鎖)")},
+	{TEXT("여왕의 낙인: 맞은 적 최대 체력 %s%% 추가 (Lv%d 부터 %s%%), 방어력 무시"), TEXT("Queen's Brand: hit enemies lose an extra %s%% of max HP (from Lv%d: %s%%), ignores armor"), TEXT("女王の烙印: 当たった敵は最大体力の%s%%を追加で失う (Lv%dから%s%%)、防御力無視"), TEXT("女王的烙印: 被击中的敌人额外损失最大生命%s%% (Lv%d起%s%%)，无视护甲"), TEXT("女王的烙印: 被擊中的敵人額外損失最大生命%s%% (Lv%d起%s%%)，無視護甲")},
 	{TEXT("광대"), TEXT("Jester"), TEXT("道化師"), TEXT("小丑"), TEXT("小丑")},
 	{TEXT("모자 장수"), TEXT("Hatter"), TEXT("帽子屋"), TEXT("帽匠"), TEXT("帽匠")},
 	{TEXT("웃는 가면"), TEXT("Smiling Mask"), TEXT("笑う仮面"), TEXT("笑面具"), TEXT("笑面具")},

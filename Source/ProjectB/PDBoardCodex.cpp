@@ -318,6 +318,7 @@ void SPDBoardWidget::PaintCdxPage(FCanvas& C, int32 Side, const FCdxView& V) con
 	}
 	if (V.Tab == 2 && It.bKnown && UpperStar(V.Pick)) // ★ 레벨 스킬 둘 (D-517)
 	{
+		C.TextCentered(StarBrandLine(false), CX, Y, JokerPink, 11.f, true, CdxPgW - 60.f); Y += 20.f; // 여왕의 낙인 (D-522)
 		for (int32 K = 1; K <= 2; ++K) { C.TextCentered(StarSkillLine(V.Pick, K, true, false), CX, Y, Gold, 11.f, K == 1, CdxPgW - 60.f); Y += 20.f; }
 		Y += 8.f;
 	}

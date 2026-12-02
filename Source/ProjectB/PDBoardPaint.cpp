@@ -970,6 +970,13 @@ void SPDBoardWidget::PaintField(FCanvas& F, bool bStatic) const
 			F.Lines({S0 + FVector2f(-4.f, -4.f), S0 + FVector2f(4.f, -4.f), S0 + FVector2f(4.f, 0.f), S0 + FVector2f(0.f, 4.5f), S0 + FVector2f(-4.f, 0.f), S0 + FVector2f(-4.f, -4.f)}, Sc, 1.3f);
 			F.Lines({S0 + FVector2f(0.5f, -4.f), S0 + FVector2f(-1.f, -1.f), S0 + FVector2f(1.f, 0.5f), S0 + FVector2f(-0.5f, 3.f)}, Hex(TEXT("ff6a6a")), 1.f);
 		}
+		if (E.BrandFx > 0.f) // 여왕의 낙인 (D-522): 맞은 순간 머리 위 작은 분홍 왕관 반짝임
+		{
+			const float Ka = FMath::Clamp(E.BrandFx / 0.35f, 0.f, 1.f);
+			const FVector2f C0(P.X, BY - 9.f - 4.f * (1.f - Ka));
+			const float Wc = 5.f, Hc = 4.5f;
+			F.Glow({C0 + FVector2f(-Wc, 1.5f), C0 + FVector2f(-Wc, -Hc), C0 + FVector2f(-Wc * 0.5f, -Hc * 0.4f), C0 + FVector2f(0.f, -Hc * 1.15f), C0 + FVector2f(Wc * 0.5f, -Hc * 0.4f), C0 + FVector2f(Wc, -Hc), C0 + FVector2f(Wc, 1.5f), C0 + FVector2f(-Wc, 1.5f)}, WithAlpha(JokerPink, Ka), 1.3f, 0.6f + 0.6f * Ka);
+		}
 		if (E.WeakT > 0.f) // 약점 = 분홍 아래 화살표 (체력 막대 오른쪽 위)
 		{
 			const FVector2f A0(P.X + W / 2.f + 1.f, BY - 7.f);
@@ -2065,7 +2072,7 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 			else if (T.IsJoker())
 			{
 				const bool bStar = HasStarSkill(T.Joker); // ★ 레벨 스킬 두 줄 (D-517)
-				const float SkH = bStar ? 2.f * 28.f : 0.f;
+				const float SkH = bStar ? 2.f * 28.f + 28.f : 0.f; // + 여왕의 낙인 (D-522)
 				const float SynH = SynLines(false, 0.f, 0.f, 226.f) * 16.f + SkH;
 				const FVector2f Pj = PlaceTip(246.f, 140.f + SynH);
 				const float JX = Pj.X, JY = Pj.Y;
@@ -2075,8 +2082,9 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 				if (bStar)
 				{
 					const int32 Tier = StarSkillTier(T, &G.Mods);
+					F.Text(StarBrandLine(G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 150.f, JokerPink, 10.f, 0, true, 226.f);
 					for (int32 K = 1; K <= 2; ++K)
-						F.Text(StarSkillLine(T.Joker - UpperBase, K, Tier >= K, G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 150.f + (K - 1) * 28.f, Tier >= K ? Hex(TEXT("ffd96a")) : Hex(TEXT("6a7286")), 10.f, 0, Tier >= K, 226.f);
+						F.Text(StarSkillLine(T.Joker - UpperBase, K, Tier >= K, G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 178.f + (K - 1) * 28.f, Tier >= K ? Hex(TEXT("ffd96a")) : Hex(TEXT("6a7286")), 10.f, 0, Tier >= K, 226.f);
 				}
 				F.Text(JokerTitle(T.Joker), JX + 10.f, JY + 18.f, IsUpperJoker(T.Joker) ? Gold : JokerPink, 12.f, 0, true, 226.f);
 				F.Text(PowLine, JX + 10.f, JY + 36.f, PowCol, 11.f, 0, true, 226.f);
