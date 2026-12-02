@@ -1,4 +1,6 @@
-# 덱 칵테일 칸 값 보정 (시안, 임씨 확인 대기)
+# 덱 칵테일 칸 값 보정 (확정, D-521)
+
+임씨 확인 2026-12-02: 추천안 A (덤: 고른 문양 공격력 ×1.2). 결정은 [D-521](../adr/D-521-deck-cocktail-suit-bonus.md).
 
 작성: 2026-12-02, 기획. 근거: [QA 51](51-qa-overall-d514-d519.md) 1절 P1 · 2절. 원래 기획: [DOC/design/50](50-deck-suit-cocktails.md), [D-519](../adr/D-519-deck-suit-cocktails.md).
 
