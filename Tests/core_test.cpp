@@ -1977,6 +1977,7 @@ static bool GPursue = false;     // 놓기: 새로 만들 수 있게 되는 조�
 static float GJokerSlack = 0.f;  // 조커를 만드는 문턱: 판 위력이 이만큼(비율) 깎여도 만든다
 static long GUpperMask = -1;     // 열 상위 조커 (1 << 번호), -1 = 그대로 (study 의 16번째 인자, #106)
 static long GJokerMask = -1;     // 열 조커 (1 << EPDJoker), -1 = 그대로
+static bool GNoUpperMerge = false; // 상위 조커를 합치지 않음 (이슈 #135: 재료가 다른 상위 조커로 안 빠졌을 때 조합 가능 확률). 짝 옆에 두는 덤은 그대로
 static int GSeedBase = 0;        // 판 씨앗 시작 (여러 프로세스로 나눠 돌리기)
 static bool GAimSF = false;      // 스트레이트 플러시 노림 (D-490): 같은 무늬 줄을 합성 · 먹이기 · 조커 재료로 쓰지 않고 지키며, 줄을 늘리는 자리에 덤
 static bool GLuckyOn = true;     // 행운의 한 장 켬 (QA: 끈 판과 비교)
@@ -2115,10 +2116,69 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		std::mt19937 R(77 + Run);
 		double TyShare[40] = {}; int TyPh[40] = {}, TyMaxLv[40] = {}; double LvAt[3] = {}; int LvN[3] = {}; // QA 조커 스펙: 종류별 몫 · 레벨
 		double JsShare = 0, JsDmg = 0, JsRate = 0, JsSplash = 0, JsKinds = 0, JsMult = 0; int JsW = 0, JsN = 0; double PowAt[4] = {}, JPowAt[4] = {}; int JCntAt[4] = {};
+		// 상위 조커 조합 가능 (이슈 #135): 웨이브마다 재료 둘이 판에 같이 있나 · 맞닿았나 · ★ 레벨 조건까지 되나. 상위 조커 잠금 · 서커스와 무관하게 판 모양만 본다
+		constexpr int NU = UpperJokerCount, NJ = (int)EPDJoker::Count;
+		int UPres[NU] = {}, UPresLv[NU] = {}, UAdj[NU] = {}, UAdjLv[NU] = {}, UFPres[NU] = {}, UFPresLv[NU] = {}, UFAdj[NU] = {}, UFAdjLv[NU] = {};
+		int JPres[NJ] = {}, JLvOk[NJ] = {}, JFPres[NJ] = {}, JFLvOk[NJ] = {}, JMaxLv[NJ] = {};
+		bool fP[NU], fPL[NU], fA[NU], fAL[NU], fJ[NJ], fJL[NJ];
+		auto UReset = [&]() { std::fill(fP, fP + NU, false); std::fill(fPL, fPL + NU, false); std::fill(fA, fA + NU, false); std::fill(fAL, fAL + NU, false); std::fill(fJ, fJ + NJ, false); std::fill(fJL, fJL + NJ, false); };
+		auto UProbe = [&]() {
+			if (!GStudy) return;
+			int Best[NJ]; std::fill(Best, Best + NJ, -1); // 종류별 가장 높은 레벨 (없으면 -1)
+			bool LvOk[NJ] = {};                            // 그 종류 중 ★ 재료 레벨 조건(보통 10)을 넘는 것이 있나
+			for (const auto& KV : G.Towers)
+			{
+				const FPDTower& T = KV.second;
+				if (!T.IsJoker() || T.Joker < 0 || T.Joker >= NJ) continue;
+				Best[T.Joker] = std::max(Best[T.Joker], T.JLevel);
+				LvOk[T.Joker] = LvOk[T.Joker] || T.JLevel >= G.UpperNeed(T);
+				JMaxLv[T.Joker] = std::max(JMaxLv[T.Joker], T.JLevel);
+			}
+			for (int J = 0; J < NJ; ++J) { fJ[J] = fJ[J] || Best[J] >= 0; fJL[J] = fJL[J] || LvOk[J]; }
+			for (int U = 0; U < NU; ++U)
+			{
+				const FPDUpperDef& D = UpperDef(U);
+				const bool bStar = UpperStar(U);
+				if (Best[(int)D.A] >= 0 && Best[(int)D.B] >= 0) { fP[U] = true; if (!bStar || (LvOk[(int)D.A] && LvOk[(int)D.B])) fPL[U] = true; }
+			}
+			for (const auto& KV : G.Towers) // 맞닿은 서로 다른 기본 조커 짝 (JokerMerges 와 같은 이웃)
+			{
+				const FPDTower& A = KV.second;
+				if (!A.IsJoker() || A.Joker < 0 || A.Joker >= NJ) continue;
+				const int AX = KV.first % Cols, AY = KV.first / Cols;
+				for (const auto& [NX, NY] : {std::pair<int, int>{AX + 1, AY}, {AX, AY + 1}}) // 오른쪽 · 아래만 보면 짝을 한 번씩
+				{
+					if (NX >= Cols || NY >= Rows) continue;
+					const int NK = CellKey(NX, NY);
+					auto It = G.Towers.find(NK);
+					if (It == G.Towers.end()) continue;
+					const FPDTower& B = It->second;
+					if (!B.IsJoker() || B.Joker < 0 || B.Joker >= NJ || B.Joker == A.Joker) continue;
+					const int U = UpperOf((EPDJoker)A.Joker, (EPDJoker)B.Joker);
+					if (U < 0) continue;
+					fA[U] = true;
+					if (A.JLevel >= G.UpperNeedFor(U, A) && B.JLevel >= G.UpperNeedFor(U, B)) fAL[U] = true;
+				}
+			}
+		};
+		auto UCommit = [&]() {
+			if (!GStudy) return;
+			const int W = G.Wave + 1;
+			for (int U = 0; U < NU; ++U)
+			{
+				if (fP[U]) { UPres[U]++; if (!UFPres[U]) UFPres[U] = W; }
+				if (fPL[U]) { UPresLv[U]++; if (!UFPresLv[U]) UFPresLv[U] = W; }
+				if (fA[U]) { UAdj[U]++; if (!UFAdj[U]) UFAdj[U] = W; }
+				if (fAL[U]) { UAdjLv[U]++; if (!UFAdjLv[U]) UFAdjLv[U] = W; }
+			}
+			for (int J = 0; J < NJ; ++J) { if (fJ[J]) { JPres[J]++; if (!JFPres[J]) JFPres[J] = W; } if (fJL[J]) { JLvOk[J]++; if (!JFLvOk[J]) JFLvOk[J] = W; } }
+		};
 		for (int Guard = 0; Guard < 200 && G.Phase != EPDPhase::Over && G.Phase != EPDPhase::Clear; ++Guard)
 		{
+			UReset();
+			UProbe(); // 이슈 #135: 합치기 전 (지난 배치 · 먹이기 결과)
 			// 상위 조커 (D-231): 판 위력이 오르면 합친다
-			for (int Tries = 0; bJoker && Tries < 2; ++Tries)
+			for (int Tries = 0; bJoker && !GNoUpperMerge && Tries < 2; ++Tries)
 			{
 				const std::vector<FPDJokerMerge> Ms = G.JokerMerges();
 				FPDTowerMap Cur = G.Towers;
@@ -2398,6 +2458,8 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				if (BestI < 0) break;
 				G.Fuse(BestI);
 			}
+			UProbe(); // 이슈 #135: 조커를 다 만든 뒤
+			UCommit();
 			if (bTree) BotSpend(G, bTree);
 			G.StartWave();
 			for (int K = 0; K < 20000 && G.Phase == EPDPhase::Wave; ++K) G.Update(0.05f);
@@ -2440,6 +2502,14 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				std::printf("JTYPE seed=%d mode=%d clear=%d wave=%d phases=%d lv10=%.1f lv20=%.1f lv30=%.1f types=%s\n", Run, (int)GBotMode, G.Phase == EPDPhase::Clear, G.Wave, Phases, LvN[0] ? LvAt[0] / LvN[0] : 0., LvN[1] ? LvAt[1] / LvN[1] : 0., LvN[2] ? LvAt[2] / LvN[2] : 0., Ty.empty() ? "-" : Ty.c_str());
 			}
 			std::printf("JSTAT seed=%d wave=%d clear=%d jw=%d share=%.3f jdmg=%.2f jrate=%.2f jsplash=%.2f jkinds=%.2f jmult=%.2f pow5=%.0f pow10=%.0f pow15=%.0f pow20=%.0f jpow5=%.0f jpow10=%.0f jpow15=%.0f jpow20=%.0f jc10=%d jc15=%d jc20=%d\n", Run, G.Wave, G.Phase == EPDPhase::Clear, JsW, JsW ? JsShare / JsW : 0., JsN ? JsDmg / JsN : 0., JsN ? JsRate / JsN : 0., JsN ? JsSplash / JsN : 0., JsN ? JsKinds / JsN : 0., JsN ? JsMult / JsN : 0., PowAt[0], PowAt[1], PowAt[2], PowAt[3], JPowAt[0], JPowAt[1], JPowAt[2], JPowAt[3], JCntAt[1], JCntAt[2], JCntAt[3]);
+			{ // UPOSS 줄 (이슈 #135): 상위 조커 30종 웨이브 수 · 처음 웨이브, 기본 조커 10종 등장 · ★ 레벨 조건
+				auto Arr = [](const char* K, const int* V, int N) { std::printf(" %s=", K); for (int I = 0; I < N; ++I) std::printf("%s%d", I ? "," : "", V[I]); };
+				std::printf("UPOSS seed=%d mode=%d upmask=%ld nomerge=%d clear=%d wave=%d phases=%d", Run, (int)GBotMode, GUpperMask, (int)GNoUpperMerge, G.Phase == EPDPhase::Clear, G.Wave, Phases);
+				Arr("pres", UPres, NU); Arr("fpres", UFPres, NU); Arr("preslv", UPresLv, NU); Arr("fpreslv", UFPresLv, NU);
+				Arr("adj", UAdj, NU); Arr("fadj", UFAdj, NU); Arr("adjlv", UAdjLv, NU); Arr("fadjlv", UFAdjLv, NU);
+				Arr("jpres", JPres, NJ); Arr("fjpres", JFPres, NJ); Arr("jlv", JLvOk, NJ); Arr("fjlv", JFLvOk, NJ); Arr("jmax", JMaxLv, NJ);
+				std::printf(" upperlog=%s\n", UpperLog.empty() ? "-" : UpperLog.c_str());
+			}
 			std::printf("STUDY mode=%d upg=%d content=%d mask=%ld smart=%d pursue=%d slack=%.2f aimsf=%d lucky=%d luckyhits=%d jbonus=%.2f growth=%.3f seed=%d stuck=%d wave=%d clear=%d lives=%d phases=%d uppers=%d jnow=%d jmaxlv=%d feeds=%ld time=%.0f built=", (int)GBotMode, bUpg ? GBotUpgLv : 0, GBotContent, GJokerMask, GSmartJoker, GPursue, GJokerSlack, (int)GAimSF, (int)GLuckyOn, G.LuckyHits, GJokerBonus, G.HpGrowth(), Run, (int)bStuck, G.Wave, G.Phase == EPDPhase::Clear, G.Lives, Phases, RunUppers, JNow, Mx, Feeds - FeedsAtStart, G.Time);
 			for (int J = 0; J < (int)EPDJoker::Count; ++J) std::printf("%s%d", J ? "," : "", Built[J]);
 			std::printf(" first=");
@@ -2496,7 +2566,7 @@ int main(int Argc, char** Argv)
 		std::printf("   → CHIPS mode=%s upg=%d content=%d clear=%d/%d\n", Argv[3], GBotUpgLv, GBotContent, GBotClears, Runs);
 		GBotMode = EPDMode::Endless; GBotUpgLv = 10; GBotContent = 0;
 	}
-	else if (Runs > 0 && Argc > 9 && std::string(Argv[2]) == "study") // 조커 연구 (이슈 #5): study <모드> <강화> <해금> <조커 비트, -1 그대로> <씨앗 시작> <똑똑한 조커 0/1> <레시피 노림 0/1> [문턱] [스트레이트 플러시 노림 0/1] [행운의 한 장 1/0] [조커 덤, 기본 JokerBonus] [체력 증가율, 0 = 모드 기본] [상위 조커 비트, -1 그대로]. 해금 3 = 데모 콘텐츠 (D-507)
+	else if (Runs > 0 && Argc > 9 && std::string(Argv[2]) == "study") // 조커 연구 (이슈 #5): study <모드> <강화> <해금> <조커 비트, -1 그대로> <씨앗 시작> <똑똑한 조커 0/1> <레시피 노림 0/1> [문턱] [스트레이트 플러시 노림 0/1] [행운의 한 장 1/0] [조커 덤, 기본 JokerBonus] [체력 증가율, 0 = 모드 기본] [상위 조커 비트, -1 그대로] [상위 조커 안 합침 0/1]. 해금 3 = 데모 콘텐츠 (D-507)
 	{
 		GStudy = true;
 		GBotMode = (EPDMode)std::atoi(Argv[3]); GBotUpgLv = std::atoi(Argv[4]); GBotContent = std::atoi(Argv[5]);
@@ -2507,6 +2577,7 @@ int main(int Argc, char** Argv)
 		GJokerBonus = Argc > 13 ? (float)std::atof(Argv[13]) : JokerBonus; // D-492 갈래
 		GModeGrowth = Argc > 14 ? (float)std::atof(Argv[14]) : 0.f; // D-492 갈래
 		GUpperMask = Argc > 15 ? std::atol(Argv[15]) : -1; // 상위 조커 마스크 (#106, 예: 데모 133120 = 11 · 17)
+		GNoUpperMerge = Argc > 16 && std::atoi(Argv[16]) != 0; // 상위 조커 안 합침 (#135)
 		BotTest(Runs, false, false, true, true, true, GBotUpgLv > 0);
 	}
 	else if (Runs > 0) { BotTest(Runs, false); BotTest(Runs, false, false, true); BotTest(Runs, false, false, true, true); BotTest(Runs, false, false, true, true, true); BotTest(Runs, false, false, true, true, true, true); BotTest(Runs, false, true); BotTest(Runs, true); }
