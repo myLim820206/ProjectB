@@ -2167,7 +2167,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		G.JokerBonusK = GJokerBonus;
 		G.ModeGrowthK = GModeGrowth;
 		if (GMergeK > 0.f) G.JokerMergeK = GMergeK;
-		std::string StarLog; int StarMaxLv = 0, StarF10 = 0, StarF30 = 0; // ★ 상위 조커: 만든 웨이브:번호:레벨:판 위력 배 · 판 끝까지 가장 높은 레벨 · Lv10 · Lv30 처음 웨이브
+		std::string StarLog; int StarMaxLv = 0, StarF10 = 0, StarF30 = 0; int StarLvAt[6] = {-1, -1, -1, -1, -1, -1}; // 웨이브 20 · 30 · 45 · 60 · 80 · 100 때 판 위 ★ 최고 레벨 (0 = ★ 없음, -1 = 그 웨이브 전에 끝남) // ★ 상위 조커: 만든 웨이브:번호:레벨:판 위력 배 · 판 끝까지 가장 높은 레벨 · Lv10 · Lv30 처음 웨이브
 		std::map<int, int> MergeDepth; // 같은 조커 합치기 겹침 (D-515): 칸 → 그 조커가 거친 같은 종류 합치기 수
 		int SameDeep = 0, SameMaxDepth = 0; // 이미 합친 조커를 또 합친 횟수 (×1.3 이 겹침) · 가장 깊은 겹침
 		std::mt19937 R(77 + Run);
@@ -2216,6 +2216,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		auto UCommit = [&]() {
 			if (!GStudy) return;
 			const int W = G.Wave + 1;
+			{ static const int SW[6] = {20, 30, 45, 60, 80, 100}; int Mx = 0; for (const auto& KV : G.Towers) if (IsUpperJoker(KV.second.Joker) && UpperStar(KV.second.Joker - UpperBase)) Mx = std::max(Mx, KV.second.JLevel); for (int Q = 0; Q < 6; ++Q) if (W == SW[Q]) StarLvAt[Q] = Mx; }
 			for (const auto& KV : G.Towers) if (IsUpperJoker(KV.second.Joker) && UpperStar(KV.second.Joker - UpperBase))
 			{
 				StarMaxLv = std::max(StarMaxLv, KV.second.JLevel);
@@ -2538,7 +2539,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				Arr("pres", UPres, NU); Arr("fpres", UFPres, NU); Arr("preslv", UPresLv, NU); Arr("fpreslv", UFPresLv, NU);
 				Arr("adj", UAdj, NU); Arr("fadj", UFAdj, NU); Arr("adjlv", UAdjLv, NU); Arr("fadjlv", UFAdjLv, NU);
 				Arr("jpres", JPres, NJ); Arr("fjpres", JFPres, NJ); Arr("jlv", JLvOk, NJ); Arr("fjlv", JFLvOk, NJ); Arr("jmax", JMaxLv, NJ);
-				std::printf(" starlog=%s starmaxlv=%d starf10=%d starf30=%d", StarLog.empty() ? "-" : StarLog.c_str(), StarMaxLv, StarF10, StarF30);
+				std::printf(" starlog=%s starmaxlv=%d starf10=%d starf30=%d starlvat=%d,%d,%d,%d,%d,%d", StarLog.empty() ? "-" : StarLog.c_str(), StarMaxLv, StarF10, StarF30, StarLvAt[0], StarLvAt[1], StarLvAt[2], StarLvAt[3], StarLvAt[4], StarLvAt[5]);
 				std::printf(" upperlog=%s\n", UpperLog.empty() ? "-" : UpperLog.c_str());
 			}
 			std::printf("STUDY mode=%d upg=%d content=%d mask=%ld smart=%d pursue=%d slack=%.2f aimsf=%d lucky=%d luckyhits=%d jbonus=%.2f growth=%.3f seed=%d stuck=%d wave=%d clear=%d lives=%d phases=%d uppers=%d samemerges=%d jnow=%d jmaxlv=%d feeds=%ld time=%.0f built=", (int)GBotMode, bUpg ? GBotUpgLv : 0, GBotContent, GJokerMask, GSmartJoker, GPursue, GJokerSlack, (int)GAimSF, (int)GLuckyOn, G.LuckyHits, GJokerBonus, G.HpGrowth(), Run, (int)bStuck, G.Wave, G.Phase == EPDPhase::Clear, G.Lives, Phases, RunUppers, RunSame, JNow, Mx, Feeds - FeedsAtStart, G.Time);

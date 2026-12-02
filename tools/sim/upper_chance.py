@@ -52,6 +52,7 @@ def parse(path):
             d[k] = int(d[k])
         for k in ("samemerges", "samedeep", "samemaxdepth", "starmaxlv", "starf10", "starf30"):
             d[k] = int(d.get(k, 0))
+        d["starlvat"] = [int(x) for x in d["starlvat"].split(",")] if "starlvat" in d else None
         sl = d.get("starlog", "-")
         d["stars"] = [] if sl == "-" else [(int(a), int(b), int(c), float(e)) for a, b, c, e in (x.split(":") for x in sl.split(","))]
         for k in ARR:
@@ -156,6 +157,23 @@ def main(path, base_path=None):
                 print(f"| {g} | {mn} | {pct(len(sr), n)} | {st.mean(len(r['stars']) for r in rs):.1f} | {st.median(r['stars'][0][0] for r in sr):.0f} | "
                       f"{st.median(x[2] for x in allst):.0f} | {st.median(x[3] for x in allst):.2f} | {pct(sum(1 for r in sr if r['starf10']), len(sr))} | "
                       f"{pct(sum(1 for r in sr if r['starf30']), len(sr))} | {st.median(r['starmaxlv'] for r in sr):.0f} |")
+        if any(r.get("starlvat") for r in runs):
+            print("\n### ★ 레벨 분포 (★ 를 만든 판만, 판 위 ★ 중 가장 높은 레벨)\n")
+            print("판 끝 = 판이 끝날 때까지 가장 높았던 레벨. 웨이브 열은 그 웨이브에 ★ 가 판에 있던 판의 중앙 (25~75%) · 판 수\n")
+            print("| 갈래 | 모드 | ★ 판 | 판 끝 중앙 (25~75%) | Lv10+ | Lv20+ | Lv30+ | Lv40+ | Lv50+ | 웨이브 30 | 45 | 60 | 80 |")
+            print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+            for g in groups:
+                for m, mn in MODES:
+                    sr = [r for r in cell[(g, m)] if r["stars"] and r.get("starlvat")]
+                    if not sr:
+                        continue
+                    mx = [r["starmaxlv"] for r in sr]
+                    reach = " | ".join(pct(sum(1 for x in mx if x >= L), len(sr)) for L in (10, 20, 30, 40, 50))
+                    at = []
+                    for qi in (1, 2, 3, 4):
+                        v = [r["starlvat"][qi] for r in sr if r["starlvat"][qi] > 0]
+                        at.append(f"{st.median(v):.0f} ({q(v, .25):.0f}~{q(v, .75):.0f}) · {len(v)}" if v else "—")
+                    print(f"| {g} | {mn} | {len(sr)} | {st.median(mx):.0f} ({q(mx, .25):.0f}~{q(mx, .75):.0f}) | {reach} | " + " | ".join(at) + " |")
         print("\n### ★ 게임체인저: 같은 씨앗 클리어 차이 (★ 열림 − ★ 잠금)\n")
         print("| 비교 | 모드 | ★ 열림 클리어 | ★ 잠금 클리어 | 차이 | 무너진 웨이브 중앙 (열림 · 잠금) |")
         print("|---|---|---|---|---|---|")
