@@ -1038,8 +1038,8 @@ static void UnitTests()
 		Expect(bMap && Seen.size() == 10, "족보 10개 ↔ 대장 조커 10개 (한 쌍씩)");
 		// 기획 25절 표 그대로 (D-487), 할리퀸은 투 페어 (D-490)
 		const std::vector<H> Want[(int)EPDJoker::Count] = {
-			{H::Five, H::Pair},                         // 광대
-			{H::StraightFlush, H::Pair},                // 모자 장수
+			{H::Triple, H::Triple},                     // 광대 (D-523)
+			{H::FullHouse, H::FullHouse},               // 모자 장수 (D-523)
 			{H::TwoPair, H::Pair, H::Flush, H::Straight}, // 웃는 가면
 			{H::Pair, H::Pair, H::Flush, H::Flush},     // 희비극
 			{H::Flush, H::Flush, H::Flush, H::TwoPair}, // 할리퀸 (D-490)
@@ -1047,7 +1047,7 @@ static void UnitTests()
 			{H::Triple, H::Pair, H::Flush},             // 잭
 			{H::Four, H::Flush},                        // 체셔
 			{H::FullHouse, H::Flush, H::Straight},      // 방울
-			{H::RoyalFlush, H::Pair},                   // 스타
+			{H::Four, H::FullHouse},                    // 스타 (D-523)
 		};
 		bool bTable = true, bRecipes = true, bCaptainIn = true, bSize = true, bCheap = true, bOneStraight = true, bTier = true;
 		std::set<std::vector<int>> Uniq;
@@ -1062,7 +1062,9 @@ static void UnitTests()
 			std::vector<H> Rev(R.rbegin(), R.rend());
 			bRecipes = bRecipes && MatchJokerRecipe(Rev) == (EPDJoker)J; // 순서 무관
 			const H Cap = CaptainHand((EPDJoker)J);
-			bCaptainIn = bCaptainIn && std::find(R.begin(), R.end(), Cap) != R.end();
+			// 광대 · 모자 장수 · 스타는 대장 족보 (파이브 · 스트플 · 로열) 가 레시피에 없는 예외: 판에서 나오는 큰 족보 둘 (D-523)
+			const bool bRare = J == (int)EPDJoker::Clown || J == (int)EPDJoker::Hatter || J == (int)EPDJoker::Star;
+			bCaptainIn = bCaptainIn && (bRare || std::find(R.begin(), R.end(), Cap) != R.end());
 			const bool bCommon = Cap == H::Pair || Cap == H::Flush || Cap == H::Straight || Cap == H::TwoPair;
 			const bool bMid = Cap == H::Triple || Cap == H::FullHouse;
 			const size_t Need = bCommon ? 4 : bMid ? 3 : 2;
@@ -1070,23 +1072,26 @@ static void UnitTests()
 			const float WantTier = J == (int)EPDJoker::Hatter ? HatterTier : J == (int)EPDJoker::Star ? StarTier : Need == 4 ? 1.6f : Need == 3 ? 2.5f : 3.5f;
 			bTier = bTier && std::fabs(JokerTier((EPDJoker)J) - WantTier) < 1e-6f;
 			std::vector<H> Rest = R;
-			Rest.erase(std::find(Rest.begin(), Rest.end(), Cap));
+			if (!bRare) Rest.erase(std::find(Rest.begin(), Rest.end(), Cap));
+			else Rest.clear();
 			for (H X : Rest) bCheap = bCheap && (X == H::Pair || X == H::Flush || X == H::Straight || X == H::TwoPair);
 			bOneStraight = bOneStraight && std::count(R.begin(), R.end(), H::Straight) <= 1;
 			std::vector<int> V;
 			for (H X : Rs) V.push_back((int)X);
 			Uniq.insert(V);
 		}
-		Expect(bTable, "조커 레시피가 기획 25절 표와 같음 (D-487, 할리퀸 D-490)");
-		Expect(bRecipes && bCaptainIn && Uniq.size() == 10, "조커 레시피 10개: 서로 다르고, 순서 무관, 자기 대장 족보가 들어 있음 (D-115)");
-		Expect(bSize && bCheap && bOneStraight, "재료 수 = 대장 난이도 (흔함 4 · 중간 3 · 드묾 2), 짝 재료는 흔한 족보만, 스트레이트는 최대 하나 (D-487)");
+		Expect(bTable, "조커 레시피가 기획 표와 같음 (D-487, 할리퀸 D-490, 광대 · 모자 장수 · 스타 D-523)");
+		Expect(bRecipes && bCaptainIn && Uniq.size() == 10, "조커 레시피 10개: 서로 다르고, 순서 무관, 자기 대장 족보가 들어 있음 (D-115, 광대 · 모자 장수 · 스타는 예외 D-523)");
+		Expect(bSize && bCheap && bOneStraight, "재료 수 = 대장 난이도 (흔함 4 · 중간 3 · 드묾 2), 짝 재료는 흔한 족보만 (D-523 셋 빼고), 스트레이트는 최대 하나 (D-487)");
 		Expect(bTier && JokerTier(EPDJoker::Comedy) == 1.6f && JokerTier(EPDJoker::Bell) == 2.5f && JokerTier(EPDJoker::Cheshire) == 3.5f && JokerTier(EPDJoker::Hatter) == 5.f && JokerTier(EPDJoker::Star) == 6.f, "조커 등급 배율: 재료 4개 ×1.6, 3개 ×2.5, 2개 ×3.5, 모자 장수 ×5 · 스타 ×6 (D-490)");
 		Expect(MatchJokerRecipe({H::Flush, H::Flush, H::Flush, H::TwoPair}) == EPDJoker::Harlequin && MatchJokerRecipe({H::Flush, H::Flush, H::Flush, H::Pair}) == EPDJoker::Count, "할리퀸: 플러시 셋 + 투 페어, 옛 레시피(플러시 셋 + 원 페어)는 안 됨 (D-490)");
 		Expect(MatchJokerRecipe({H::Pair, H::Pair, H::Flush}) == EPDJoker::Count && MatchJokerRecipe({H::Pair, H::Pair}) == EPDJoker::Count &&
 			MatchJokerRecipe({H::Straight, H::Straight, H::Straight}) == EPDJoker::Count && MatchJokerRecipe({H::Four, H::Straight}) == EPDJoker::Count &&
 			MatchJokerRecipe({H::Flush, H::Pair, H::Pair, H::Straight}) == EPDJoker::Baton && MatchJokerRecipe({H::Flush, H::Four}) == EPDJoker::Cheshire &&
-			MatchJokerRecipe({H::Pair, H::RoyalFlush}) == EPDJoker::Star && MatchJokerRecipe({H::Pair, H::Pair, H::Flush, H::Flush, H::Pair}) == EPDJoker::Count,
-			"레시피와 정확히 맞아야 조커: 옛 레시피(스트레이트 셋 · 포카드 + 스트레이트)와 덜 고른 · 더 고른 것은 안 됨");
+			MatchJokerRecipe({H::FullHouse, H::Four}) == EPDJoker::Star && MatchJokerRecipe({H::Triple, H::Triple}) == EPDJoker::Clown && MatchJokerRecipe({H::FullHouse, H::FullHouse}) == EPDJoker::Hatter &&
+			MatchJokerRecipe({H::Pair, H::RoyalFlush}) == EPDJoker::Count && MatchJokerRecipe({H::Pair, H::Five}) == EPDJoker::Count && MatchJokerRecipe({H::Pair, H::StraightFlush}) == EPDJoker::Count &&
+			MatchJokerRecipe({H::Triple, H::Triple, H::Triple}) == EPDJoker::Count && MatchJokerRecipe({H::Pair, H::Pair, H::Flush, H::Flush, H::Pair}) == EPDJoker::Count,
+			"레시피와 정확히 맞아야 조커: 옛 레시피(스트레이트 셋 · 포카드 + 스트레이트 · 로열/파이브/스트플 + 원 페어)와 덜 고른 · 더 고른 것은 안 됨");
 	}
 	{ // 모자 장수 오라 · 스타 위력 (D-490)
 		FPDTowerMap M;
@@ -1269,32 +1274,32 @@ static void UnitTests()
 		G.Synergies = ApplyEffects(G.Towers, 0);
 		Groups = G.JokerGroups();
 		Expect(Groups.size() == 1 && Groups[0].Result == EPDJoker::Cheshire && Groups[0].FusedCells.size() == 1, "포카드를 기억한 합성 타워 + 플러시 → 체셔 (재료 2)");
-		// 따로 선 합성 타워 셋: 원 페어 4♠ · 로열 A♦ · 스트레이트 플러시 3♥ 한 줄. 스타(로열 + 원 페어)와 모자 장수(스트플 + 원 페어)가 원 페어를 다툰다
+		// 따로 선 합성 타워 셋: 포카드 K♠ · 풀하우스 A♦ · 풀하우스 3♥ 한 줄. 스타(포카드 + 풀하우스)와 모자 장수(풀하우스 둘)가 풀하우스를 다툰다 (D-523)
 		G.Towers.clear();
-		PutFused(G.Towers, 0, Row, C(4), EPDHand::Pair);
-		PutFused(G.Towers, 1, Row, C(14, Di), EPDHand::RoyalFlush);
-		PutFused(G.Towers, 2, Row, C(3, He), EPDHand::StraightFlush);
+		PutFused(G.Towers, 0, Row, C(13), EPDHand::Four);
+		PutFused(G.Towers, 1, Row, C(14, Di), EPDHand::FullHouse);
+		PutFused(G.Towers, 2, Row, C(3, He), EPDHand::FullHouse);
 		G.Synergies = ApplyEffects(G.Towers, 0);
 		Groups = G.JokerGroups();
-		Expect(Groups.size() == 1 && Groups[0].Result == EPDJoker::Hatter && Groups[0].Cells.size() == 2, "합성 타워 원 페어·로열·스트플: 원 페어 하나를 두 조커가 노리면 낮은 족보 쪽(모자 장수) 하나만");
+		Expect(Groups.size() == 1 && Groups[0].Result == EPDJoker::Hatter && Groups[0].Cells.size() == 2, "합성 타워 포카드·풀하우스 둘: 풀하우스를 두 조커가 노리면 낮은 족보 쪽(모자 장수) 하나만");
 		// 조커 만들기 (D-195): 멀리 떨어진 재료를 직접 고른다
 		G.Towers.clear();
-		PutFused(G.Towers, 0, Row, C(4), EPDHand::Pair);
-		PutFused(G.Towers, 7, Row, C(14, Di), EPDHand::RoyalFlush);
-		PutFused(G.Towers, 12, Row, C(3, He), EPDHand::StraightFlush);
+		PutFused(G.Towers, 0, Row, C(4), EPDHand::FullHouse);
+		PutFused(G.Towers, 7, Row, C(14, Di), EPDHand::Four);
+		PutFused(G.Towers, 12, Row, C(3, He), EPDHand::Triple);
 		G.Synergies = ApplyEffects(G.Towers, 0);
-		{
+		{ // NP = 풀하우스, NR = 포카드, NS = 트리플 (D-523: 스타 = 포카드 + 풀하우스)
 			const std::vector<FPDJokerNode> Ns = G.JokerNodes();
 			int NP = -1, NR = -1, NS = -1;
-			for (int I = 0; I < (int)Ns.size(); ++I) { if (Ns[I].Kind == EPDHand::Pair) NP = I; if (Ns[I].Kind == EPDHand::RoyalFlush) NR = I; if (Ns[I].Kind == EPDHand::StraightFlush) NS = I; }
+			for (int I = 0; I < (int)Ns.size(); ++I) { if (Ns[I].Kind == EPDHand::FullHouse) NP = I; if (Ns[I].Kind == EPDHand::Four) NR = I; if (Ns[I].Kind == EPDHand::Triple) NS = I; }
 			const bool bNodes = Ns.size() == 3 && NP >= 0 && NR >= 0 && NS >= 0;
 			const bool bTwo = bNodes && G.JokerCraftResult({NR, NP}) == EPDJoker::Star;
-			const bool bBad = bNodes && G.JokerCraftResult({NP, NS}) == EPDJoker::Hatter && G.JokerCraftResult({NR, NS}) == EPDJoker::Count && G.JokerCraftResult({NP, NP}) == EPDJoker::Count &&
+			const bool bBad = bNodes && G.JokerCraftResult({NP, NS}) == EPDJoker::Count && G.JokerCraftResult({NR, NS}) == EPDJoker::Count && G.JokerCraftResult({NP, NP}) == EPDJoker::Count && G.JokerCraftResult({NS, NS}) == EPDJoker::Count &&
 				G.JokerCraftResult({NP}) == EPDJoker::Count && G.JokerCraftResult({NP, NR, NS}) == EPDJoker::Count;
 			const bool bOutside = bNodes && !G.JokerCraft({NP, NR}, CellKey(3, Row));
 			const bool bMade = bNodes && G.JokerCraft({NP, NR}, CellKey(7, Row));
 			Expect(bTwo && bBad && bOutside && bMade && G.Towers.size() == 2 && G.Towers.at(CellKey(7, Row)).Joker == (int)EPDJoker::Star,
-				"조커 만들기: 떨어진 원 페어·로열을 골라 스타, 옛 레시피(로열 + 스트플)·더 고른 것·재료 밖 칸·같은 재료 두 번은 거절");
+				"조커 만들기: 떨어진 풀하우스·포카드를 골라 스타, 다른 짝(풀하우스 + 트리플 · 포카드 + 트리플)·더 고른 것·재료 밖 칸·같은 재료 두 번은 거절");
 		}
 		{ // 판매 (D-221): 카드 B, 합성 타워 B × 레벨², 조커 B × 10 (B = 2 + 웨이브/5)
 			G.Towers.clear();
@@ -1312,8 +1317,8 @@ static void UnitTests()
 		}
 		{ // 잠금 해제 (D-239): 잠긴 조커는 못 만든다, 새 묘약 효과
 			G.Towers.clear();
-			PutFused(G.Towers, 0, Row, C(14, Di), EPDHand::RoyalFlush);
-			PutFused(G.Towers, 4, Row, C(5, Cl), EPDHand::Pair);
+			PutFused(G.Towers, 0, Row, C(14, Di), EPDHand::FullHouse);
+			PutFused(G.Towers, 4, Row, C(5, Cl), EPDHand::Four);
 			G.Synergies = ApplyEffects(G.Towers, 0);
 			const uint32_t Keep = G.JokerUnlocked;
 			G.JokerUnlocked = JokerStarterMask;
@@ -1345,27 +1350,28 @@ static void UnitTests()
 			G.UpperUnlocked = KeepU;
 			Expect(bULocked && HasUpper() && UpperPrice(26) == 200 && UpperPrice(11) == 150, "잠긴 상위 조커는 못 합치고 열면 된다, 값 (300 + 재료 평균) / 2 (재버워키 200, 험프티 덤프티 150, D-320)");
 		}
-		{ // 족보에 든 합성 타워도 기억한 족보로 재료 (D-220): 로열 A♠ Lv2 가 Lv2 A♦ 와 원 페어
+		{ // 족보에 든 합성 타워도 기억한 족보로 재료 (D-220): 풀하우스 A♠ Lv2 가 Lv2 A♦ 와 원 페어 (D-523 스타 = 포카드 + 풀하우스)
 			G.Towers.clear();
-			Put(G.Towers, 0, Row, C(14), 2); G.Towers[CellKey(0, Row)].FuseHand = (int)EPDHand::RoyalFlush;
+			Put(G.Towers, 0, Row, C(14), 2); G.Towers[CellKey(0, Row)].FuseHand = (int)EPDHand::FullHouse;
 			Put(G.Towers, 1, Row, C(14, Di), 2);
-			PutFused(G.Towers, 6, Row, C(7, Cl), EPDHand::Pair); // 따로 선 원 페어 합성 타워
+			PutFused(G.Towers, 6, Row, C(7, Cl), EPDHand::Four); // 따로 선 포카드 합성 타워
 			G.Synergies = ApplyEffects(G.Towers, 0);
 			const std::vector<FPDJokerNode> Ns = G.JokerNodes();
-			int NR = -1, NP = -1, NP2 = -1;
-			for (int I = 0; I < (int)Ns.size(); ++I) { if (Ns[I].Kind == EPDHand::RoyalFlush) NR = I; if (Ns[I].Kind == EPDHand::Pair) { if (Ns[I].Syn >= 0) NP = I; else NP2 = I; } }
+			int NR = -1, NP = -1, NP2 = -1; // NR = 풀하우스(원 페어 안), NP = 그 원 페어, NP2 = 따로 선 포카드
+			for (int I = 0; I < (int)Ns.size(); ++I) { if (Ns[I].Kind == EPDHand::FullHouse) NR = I; if (Ns[I].Kind == EPDHand::Pair && Ns[I].Syn >= 0) NP = I; if (Ns[I].Kind == EPDHand::Four) NP2 = I; }
 			const bool bStar = NR >= 0 && NP2 >= 0 && G.JokerCraftResult({NR, NP2}) == EPDJoker::Star;
 			const bool bClash = NR >= 0 && NP >= 0 && FPDGame::JokerNodesClash(Ns[NR], Ns[NP]) && G.JokerCraftResult({NR, NP}) == EPDJoker::Count;
-			Expect(NP >= 0 && bStar && bClash, "원 페어에 든 로열 합성 타워도 로열로 재료 (따로 선 원 페어와 스타), 자기가 든 원 페어와는 같이 못 넣음");
+			Expect(NP >= 0 && bStar && bClash, "원 페어에 든 풀하우스 합성 타워도 풀하우스로 재료 (따로 선 포카드와 스타), 자기가 든 원 페어와는 같이 못 넣음");
 		}
 		{ // 조커 목록 (D-210): 가장 좋은 재료, 모자란 족보
 			G.Towers.clear();
-			PutFused(G.Towers, 0, Row, C(4), EPDHand::Pair);
-			PutFused(G.Towers, 3, Row, C(5), EPDHand::Pair, 2, 9.f);
-			PutFused(G.Towers, 7, Row, C(14, Di), EPDHand::RoyalFlush);
+			PutFused(G.Towers, 0, Row, C(4), EPDHand::FullHouse);
+			PutFused(G.Towers, 3, Row, C(5), EPDHand::FullHouse, 2, 9.f);
+			PutFused(G.Towers, 7, Row, C(14, Di), EPDHand::Four);
 			PutFused(G.Towers, 9, Row, C(8, He), EPDHand::Flush);
-			PutFused(G.Towers, 12, Row, C(3, He), EPDHand::StraightFlush);
-			PutFused(G.Towers, 14, Row, C(11, Di), EPDHand::Flush);
+			PutFused(G.Towers, 12, Row, C(3, He), EPDHand::Pair);
+			PutFused(G.Towers, 14, Row, C(11, Di), EPDHand::Pair);
+			PutFused(G.Towers, 15, Row, C(9, Cl), EPDHand::Flush);
 			G.Synergies = ApplyEffects(G.Towers, 0);
 			const std::vector<FPDJokerNode> Ns = G.JokerNodes();
 			const std::vector<int> B = G.BestJokerPicks(EPDJoker::Star);
@@ -1374,15 +1380,15 @@ static void UnitTests()
 			EPDHand Miss = EPDHand::Count;
 			const int MissBell = G.JokerMissing(EPDJoker::Bell, &Miss);
 			const std::vector<int> B4 = G.BestJokerPicks(EPDJoker::Comedy);
-			Expect(B.size() == 2 && G.JokerCraftResult(B) == EPDJoker::Star && bHasBig && G.JokerMissing(EPDJoker::Star) == 0 && MissBell == 2 &&
+			Expect(B.size() == 2 && G.JokerCraftResult(B) == EPDJoker::Star && bHasBig && G.JokerMissing(EPDJoker::Star) == 0 && MissBell == 1 && Miss == EPDHand::Straight &&
 				B4.size() == 4 && G.JokerCraftResult(B4) == EPDJoker::Comedy,
-				"조커 목록: 스타는 배율 큰 원 페어(5♠ ×9)와 로열, 희비극은 재료 4개, 방울은 풀하우스·스트레이트가 모자람");
+				"조커 목록: 스타는 배율 큰 풀하우스(5♠ ×9)와 포카드, 희비극은 재료 4개, 방울은 스트레이트가 모자람");
 			G.Towers.erase(CellKey(0, Row)); G.Towers.erase(CellKey(3, Row));
 			G.Synergies = ApplyEffects(G.Towers, 0);
 			const std::vector<int> B2 = G.BestJokerPicks(EPDJoker::Star);
 			const int MissStar = G.JokerMissing(EPDJoker::Star, &Miss);
 			const int MissComedy = G.JokerMissing(EPDJoker::Comedy);
-			Expect(B2.empty() && MissStar == 1 && Miss == EPDHand::Pair && MissComedy == 2, "원 페어가 없으면 스타는 못 만들고 원 페어 하나가 모자람 (OR 레시피 없음), 희비극은 둘");
+			Expect(B2.empty() && MissStar == 1 && Miss == EPDHand::FullHouse && MissComedy == 0 && G.JokerMissing(EPDJoker::Hatter) == 2, "풀하우스가 없으면 스타는 못 만들고 풀하우스 하나가 모자람 (OR 레시피 없음), 모자 장수는 둘, 희비극은 그대로");
 		}
 		// 합성 타워는 족보를 기억한다
 		G.Towers.clear();
