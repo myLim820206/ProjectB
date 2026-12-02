@@ -671,6 +671,13 @@ void SPDBoardWidget::PaintField(FCanvas& F, bool bStatic) const
 				F.Box(LX0, LY0, W, H, WithAlpha(LC, 0.22f));
 				F.Lines(FCanvas::RectPoints(LX0, LY0, W, H), LC, 1.2f);
 				F.TextCentered(Lv, P.X, LY0 + H / 2.f, FLinearColor::White, 10.f, true, W - 2.f);
+				const int32 Sk = StarSkillTier(T, &G.Mods); // ★ 레벨 스킬 (D-517): 딱지 오른쪽에 작은 금색 점 1 · 2개
+				for (int32 K = 0; K < Sk; ++K)
+				{
+					const FVector2f D(LX0 + W + 4.f + K * 6.f, LY0 + H / 2.f);
+					F.Box(D.X - 2.5f, D.Y - 2.5f, 5.f, 5.f, Hex(TEXT("06060b"), 0.85f));
+					F.Glow(FCanvas::CirclePoints(D, 1.8f, 8), Hex(TEXT("ffd96a")), 1.4f, 0.8f + 0.4f * Pulse);
+				}
 			}
 			if (T.JLevel < JokerMaxLevel)
 			{
@@ -956,6 +963,19 @@ void SPDBoardWidget::PaintField(FCanvas& F, bool bStatic) const
 		if ((E.SlowT > 0.f || E.StopT > 0.f) && !UseAtlas()) F.Lines(FCanvas::CirclePoints(P, bBoss ? 28.f : 15.f, 24), Hex(TEXT("8fe9ff"), 0.6f), 1.2f); // 아틀라스가 없을 때만 예전 고리 (D-178)
 		const float W = bBoss ? 44.f : 24.f, BY = P.Y - (bBoss ? 34.f : 22.f);
 		F.Box(P.X - W / 2.f, BY, W, 3.f, Hex(TEXT("ffffff"), 0.15f));
+		if (E.ArmorCutT > 0.f) // ★ 스킬 상태 (D-517): 방어력 깎임 = 금 간 방패 (체력 막대 왼쪽 위)
+		{
+			const FVector2f S0(P.X - W / 2.f - 1.f, BY - 7.f);
+			const FLinearColor Sc = Hex(TEXT("ffd96a"));
+			F.Lines({S0 + FVector2f(-4.f, -4.f), S0 + FVector2f(4.f, -4.f), S0 + FVector2f(4.f, 0.f), S0 + FVector2f(0.f, 4.5f), S0 + FVector2f(-4.f, 0.f), S0 + FVector2f(-4.f, -4.f)}, Sc, 1.3f);
+			F.Lines({S0 + FVector2f(0.5f, -4.f), S0 + FVector2f(-1.f, -1.f), S0 + FVector2f(1.f, 0.5f), S0 + FVector2f(-0.5f, 3.f)}, Hex(TEXT("ff6a6a")), 1.f);
+		}
+		if (E.WeakT > 0.f) // 약점 = 분홍 아래 화살표 (체력 막대 오른쪽 위)
+		{
+			const FVector2f A0(P.X + W / 2.f + 1.f, BY - 7.f);
+			F.Glow({A0 + FVector2f(0.f, -4.5f), A0 + FVector2f(0.f, 3.5f)}, JokerPink, 1.4f, 0.9f);
+			F.Glow({A0 + FVector2f(-3.f, 0.5f), A0 + FVector2f(0.f, 3.5f), A0 + FVector2f(3.f, 0.5f)}, JokerPink, 1.4f, 0.9f);
+		}
 		const float HpNow = FMath::Max(0.f, E.Hp / E.MaxHp), HpOld = FMath::Max(HpNow, HpShown.FindRef(E.Id));
 		if (HpOld > HpNow) F.Box(P.X - W / 2.f + W * HpNow, BY, W * (HpOld - HpNow), 3.f, Hex(TEXT("ffffff"), 0.85f)); // 방금 깎인 만큼
 		F.Box(P.X - W / 2.f, BY, W * HpNow, 3.f, EnemyColor(E.Type));
@@ -2044,12 +2064,20 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 			}
 			else if (T.IsJoker())
 			{
-				const float SynH = SynLines(false, 0.f, 0.f, 226.f) * 16.f;
+				const bool bStar = HasStarSkill(T.Joker); // ★ 레벨 스킬 두 줄 (D-517)
+				const float SkH = bStar ? 2.f * 28.f : 0.f;
+				const float SynH = SynLines(false, 0.f, 0.f, 226.f) * 16.f + SkH;
 				const FVector2f Pj = PlaceTip(246.f, 140.f + SynH);
 				const float JX = Pj.X, JY = Pj.Y;
 				F.Box(JX, JY, 246.f, 140.f + SynH, Hex(TEXT("06060b"), 0.94f));
 				F.Glow(FCanvas::RoundRectPoints(JX, JY, 246.f, 140.f + SynH, RadSmall), JokerPink, 1.2f, 0.4f);
-				SynLines(true, JX + 10.f, JY + 150.f, 226.f);
+				SynLines(true, JX + 10.f, JY + 150.f + SkH, 226.f);
+				if (bStar)
+				{
+					const int32 Tier = StarSkillTier(T, &G.Mods);
+					for (int32 K = 1; K <= 2; ++K)
+						F.Text(StarSkillLine(T.Joker - UpperBase, K, Tier >= K, G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 150.f + (K - 1) * 28.f, Tier >= K ? Hex(TEXT("ffd96a")) : Hex(TEXT("6a7286")), 10.f, 0, Tier >= K, 226.f);
+				}
 				F.Text(JokerTitle(T.Joker), JX + 10.f, JY + 18.f, IsUpperJoker(T.Joker) ? Gold : JokerPink, 12.f, 0, true, 226.f);
 				F.Text(PowLine, JX + 10.f, JY + 36.f, PowCol, 11.f, 0, true, 226.f);
 				// 조커도 공격력·연사·치명·사거리 (D-187): 일반 타워 툴팁과 같은 두 줄

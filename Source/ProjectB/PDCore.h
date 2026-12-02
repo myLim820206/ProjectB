@@ -159,6 +159,7 @@ struct FPDEffects
 	int Hand = -1;   // 들어간 족보 번호 (Synergies 안), 없으면 -1
 	int Chain = 1;
 	int CopyKey = -1; // 웃는 가면 조커: 따라 할 옆 타워 칸
+	int CopyKey2 = -1; // 웃음만 남은 고양이 Lv30 (D-517): 둘째로 강한 타워
 	int Kind = -1;    // 들어간 족보 종류 (EPDHand), 없으면 -1
 	int N = 0;        // 들어간 족보 장수
 	uint32_t Kinds = 0; // 들어간 족보 종류 전부 (1 << EPDHand). 카드 한 장이 여러 족보에 들 수 있다
@@ -295,6 +296,14 @@ inline bool IsUpperJoker(int Joker) { return Joker >= UpperBase && Joker < Upper
 bool JokerHas(int Joker, EPDJoker K);        // 그 조커이거나, 그 조커를 재료로 한 상위 조커
 EPDUpperSpecial JokerSpecial(int Joker);
 bool UpperStar(int U); // ★ 대표 11종 (D-333): 위력 합 ×1.8 (D-516, 레벨 조건 없음). 고유 능력 10종 + 바다코끼리와 목수
+// ★ 레벨 스킬 (D-517, DOC/design/49 2-2절): 조커 레벨 10 에 첫 스킬, 30 에 둘째 스킬. 다과회 초대장이 있으면 둘 다 3 낮다
+constexpr int StarSkillLv1 = 10, StarSkillLv2 = 30, StarSkillPrep = 3;
+constexpr float StarPctCap = 0.2f;     // 비율 피해 합 상한: 보스 한 마리당 최대 체력의 20%
+constexpr float QueenCutPct = 0.08f, QueenCutAt = 0.2f;   // 하트 여왕 Lv30: 보스 체력 20% 아래에서 8% 한 방 (보스마다 한 번)
+constexpr float JabPctHit = 0.005f, JabPctMax = 0.1f;     // 재버워키 Lv30: 맞힐 때마다 0.5%, 보스마다 최대 10%
+constexpr float ArmorCutStep = 0.3f, ArmorCutMax = 0.6f, ArmorCutTime = 4.f; // 바다코끼리 Lv30: 방어력 −30% 4초, 두 번까지
+constexpr float StarWeak = 0.3f;       // 약점: 받는 피해 +30% (가장 센 것 하나만)
+int StarSkillTier(const FPDTower& T, const FPDTreeMods* Tree); // 0 · 1 · 2 (★ 상위 조커가 아니면 0)
 // 조커 재료 묶음 (D-487): 족보·합성 타워(레벨 2+) 2~4개가 한 조커의 레시피와 정확히 맞을 때.
 // 판 어디에 있어도 된다 (D-195, 예전엔 서로 맞닿아야 했다). 재료가 많은 레시피를 먼저, 같은 개수끼리는 족보 기본값 합이 낮은 것부터
 struct FPDJokerGroup
@@ -479,6 +488,12 @@ struct FPDEnemy
 	int Link = 0;        // 쌍둥이 짝 Id
 	int Borrow = -1;     // 더 하우스가 빌린 능력 (EPDEnemy)
 	float Res[4] = {0.f, 0.f, 0.f, 0.f}; // 카드 카운터 무늬 내성
+	// ★ 레벨 스킬 상태 (D-517)
+	float ArmorCut = 0.f, ArmorCutT = 0.f; // 방어력 깎기 비율 · 남은 시간 (바다코끼리 Lv30)
+	float Weak = 0.f, WeakT = 0.f;         // 약점: 받는 피해 +비율 · 남은 시간 (트위들 · 흰 토끼 Lv30, 홍학 크로케)
+	float PctDealt = 0.f, JabPct = 0.f;    // 이 보스에게 준 비율 피해 합 · 그중 재버워키 몫 (최대 체력 비율)
+	bool bQueenCut = false;                // 하트 여왕 Lv30 을 이미 맞았나
+	uint8_t TwSuits = 0; float TwT = 0.f;  // 트위들 Lv30: 5초 안에 받은 광대 무늬 (비트)
 	bool Untargetable() const { return (Type == EPDEnemy::Phantom || Borrow == (int)EPDEnemy::Phantom) && StateT > 0.f; }
 };
 
@@ -511,19 +526,20 @@ struct FPDProjectile
 	bool bJokerSrc = false;     // 쏠 때 조커였나 (날아가는 사이 그 칸이 조커가 되거나 재료로 사라져도 처치 경험치는 쏜 때 기준, #67)
 	bool bHand = false;
 	EPDSuit Suit = EPDSuit::Spade;
+	int8_t ClownSuit = -1;      // 트위들 Lv30 (D-517): 이 발사체의 광대 무늬
 };
 
 // ---------------------------------------------------------------- 화면 연출용 사건 (위젯이 꺼내 파티클을 만든다)
 struct FPDEvent
 {
-	enum class EKind : uint8_t { Shot, Splash, Kill, Leak, Place, Synergy, WaveStart, WaveClear, GameOver, Discard, Reward, Fuse, JokerFuse, Feed, Bell, Star, TreeBuy, Impact, BossSkill, JokerMerge, JokerXp, LevelUp, RunClear, Lucky } Kind = EKind::Shot; // BossSkill: Enemy=보스, X·Y=보스 위치, X2·Y2=대상(파괴자: 기절한 타워 칸)
+	enum class EKind : uint8_t { Shot, Splash, Kill, Leak, Place, Synergy, WaveStart, WaveClear, GameOver, Discard, Reward, Fuse, JokerFuse, Feed, Bell, Star, TreeBuy, Impact, BossSkill, JokerMerge, JokerXp, LevelUp, RunClear, Lucky, StarSkill } Kind = EKind::Shot; // BossSkill: Enemy=보스, X·Y=보스 위치, X2·Y2=대상(파괴자: 기절한 타워 칸)
 	float X = 0.f, Y = 0.f, X2 = 0.f, Y2 = 0.f, R = 0.f;
 	EPDSuit Suit = EPDSuit::Spade;
 	EPDEnemy Enemy = EPDEnemy::Normal;
 	EPDHand Hand = EPDHand::Pair;
 	int Lv = 1;       // Shot·Impact: 쏜 타워 레벨 (그림 진화)
 	float Dmg = 0.f;  // Shot(즉시 발사체)·Impact: 목표에 준 피해 (화면의 피해 숫자)
-	int A = 0, B = 0; // Synergy: A=장수, B=연쇄 / WaveStart: A=웨이브, B=보스 여부, Enemy=보스 종류 / Leak: A=잃은 목숨 / WaveClear: A=받은 카드 / Reward: A=조커면 1, B=번호 / Fuse: A=새 레벨, B=합친 장수, X·Y=합쳐진 칸 / JokerFuse: A=조커 종류, B=처음 만듦 여부 / Feed: 먹은 조커마다 하나, X·Y=조커 칸, A=새 레벨, B=오른 레벨 수, R=얻은 경험치, Lv=먹은 조커 수, Dmg=그중 몇 번째 (D-494) / Bell·Star: X·Y=조커 칸, R=범위 / Kill: A=번 골드 / TreeBuy: A=노드 / Shot: A=족보 타워, B=치명타 횟수, R=발사체 종류(EPDShot) / Impact: 발사체가 닿음, R=종류, B=치명타 횟수, X2·Y2=날아온 속도 / Lucky: X·Y=기다리던 칸, A=숫자, Suit=무늬 (D-490)
+	int A = 0, B = 0; // Synergy: A=장수, B=연쇄 / WaveStart: A=웨이브, B=보스 여부, Enemy=보스 종류 / Leak: A=잃은 목숨 / WaveClear: A=받은 카드 / Reward: A=조커면 1, B=번호 / Fuse: A=새 레벨, B=합친 장수, X·Y=합쳐진 칸 / JokerFuse: A=조커 종류, B=처음 만듦 여부 / Feed: 먹은 조커마다 하나, X·Y=조커 칸, A=새 레벨, B=오른 레벨 수, R=얻은 경험치, Lv=먹은 조커 수, Dmg=그중 몇 번째 (D-494) / Bell·Star: X·Y=조커 칸, R=범위 / Kill: A=번 골드 / TreeBuy: A=노드 / Shot: A=족보 타워, B=치명타 횟수, R=발사체 종류(EPDShot) / Impact: 발사체가 닿음, R=종류, B=치명타 횟수, X2·Y2=날아온 속도 / Lucky: X·Y=기다리던 칸, A=숫자, Suit=무늬 (D-490) / StarSkill: X·Y=조커 칸, A=열린 스킬 (1 · 2), B=상위 조커 번호 (D-517)
 };
 
 enum class EPDPhase : uint8_t { Title, Build, Wave, Reward, Over, Clear }; // Reward: 부적 창에서 고르는 중, Clear: 모드 목표 웨이브를 넘김 (D-229)
@@ -589,6 +605,8 @@ class FPDGame
 {
 public:
 	explicit FPDGame(uint32_t Seed = 0);
+	float PctHit(FPDEnemy& E, float Frac, float& Dmg); // 보스 비율 피해 (상한 20%): Dmg 에 더하고 실제로 준 비율을 돌려준다
+	static void Weaken(FPDEnemy& E, float Amt, float T) { E.Weak = E.WeakT > 0.f ? std::max(E.Weak, Amt) : Amt; E.WeakT = std::max(E.WeakT, T); } // 약점: 가장 센 것 하나만
 	FPDEnemy SpawnTestEnemy(EPDEnemy T, float BaseHp, int W) { return MakeEnemy(T, BaseHp, W); } // 시험용
 	void UpdateProjectilesForTest(float Dt) { UpdateProjectiles(Dt); } // 시험용: 발사체만 움직인다
 	const std::vector<FPDEnemy>& PendingForTest() const { return Pending; } // 시험용
@@ -741,7 +759,7 @@ private:
 	void EndWave();
 	void Hit(FPDEnemy& E, float Dmg, float Slow);
 	int AddXp(float Amount, bool bBonus = true); // 경험치를 더하고 레벨업 (bBonus = 트리 경험치 덤 적용)
-	void Fire(const FPDTower& T, FPDEnemy& Target, float Dmg, float Splash, float Slow, int Crits);
+	void Fire(const FPDTower& T, FPDEnemy& Target, float Dmg, float Splash, float Slow, int Crits, int ClownSuit = -1); // ClownSuit: 트위들 Lv30 이 셀 광대 무늬
 	bool InPlay() const { return Phase == EPDPhase::Build || Phase == EPDPhase::Wave; } // 설치·합성·구매를 할 수 있는 단계
 	void AddFreshDeck(); // 52장 한 벌을 덱에 넣고 섞는다
 	void Explode(const FPDProjectile& P, FPDEnemy* Target);
@@ -756,6 +774,9 @@ private:
 	void BossEvent(const FPDEnemy& E, float X2 = 0.f, float Y2 = 0.f);
 	float SpawnT = 0.f;
 	int NextId = 1;
+	void StarSkillNote(const FPDTower& J, int OldTier); // ★ 스킬이 새로 열렸으면 사건 StarSkill + 소리 (D-517)
+	bool StarOnBoard(EPDUpperSpecial Sp, int Tier) const; // 그 ★ 가 판 위에 스킬 단계 Tier 이상으로 있나
+	int HitClown = -1; // 지금 피해의 광대 무늬 (트위들 Lv30, -1 = 없음)
 	int HitSrc = -1; // 지금 피해를 주는 타워 칸 키 (처치 경험치를 줄 조커, -1 = 모름)
 	bool bHitJoker = false; // 지금 피해를 주는 게 조커인가 (쏠 때 기준, #67)
 	bool bReapply = false; // 조커 레벨업으로 족보 효과를 다시 계산해야 함

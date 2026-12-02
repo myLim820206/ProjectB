@@ -389,6 +389,51 @@ J 타워 공격력 +80%	J tower damage +80%	J タワー攻撃力 +80%	J 塔攻�
 판 전체 피해의 무늬가 번갈아: ♥ 차례 위력 ×2, ♣ 차례 판 전체 둔화	Board-wide hits cycle suits: ♥ turn power ×2, ♣ turn slows the whole board	盤面全体攻撃のスートが交代: ♥ の番は威力 ×2、♣ の番は盤面全体を減速	全场伤害的花色轮换: ♥ 轮威力 ×2，♣ 轮全场减速	全場傷害的花色輪換: ♥ 輪威力 ×2，♣ 輪全場減速	PDBoardDraw.h
 판 위 같은 무늬 중 가장 강한 타워를 따라 함	Copies the strongest tower of the same suit on the board	盤面の同じスートで最も強いタワーをまねる	模仿场上同花色中最强的塔	模仿場上同花色中最強的塔	PDBoardDraw.h
 주변에서 가장 빠른 타워를 따라 함	Copies the fastest tower nearby	周囲で最も速いタワーをまねる	模仿周围最快的塔	模仿周圍最快的塔	PDBoardDraw.h
+말다툼	Quarrel	口げんか	争吵	爭吵	PDBoardDraw.h
+셋째 형제	Third Brother	三人目の兄弟	第三兄弟	第三兄弟	PDBoardDraw.h
+거울 반사	Mirror Bounce	鏡の反射	镜面反射	鏡面反射	PDBoardDraw.h
+빨라진 거울	Quicker Mirror	速まる鏡	加速之镜	加速之鏡	PDBoardDraw.h
+끝나지 않는 6시	Forever Six O'Clock	終わらない6時	永远的六点	永遠的六點	PDBoardDraw.h
+자리 바꿔!	Move Down!	席替えだ!	换座位!	換座位!	PDBoardDraw.h
+늦었어!	I'm Late!	遅刻だ!	要迟到了!	要遲到了!	PDBoardDraw.h
+회중시계 태엽	Wind the Watch	懐中時計のねじ	上紧怀表	上緊懷錶	PDBoardDraw.h
+제자리 달리기	Running in Place	その場で走る	原地奔跑	原地奔跑	PDBoardDraw.h
+여왕의 행차	Royal Procession	女王の行進	女王出巡	女王出巡	PDBoardDraw.h
+바닷가재 춤	Lobster Quadrille	ロブスターのカドリール	龙虾方块舞	龍蝦方塊舞	PDBoardDraw.h
+바닷가 학교	School by the Sea	海の学校	海边学校	海邊學校	PDBoardDraw.h
+사라지는 고양이	Vanishing Cat	消える猫	消失的猫	消失的貓	PDBoardDraw.h
+넓어지는 미소	Widening Grin	広がる笑み	扩大的笑容	擴大的笑容	PDBoardDraw.h
+굴 껍데기 벗기기	Shucking Oysters	牡蠣の殻むき	剥牡蛎壳	剝牡蠣殼	PDBoardDraw.h
+굴 더 주세요	More Oysters	牡蠣のおかわり	再来点牡蛎	再來點牡蠣	PDBoardDraw.h
+목을 쳐라!	Off With Its Head!	首をはねよ!	砍掉它的头!	砍掉它的頭!	PDBoardDraw.h
+화난 여왕	Furious Queen	怒れる女王	愤怒的女王	憤怒的女王	PDBoardDraw.h
+당밀 우물	Treacle Well	糖蜜の井戸	糖浆井	糖漿井	PDBoardDraw.h
+꾸벅꾸벅	Nodding Off	うとうと	打瞌睡	打瞌睡	PDBoardDraw.h
+보팔 검	Vorpal Blade	ヴォーパルの剣	斩首剑	斬首劍	PDBoardDraw.h
+불타는 눈	Eyes of Flame	燃える目	燃烧之眼	燃燒之眼	PDBoardDraw.h
+서로 다른 무늬 공격을 5초 안에 둘 맞은 적은 5초간 받는 피해 +30%	Enemies hit by two different suit attacks within 5s take 30% more damage for 5s	5秒以内に異なるスートの攻撃を2つ受けた敵は5秒間被ダメージ+30%	5秒内受到两种不同花色攻击的敌人，5秒内受到伤害+30%	5秒內受到兩種不同花色攻擊的敵人，5秒內受到傷害+30%	PDBoardDraw.h
+한 적 더 동시에 공격 (다음 무늬로)	Attacks one more enemy at once (with the next suit)	さらに1体を同時に攻撃 (次のスートで)	同时多攻击一个敌人 (使用下一花色)	同時多攻擊一個敵人 (使用下一花色)	PDBoardDraw.h
+판 전체 피해가 한 번 더 (두 번째는 다음 무늬)	Board-wide damage hits once more (second hit uses the next suit)	全体ダメージがもう1回 (2回目は次のスート)	全场伤害再来一次 (第二次为下一花色)	全場傷害再來一次 (第二次為下一花色)	PDBoardDraw.h
+판 전체 피해 1초 → 0.7초마다	Board-wide damage every 1s → 0.7s	全体ダメージ 1秒 → 0.7秒ごと	全场伤害 每1秒 → 每0.7秒	全場傷害 每1秒 → 每0.7秒	PDBoardDraw.h
+주변 타워 공격력 덤 1.5배 + 연사 +30%	Nearby tower attack bonus ×1.5 + fire rate +30%	周囲のタワー攻撃力ボーナス1.5倍 + 連射+30%	周围塔攻击加成×1.5 + 射速+30%	周圍塔攻擊加成×1.5 + 射速+30%	PDBoardDraw.h
+주변 8칸 → 7×7 칸	Nearby 8 cells → 7×7 cells	周囲8マス → 7×7マス	周围8格 → 7×7格	周圍8格 → 7×7格	PDBoardDraw.h
+멈춘 적은 3초간 받는 피해 +30%	Stopped enemies take 30% more damage for 3s	止まった敵は3秒間被ダメージ+30%	被定住的敌人3秒内受到伤害+30%	被定住的敵人3秒內受到傷害+30%	PDBoardDraw.h
+10초 → 7초마다 멈춤	Stops every 10s → 7s	10秒 → 7秒ごとに停止	每10秒 → 每7秒定住	每10秒 → 每7秒定住	PDBoardDraw.h
+판 위 같은 무늬 타워 연사 +40%	Same-suit towers on the board fire rate +40%	盤上の同じスートのタワー連射+40%	场上同花色塔射速+40%	場上同花色塔射速+40%	PDBoardDraw.h
+같은 무늬 공격력 덤 +60% → +100%	Same-suit attack bonus +60% → +100%	同じスートの攻撃力ボーナス +60% → +100%	同花色攻击加成 +60% → +100%	同花色攻擊加成 +60% → +100%	PDBoardDraw.h
+따라 하는 공격을 한 번에 두 발	Fires the copied attack twice at once	まねした攻撃を一度に2発	模仿的攻击一次发射两发	模仿的攻擊一次發射兩發	PDBoardDraw.h
+주변 연사 덤 1.5배	Nearby fire rate bonus ×1.5	周囲の連射ボーナス1.5倍	周围射速加成×1.5	周圍射速加成×1.5	PDBoardDraw.h
+가장 강한 타워 둘을 동시에 따라 함	Copies the two strongest towers at once	最強のタワー2つを同時にまねる	同时模仿最强的两座塔	同時模仿最強的兩座塔	PDBoardDraw.h
+따라 하는 공격 위력 +50%	Copied attack power +50%	まねした攻撃の威力+50%	模仿攻击威力+50%	模仿攻擊威力+50%	PDBoardDraw.h
+맞힌 적 방어력 −30% 4초 (두 번 쌓여 최대 −60%, 보스 포함)	Hit enemies lose 30% armor for 4s (stacks twice up to −60%, bosses too)	命中した敵の防御力−30% 4秒 (2回重なり最大−60%、ボス含む)	命中的敌人护甲−30% 4秒 (可叠加两次，最多−60%，含首领)	命中的敵人護甲−30% 4秒 (可疊加兩次，最多−60%，含首領)	PDBoardDraw.h
+다섯 적 동시에 공격	Attacks five enemies at once	5体を同時に攻撃	同时攻击五个敌人	同時攻擊五個敵人	PDBoardDraw.h
+보스 체력이 20% 아래로 내려가면 보스 최대 체력 8% 한 방 (보스마다 한 번)	When a boss falls below 20% HP, strikes for 8% of its max HP (once per boss)	ボスの体力が20%を下回ると最大体力の8%の一撃 (ボスごとに1回)	首领生命低于20%时，造成其最大生命8%的一击 (每个首领一次)	首領生命低於20%時，造成其最大生命8%的一擊 (每個首領一次)	PDBoardDraw.h
+즉시 처치 체력 15% → 25%	Instant kill threshold 15% → 25% HP	即死ライン 体力15% → 25%	斩杀线 生命15% → 25%	斬殺線 生命15% → 25%	PDBoardDraw.h
+멈춤이 판 전체로 (보스는 멈춤 대신 1.5초 둔화 50%)	Stop covers the whole board (bosses are instead slowed by half for 1.5s)	停止が盤全体に (ボスは停止の代わりに1.5秒 50%減速)	定住扩展到全场 (首领改为减速50% 1.5秒)	定住擴展到全場 (首領改為減速50% 1.5秒)	PDBoardDraw.h
+멈춤 주기 25% 짧게	Stop cooldown −25%	停止の周期が25%短く	定住周期缩短25%	定住週期縮短25%	PDBoardDraw.h
+보스 방어력 무시 + 보스를 맞힐 때마다 최대 체력 0.5% 추가 (보스마다 10% 까지)	Ignores boss armor + each boss hit deals 0.5% of max HP extra (up to 10% per boss)	ボスの防御力無視 + ボスに当てるたび最大体力0.5%追加 (ボスごとに10%まで)	无视首领护甲 + 每次命中首领追加其最大生命0.5% (每个首领最多10%)	無視首領護甲 + 每次命中首領追加其最大生命0.5% (每個首領最多10%)	PDBoardDraw.h
+보스에게 +50% → +100%	+50% → +100% vs bosses	ボスに +50% → +100%	对首领 +50% → +100%	對首領 +50% → +100%	PDBoardDraw.h
+ (Lv%d 에 열림)	 (unlocks at Lv%d)	 (Lv%dで解放)	 (Lv%d解锁)	 (Lv%d解鎖)	PDBoardDraw.h
 광대	Jester	道化師	小丑	小丑	PDBoardDraw.h
 모자 장수	Hatter	帽子屋	帽匠	帽匠	PDBoardDraw.h
 웃는 가면	Smiling Mask	笑う仮面	笑面具	笑面具	PDBoardDraw.h
@@ -409,6 +454,7 @@ J 타워 공격력 +80%	J tower damage +80%	J タワー攻撃力 +80%	J 塔攻�
 사거리 무한: 가장 앞선 적 저격	Infinite range: snipes the lead enemy	射程無限: 先頭の敵を狙撃	射程无限: 狙击最前面的敌人	射程無限: 狙擊最前面的敵人	PDBoardDraw.h
 8초마다 종: 사거리 안 적 1.5초 멈춤	Bell every 8s: freezes enemies in range for 1.5s	8秒ごとに鐘: 射程内の敵を1.5秒止める	每8秒敲钟: 射程内敌人停止1.5秒	每8秒敲鐘: 射程內敵人停止1.5秒	PDBoardDraw.h
 판 전체 레이저: 모든 적에게 피해	Board-wide laser: hits every enemy	盤全体レーザー: 全ての敵にダメージ	全场激光: 伤害所有敌人	全場雷射: 傷害所有敵人	PDBoardDraw.h
+멈춘 적이 받는 피해 +30%	Stopped enemies take 30% more damage	止まった敵の被ダメージ+30%	被定住的敌人受到伤害+30%	被定住的敵人受到傷害+30%	PDBoardDraw.h
 로열	Royal	ロイヤル	皇家	皇家	PDBoardDraw.h
 스티플	St. Flush	ストフラ	同花顺	同花順	PDBoardDraw.h
 레시피의 족보를 모두 골라 맞으면 조커 · 판 어디에 있어도 된다 · 재료가 적을수록 귀한 족보	Pick every hand in the recipe to make a Joker · they can be anywhere on the board · fewer ingredients means rarer hands	レシピの役をすべて選べばジョーカー · 盤のどこにあってもよい · 材料が少ないほど珍しい役	选齐配方中的所有牌型即成小丑 · 在棋盘任何位置都行 · 材料越少, 牌型越稀有	選齊配方中的所有牌型即成小丑 · 在棋盤任何位置都行 · 材料越少, 牌型越稀有	PDBoardDraw.h
@@ -517,6 +563,7 @@ J 타워 공격력 +80%	J tower damage +80%	J タワー攻撃力 +80%	J 塔攻�
 카드 +%d%s	Cards +%d%s	カード +%d%s	卡牌 +%d%s	卡牌 +%d%s	PDBoardFx.cpp
  (손패 가득)	 (hand full)	 (手札いっぱい)	 (手牌已满)	 (手牌已滿)	PDBoardFx.cpp
 행운의 한 장! %s %s	Lucky card! %s %s	ラッキーな一枚! %s %s	幸运之牌! %s %s	幸運之牌! %s %s	PDBoardFx.cpp
+★ 스킬: %s	★ Skill: %s	★ スキル: %s	★ 技能: %s	★ 技能: %s	PDBoardFx.cpp
 조커: %s!	Joker: %s!	ジョーカー: %s!	小丑: %s!	小丑: %s!	PDBoardFx.cpp
 새로 발견! (J: 도감)	New discovery! (J: Codex)	新発見! (J: 図鑑)	新发现! (J: 图鉴)	新發現! (J: 圖鑑)	PDBoardFx.cpp
 조커 레벨 %d!	Joker Lv %d!	ジョーカーレベル %d!	小丑等级 %d!	小丑等級 %d!	PDBoardFx.cpp
