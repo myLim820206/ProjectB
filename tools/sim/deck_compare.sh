@@ -3,6 +3,7 @@
 #   tools/sim/deck_compare.sh <결과 폴더> [판 수, 기본 80] [동시 프로세스 수]
 #   python3 tools/sim/deck_compare.py <결과 폴더> > 표.md
 # 갈래: on = 덱 칵테일 켬 (봇은 나오면 먼저 마시고, 문양은 BestDeckSuit), off = 보상에 안 나옴 (예전 판과 같음)
+#       late = 덱 칵테일 켬, 봇은 먼저 마시지 않고 보상 순서대로 (QA 51, DC_GROUPS="on off late" 로 고름)
 # 모드 0 = 30, 1 = 60, 2 = 100, 3 = 무한 (무한은 판 수의 절반). 줄: STUDY · DECK · UPOSS (upper_chance.py 로도 읽힘)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -20,13 +21,14 @@ LIST="$OUT/jobs.txt"
 : > "$LIST"
 for G in ${DC_GROUPS:-on off}; do
 	D=1; [ "$G" = off ] && D=0
+	F=1; [ "$G" = late ] && F=0
 	for M in ${DC_MODES:-3 2 1 0}; do # 오래 걸리는 것부터
 		C=$N; [ "$M" = 3 ] && C=$((N / 2))
-		for ((S = 0; S < C; ++S)); do echo "$G $M $S $D" >> "$LIST"; done
+		for ((S = 0; S < C; ++S)); do echo "$G $M $S $D $F" >> "$LIST"; done
 	done
 done
 echo "일감 $(wc -l < "$LIST")개, 동시 $PAR, 커밋 $(git -C "$ROOT" rev-parse --short HEAD)"
 git -C "$ROOT" rev-parse --short HEAD > "$OUT/commit.txt"
-# study <모드> 강화0 해금0 조커-1 <씨앗> 똑똑한1 노림0 문턱0 SF노림0 행운1 조커덤10 증가율0(기본) 상위-1 상위합침0 같은합침0 배율0 <덱 칵테일>
-xargs -P "$PAR" -L 1 bash -c 'f="'"$OUT"'/$0-m$1-s$2.txt"; [ -s "$f" ] && grep -q "^DECK" "$f" && exit 0; "'"$BIN"'" 1 study $1 0 0 -1 $2 1 0 0 0 1 10 0 -1 0 0 0 $3 | grep -E "^(UPOSS|STUDY|STUCK|DECK)" > "$f.tmp" && mv "$f.tmp" "$f"' < "$LIST"
+# study <모드> 강화0 해금0 조커-1 <씨앗> 똑똑한1 노림0 문턱0 SF노림0 행운1 조커덤10 증가율0(기본) 상위-1 상위합침0 같은합침0 배율0 <덱 칵테일> <덱 칵테일 먼저>
+xargs -P "$PAR" -L 1 bash -c 'f="'"$OUT"'/$0-m$1-s$2.txt"; [ -s "$f" ] && grep -q "^DECK" "$f" && exit 0; "'"$BIN"'" 1 study $1 0 0 -1 $2 1 0 0 0 1 10 0 -1 0 0 0 $3 $4 | grep -E "^(UPOSS|STUDY|STUCK|DECK)" > "$f.tmp" && mv "$f.tmp" "$f"' < "$LIST"
 echo "끝"

@@ -2267,6 +2267,7 @@ static bool GAimSF = false;      // 스트레이트 플러시 노림 (D-490): �
 static bool GLuckyOn = true;     // 행운의 한 장 켬 (QA: 끈 판과 비교)
 static float GJokerBonus = JokerBonus; // 조커 덤 갈래 (D-492)
 static float GModeGrowth = 0.f; // 15웨이브 뒤 체력 증가율 갈래 (D-492), 0 이면 모드 기본값
+static bool GDeckFirst = true;  // 봇이 덱 칵테일을 먼저 마심 (끄면 다른 칵테일과 같이 보상 순서대로, QA 51)
 static bool GDeckOn = true;      // 덱 칵테일 (D-519) 켬: 보상에 나오고, 봇은 나오면 먼저 마신다. 끄면 보상에 안 나옴 (QA 있음/없음 비교)
 // 노림 봇이 지키는 칸: 행운의 한 장 줄(3 ~ 4장) + 판 위 스트레이트 플러시 · 로열 (모자 장수 · 스타 재료)
 static FPDLucky BotLine(const FPDGame& G, const FPDTowerMap& Tw)
@@ -2760,7 +2761,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 			{
 				int Pick = -1;
 				bool bDeckOffer = false;
-				for (int I = 0; I < (int)G.Rewards.size() && !bNoReward; ++I) if (G.Rewards[I].bCharm && IsDeckCharm(G.Rewards[I].Id)) { if (Pick < 0) Pick = I; bDeckOffer = true; } // 덱 칵테일을 먼저 (D-519): 문양은 BestDeckSuit
+				for (int I = 0; I < (int)G.Rewards.size() && !bNoReward; ++I) if (G.Rewards[I].bCharm && IsDeckCharm(G.Rewards[I].Id)) { if (Pick < 0 && GDeckFirst) Pick = I; bDeckOffer = true; } // 덱 칵테일을 먼저 (D-519): 문양은 BestDeckSuit
 				DeckOffer += bDeckOffer;
 				for (int I = 0; I < (int)G.Rewards.size() && !bNoReward && Pick < 0; ++I) if (G.Rewards[I].bCharm) { Pick = I; break; }
 				if (Pick >= 0 && G.Rewards[Pick].bCharm && IsDeckCharm(G.Rewards[Pick].Id)) DeckPick[G.Rewards[Pick].Id == (int)EPDCharm::Blend] = G.Wave;
@@ -2874,6 +2875,7 @@ int main(int Argc, char** Argv)
 		GNoSameMerge = Argc > 17 && std::atoi(Argv[17]) != 0; // 같은 조커 안 합침 (D-515 재측정)
 		GMergeK = Argc > 18 ? (float)std::atof(Argv[18]) : 0.f; // 같은 조커 합치기 배율 갈래
 		GDeckOn = Argc > 19 ? std::atoi(Argv[19]) != 0 : true; // 덱 칵테일 켬 1 / 끔 0 (D-519 있음/없음 비교)
+		GDeckFirst = Argc > 20 ? std::atoi(Argv[20]) != 0 : true; // 봇 덱 칵테일 먼저 1 / 보상 순서대로 0 (QA 51)
 		BotTest(Runs, false, false, true, true, true, GBotUpgLv > 0);
 	}
 	else if (Runs > 0) { BotTest(Runs, false); BotTest(Runs, false, false, true); BotTest(Runs, false, false, true, true); BotTest(Runs, false, false, true, true, true); BotTest(Runs, false, false, true, true, true, true); BotTest(Runs, false, true); BotTest(Runs, true); }
