@@ -30,6 +30,7 @@
 | [49-merge-rebalance-star-skills.md](49-merge-rebalance-star-skills.md) | 기획안 (확정 D-516 · D-517): 같은 조커 합치기 ×1.1 · 레벨 평균, 상위 ×1.5 · ★ ×1.8 레벨 조건 없음, ★ 레벨 10 · 30 스킬 22개 |
 | [50-deck-suit-cocktails.md](50-deck-suit-cocktails.md) | 기획안 (확정 D-519): 덱에 문양을 더하는 칵테일 2종 (더블 샷 = 13장 추가 · 블렌드 = 13장 바꾸기, 마신 뒤 문양 고르기), 남은 장수 표시 · 시너지 · 족보 배수 대략 값 · 밸런스 순서 |
 | [51-qa-overall-d514-d519.md](51-qa-overall-d514-d519.md) | QA 보고서: 오늘 바뀐 것 전반 (D-514 ~ D-519). 멈춤 0 · 시험 통과 · 5개 언어 이상 없음. P1 덱 칵테일을 먼저 마시면 100 모드 34 → 24%, P1 광대 · 모자 장수 · 스타 상위 16종 여전히 0 ~ 2%, ★ 게임체인저 약함 |
+| [53-rare-joker-recipes.md](53-rare-joker-recipes.md) | 기획안 (시안): 광대 · 모자 장수 · 스타 레시피를 트리플 둘 · 풀하우스 둘 · 포카드+풀하우스로. 족보 규칙은 그대로, 상위 16종 중 9종이 100 모드 4 ~ 29% 로 열림 |
 | [27-joker-not-wild.md](27-joker-not-wild.md) | 조커는 족보에 안 들어간다 (만능 제거) + 시작 자리바꿈 2번 (확정, D-489) |
 | [28-hatter-star-harlequin.md](28-hatter-star-harlequin.md) | 모자 장수 · 스타 성능 상향 + 행운의 한 장(스트레이트 플러시 노림), 할리퀸 투 페어 (확정, D-490) |
 | [22-bosses.md](22-bosses.md) | 보스 확장 |
