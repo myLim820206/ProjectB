@@ -657,6 +657,7 @@ public:
 	int DeckCharmSuit(int J) const { return J == (int)EPDCharm::DoubleShot ? DeckSuit[0] : J == (int)EPDCharm::Blend ? DeckSuit[1] : -1; }
 	int DeckCycle() const { return DeckSet.empty() ? 52 : (int)DeckSet.size(); } // 한 바퀴 장수
 	std::array<int, 4> DeckLeftBySuit() const;  // 지금 덱에 남은 문양별 장수 (와일드 제외)
+	int DeckWildLeft() const;                    // 지금 덱에 남은 와일드 (손패가 가득일 때 받은 와일드 보상, QA 55)
 	std::array<int, 4> DeckCycleBySuit() const; // 한 바퀴 문양별 장수
 	int DeckSuitAfter(int J, int Suit, int* OutCycle = nullptr) const; // 그 덱 칵테일을 Suit 로 마시면 한 바퀴의 그 문양 장수 (OutCycle = 한 바퀴 장수)
 	int BestDeckSuit() const; // 봇 · 문양을 안 고른 때: 판에 많은 문양, 문양 러버 · 무늬 큰길 · 같은 문양 칵테일 먼저 (D-519)

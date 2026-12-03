@@ -1775,6 +1775,15 @@ static void UnitTests()
 			for (int T = 0; T < 5; ++T) for (const FPDReward& R : W.RollRewards()) Off += R.bCharm && IsDeckCharm(R.Id);
 		}
 		Expect(Guar == 60 && Off == 0, "첫 칵테일 창에 덱 칵테일 한 칸 보장 (" + std::to_string(Guar) + "/60), 끄면 안 나옴");
+		// 손패가 가득일 때 받은 와일드는 덱으로: 문양 넷 + 와일드 = 덱 장수 (QA 55)
+		FPDGame Wd(45);
+		Wd.NewGame(true);
+		while ((int)Wd.Hand.size() < Wd.HandMax()) Wd.Hand.push_back({2, EPDSuit::Spade});
+		Wd.Phase = EPDPhase::Reward;
+		Wd.Rewards = {{false, (int)EPDInstant::Wild}};
+		Wd.TakeReward(0);
+		const std::array<int, 4> Lw = Wd.DeckLeftBySuit();
+		Expect(Wd.DeckWildLeft() == 1 && Lw[0] + Lw[1] + Lw[2] + Lw[3] + Wd.DeckWildLeft() == (int)Wd.Deck.size(), "덱 표시: 문양 넷 + 와일드 = 덱 장수 (손패 가득일 때 와일드 보상)");
 	}
 	{ // 포인트 구매
 		FPDGame G(5);

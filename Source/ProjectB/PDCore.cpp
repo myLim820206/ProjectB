@@ -1240,6 +1240,13 @@ std::array<int, 4> FPDGame::DeckLeftBySuit() const
 	return N;
 }
 
+int FPDGame::DeckWildLeft() const
+{
+	int N = 0;
+	for (const FPDCard& C : Deck) N += C.IsWild();
+	return N;
+}
+
 std::array<int, 4> FPDGame::DeckCycleBySuit() const
 {
 	if (DeckSet.empty()) return {13, 13, 13, 13};
