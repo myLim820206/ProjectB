@@ -1298,7 +1298,7 @@ bool SPDBoardWidget::HintTarget(int32 H, FBox2f& Out) const
 		if (PD::DemoBuild) for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) return Cells({M.Cells[0]});
 		return Row(JokerFilterId);
 	case EHint::Menu: case EHint::Codex: Out = FBox2f(FVector2f(SetOpenX, HudBtnY), FVector2f(SetOpenX + HudBtnS, HudBtnY + HudBtnS)); return true; // 톱니바퀴 (D-355)
-	case EHint::CellMenu: for (const auto& KV : Game.Towers) return Cells({KV.first}); return false;
+	case EHint::CellMenu: if (!Game.Towers.empty()) return Cells({Game.Towers.begin()->first}); return false;
 	case EHint::Upper: for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) return Cells({M.Cells[0]}); return Row(JokerFilterId); // 왕관 점 조커 칸, 없으면 '조커' 줄 (D-514)
 	default: return false;
 	}
