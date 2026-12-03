@@ -33,6 +33,7 @@
 | [53-rare-joker-recipes.md](53-rare-joker-recipes.md) | 확정 D-523: 광대 · 모자 장수 · 스타 레시피를 트리플 둘 · 풀하우스 둘 · 포카드+풀하우스로. 족보 규칙은 그대로, 상위 16종 중 9종이 100 모드 4 ~ 29% 로 열림 |
 | [54-qa-recipe-brand-d522-d523.md](54-qa-recipe-brand-d522-d523.md) | QA 보고서: D-523 레시피 뒤 광대 48 · 모자 장수 35 · 스타 20% (100), 클리어 99 · 69 · 30% · 무한 62 (목표 유지), ★ 게임체인저 +12%p. 여왕의 낙인 갈래 0 ~ 3%, 0.5% 유지 추천 |
 | [55-qa-deck-cocktail-before-after.md](55-qa-deck-cocktail-before-after.md) | QA 보고서: 더블 샷 · 블렌드 있음 / 없음 720판. 규칙 버그 0 (무작위 시험 90만 단계), 클리어 99 · 69 · 32% · 무한 62 (차이 잡음 범위), 조커 레벨 속도 그대로, ★ 3 ~ 4웨이브 일찍. P2 광대 66 → 48% (100) |
+| [56-deck-cocktail-instant-repeat.md](56-deck-cocktail-instant-repeat.md) | 시안 (D-524): 더블 샷 · 블렌드를 칸 안 쓰는 즉시 보상으로, 첫 창 보장 + 그 뒤 창마다 10%, 겹침 (더블 샷 3번 · 한 문양 3/4 상한), 덤 ×1.2 없앰, 족보 배수 대략 값 |
 | [27-joker-not-wild.md](27-joker-not-wild.md) | 조커는 족보에 안 들어간다 (만능 제거) + 시작 자리바꿈 2번 (확정, D-489) |
 | [28-hatter-star-harlequin.md](28-hatter-star-harlequin.md) | 모자 장수 · 스타 성능 상향 + 행운의 한 장(스트레이트 플러시 노림), 할리퀸 투 페어 (확정, D-490) |
 | [22-bosses.md](22-bosses.md) | 보스 확장 |
