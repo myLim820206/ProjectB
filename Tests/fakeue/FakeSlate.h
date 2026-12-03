@@ -284,6 +284,7 @@ class FCharacterEvent : public FInputEvent
 public:
 	TCHAR GetCharacter() const { return 0; }
 };
+enum class EGestureEvent : uint8 { None, Scroll, Magnify, Swipe, Rotate, LongPress, Count };
 class FPointerEvent : public FInputEvent
 {
 public:
@@ -294,6 +295,8 @@ public:
 	bool IsMouseButtonDown(FKey MouseButton) const { (void)MouseButton; return false; }
 	float GetWheelDelta() const { return 0.f; }
 	bool IsTouchEvent() const { return false; }
+	EGestureEvent GetGestureType() const { return EGestureEvent::None; }
+	const FVector2D& GetGestureDelta() const { static FVector2D D; return D; }
 };
 enum class EFocusCause : uint8 { Mouse, Navigation, SetDirectly, Cleared, OtherWidgetLostFocus, WindowActivate };
 enum class EInvalidateWidgetReason : uint8 { None = 0, Layout = 1, Paint = 2, Volatility = 4, ChildOrder = 8, RenderTransform = 16, Visibility = 32, AttributeRegistration = 64, Prepass = 128 };
@@ -347,6 +350,7 @@ public:
 	virtual FReply OnMouseButtonDoubleClick(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) { (void)MyGeometry; (void)MouseEvent; return FReply::Unhandled(); }
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) { (void)MyGeometry; (void)MouseEvent; return FReply::Unhandled(); }
 	virtual FReply OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) { (void)MyGeometry; (void)MouseEvent; return FReply::Unhandled(); }
+	virtual FReply OnTouchGesture(const FGeometry& MyGeometry, const FPointerEvent& GestureEvent) { (void)MyGeometry; (void)GestureEvent; return FReply::Unhandled(); }
 	virtual void OnMouseEnter(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) { (void)MyGeometry; (void)MouseEvent; }
 	virtual void OnMouseLeave(const FPointerEvent& MouseEvent) { (void)MouseEvent; }
 	virtual FCursorReply OnCursorQuery(const FGeometry& MyGeometry, const FPointerEvent& CursorEvent) const { (void)MyGeometry; (void)CursorEvent; return FCursorReply::Unhandled(); }
@@ -408,6 +412,19 @@ public:
 #define SNew(WidgetType, ...) TFakeSlateDecl<WidgetType>() <<= WidgetType::FArguments()
 #define SAssignNew(ExposeAs, WidgetType, ...) TFakeSlateDecl<WidgetType>().Expose(ExposeAs) <<= WidgetType::FArguments()
 
+namespace EWindowMode { enum Type { Fullscreen, WindowedFullscreen, Windowed, NumWindowModes }; } // FakeEngine.h 도 쓴다
+struct FPlatformRect { int32 Left = 0, Top = 0, Right = 0, Bottom = 0; };
+struct FMonitorInfo { FPlatformRect DisplayRect, WorkArea; bool bIsPrimary = false; };
+struct FDisplayMetrics { TArray<FMonitorInfo> MonitorInfo; };
+class SWindow : public SWidget
+{
+public:
+	FVector2D GetPositionInScreen() const { return FVector2D(); }
+	FVector2D GetSizeInScreen() const { return FVector2D(); }
+	float GetDPIScaleFactor() const { return 1.f; }
+	EWindowMode::Type GetWindowMode() const { return EWindowMode::Windowed; }
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry&, const FSlateRect&, FSlateWindowElementList&, int32 LayerId, const FWidgetStyle&, bool) const override { return LayerId; }
+};
 class FSlateApplication
 {
 public:
@@ -420,6 +437,8 @@ public:
 	float GetApplicationScale() const { return 1.f; }
 	double GetCurrentTime() const { return 0.0; }
 	float GetDeltaTime() const { return 0.f; }
+	TSharedPtr<SWindow> FindWidgetWindow(TSharedRef<const SWidget> InWidget) const { (void)InWidget; return TSharedPtr<SWindow>(); }
+	const FDisplayMetrics& GetCachedDisplayMetricsByRef() const { static FDisplayMetrics M; return M; }
 };
 
 class FWidgetRenderer

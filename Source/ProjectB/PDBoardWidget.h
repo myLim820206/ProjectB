@@ -28,6 +28,7 @@ public:
 	virtual FReply OnMouseButtonDoubleClick(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override; // 빠른 두 번째 클릭도 클릭으로 (숨은 채널 7번 등)
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override; // 잠금 해제 쪽 넘기기 (D-261), 트리 확대 (D-376)
+	virtual FReply OnTouchGesture(const FGeometry& MyGeometry, const FPointerEvent& GestureEvent) override; // 트랙패드 두 손가락 스크롤 (#195): 쪽 넘기기는 모아서 한 쪽씩, 확대는 움직인 만큼
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override; // 트리 끌기 끝 (D-376)
 
 	// 게임이 낸 소리를 꺼내 간다 (게임 모드가 매 프레임 재생)
@@ -590,6 +591,7 @@ private:
 	FString BannerText, BannerSub;
 	FLinearColor BannerCol = FLinearColor::White;
 	float Clock = 0.f;
+	float ScrollAcc = 0.f, ScrollPageT = -10.f; // 트랙패드 스크롤 모음 · 마지막 쪽 넘김 시각 (#195)
 	float TitleT = 0.f; // 시작 화면을 연 뒤 시간 (로고 켜짐 · 빠직, D-253)
 	// 회사 로고 부트 스플래시 (D-385): 게임을 켜면 시작 화면 위에 한 번. 누르면 넘김. SplashHold 뒤 SplashLen 까지 사라지며 시작 화면이 비친다
 	bool bSplash = true;
@@ -600,6 +602,7 @@ private:
 	mutable float ViewScale = 1.f;
 	mutable FVector2f ViewOffset = FVector2f(0.f, 0.f);
 	mutable FVector2f ViewSize = FVector2f(1280.f, 720.f);
+	float HiddenBottom = 0.f; // 창 아래 화면 밖으로 나간 높이 (로컬 단위). 노치 맥북 전체 화면에서 엔진은 창을 화면 높이로 알지만 실제 창은 노치 아래라 아래가 잘린다 (#196)
 
 	// 월드 이펙트 요청 큐 (게임 모드가 매 프레임 꺼내 감)
 	TArray<FWorldFx> WorldFx;

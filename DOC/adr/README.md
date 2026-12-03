@@ -69,3 +69,4 @@
 | D-522 | [★ 상위 조커 공통: 적 최대 체력 비례 추가 피해 (100 모드 게임체인저)](D-522-star-max-hp-damage.md) | 확정 |
 | D-523 | [광대 · 모자 장수 · 스타 레시피: 판에서 나오는 큰 족보 둘](D-523-rare-joker-recipes.md) | 확정 |
 | D-524 | [더블 샷 · 블렌드를 칸 안 쓰는 즉시 보상으로, 낮은 확률로 다시 나옴](D-524-deck-cocktail-instant-repeat.md) | 확정 |
+| D-525 | [맥은 레티나 해상도 그대로 그린다 (HighDPI), 첫 실행 언어는 OS 언어](D-525-mac-retina-highdpi.md) | 확정 |
