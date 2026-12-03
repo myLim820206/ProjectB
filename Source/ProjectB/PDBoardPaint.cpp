@@ -267,8 +267,9 @@ int32 SPDBoardWidget::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedG
 	// 바탕은 칠하지 않는다: 뒤의 3D 월드(검은 바탕 + 나이아가라 + 블룸)가 비쳐 보여야 한다 (D-092, 월드 이펙트 층)
 	const auto LocalSize = AllottedGeometry.GetLocalSize(); // 엔진 버전에 따라 FVector2D 또는 FVector2f
 	const float SizeX = (float)LocalSize.X, SizeY = (float)LocalSize.Y;
-	const float Scale = FMath::Max(0.01f, FMath::Min(SizeX / DesignW, SizeY / DesignH));
-	const FVector2f Offset((SizeX - DesignW * Scale) / 2.f, (SizeY - DesignH * Scale) / 2.f);
+	const float VisY = FMath::Max(1.f, SizeY - HiddenBottom); // 노치 맥 전체 화면: 아래가 잘린 만큼 빼고 가운데 맞춤 (#196). 3D 월드 기준인 ViewSize 는 그대로
+	const float Scale = FMath::Max(0.01f, FMath::Min(SizeX / DesignW, VisY / DesignH));
+	const FVector2f Offset((SizeX - DesignW * Scale) / 2.f, (VisY - DesignH * Scale) / 2.f);
 	ViewScale = Scale;
 	ViewOffset = Offset;
 	ViewSize = FVector2f(SizeX, SizeY);

@@ -136,7 +136,15 @@ void SPDBoardWidget::HandleEvents()
 			FlashT = 0.4f;
 			FlashCol = Hex(TEXT("ff3a4a"));
 			PushWorldFx(EWorldFx::Leak, P, Hex(TEXT("ff3a4a")), 1.f);
-			Floats.Add({TrF(TEXT("목숨 -%d"), E.A), FVector2f(FX + Cols * CS - 60.f, FY + 40.f), 0.f, 1.2f, 20.f, Hex(TEXT("ff6a6a"))});
+		{
+			// 한꺼번에 새면 같은 자리에 글자가 수십 개 겹쳐 배속 표시를 덮었다 (#197): 떠 있는 "목숨 -N" 이 있으면 숫자만 더한다
+			const FVector2f At(FX + Cols * CS - 60.f, FY + 95.f); // 배속 표시(FY+30 ~ 48) 아래에서 떠오른다
+			const FLinearColor LifeCol = Hex(TEXT("ff6a6a"));
+			FFloatText* Same = nullptr;
+			for (FFloatText& Ft : Floats) if (Ft.Sum < 0.f && Ft.Col == LifeCol && FVector2f::Distance(Ft.P, At) < 1.f && Ft.T < Ft.MaxT * 0.8f) Same = &Ft;
+			if (Same) { Same->Sum -= (float)E.A; Same->S = TrF(TEXT("목숨 -%d"), FMath::RoundToInt(-Same->Sum)); Same->T = FMath::Min(Same->T, 0.15f); Same->Size = FMath::Min(26.f, Same->Size + 0.5f); }
+			else { FFloatText Ft{TrF(TEXT("목숨 -%d"), E.A), At, 0.f, 1.2f, 20.f, LifeCol}; Ft.Sum = -(float)E.A; Floats.Add(Ft); }
+		}
 			break;
 		case FPDEvent::EKind::Place:
 		{

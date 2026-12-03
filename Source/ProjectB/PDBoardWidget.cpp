@@ -505,7 +505,10 @@ void SPDBoardWidget::ApplyWindowMode(int32 Mode)
 	if (!U) return;
 	const EWindowMode::Type M = Settings.WindowMode == 1 ? EWindowMode::Fullscreen : Settings.WindowMode == 2 ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed;
 	U->SetFullscreenMode(M);
-	U->SetScreenResolution(M == EWindowMode::Windowed ? FIntPoint(1280, 720) : U->GetDesktopResolution());
+	// 창 모드 1280x720 은 화면 점 기준: 레티나 맥(HighDPI, #193)에서는 해상도가 픽셀이라 배율을 곱해야 창이 반으로 작아지지 않는다
+	float Dpi = 1.f;
+	if (FSlateApplication::IsInitialized()) if (const TSharedPtr<SWindow> Win = FSlateApplication::Get().FindWidgetWindow(AsShared())) Dpi = FMath::Max(1.f, Win->GetDPIScaleFactor());
+	U->SetScreenResolution(M == EWindowMode::Windowed ? FIntPoint(FMath::RoundToInt(1280.f * Dpi), FMath::RoundToInt(720.f * Dpi)) : U->GetDesktopResolution());
 	U->ApplySettings(false);
 	U->SaveSettings();
 }
@@ -605,6 +608,21 @@ void SPDBoardWidget::UpdatePreview()
 void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+	// 노치 맥북 전체 화면 (#196): 엔진은 창을 화면 전체 높이로 잡지만 macOS 는 창을 노치 아래로 내려 아래쪽이 화면 밖으로 나간다. 나간 높이를 재서 판을 보이는 곳 가운데에 둔다
+	HiddenBottom = 0.f;
+	if (const TSharedPtr<SWindow> Win = FSlateApplication::Get().FindWidgetWindow(AsShared()); Win.IsValid() && Win->GetWindowMode() != EWindowMode::Windowed)
+	{
+		const FVector2D WPos = Win->GetPositionInScreen(), WSize = Win->GetSizeInScreen();
+		const FDisplayMetrics& DM = FSlateApplication::Get().GetCachedDisplayMetricsByRef();
+		for (const FMonitorInfo& M : DM.MonitorInfo)
+		{
+			const double CX = WPos.X + WSize.X * 0.5;
+			if (CX < M.DisplayRect.Left || CX >= M.DisplayRect.Right || WPos.Y < M.DisplayRect.Top || WPos.Y >= M.DisplayRect.Bottom) continue;
+			const double Over = WPos.Y + WSize.Y - M.DisplayRect.Bottom;
+			if (Over > 0.5 && WSize.Y > 1.0) HiddenBottom = (float)(Over * AllottedGeometry.GetLocalSize().Y / WSize.Y);
+			break;
+		}
+	}
 	GPDDebug.Add(InDeltaTime); // 디버그 프레임 표시 (자르기 전 실제 프레임 시간)
 	if (LoadT > 0.f) { LoadT -= InDeltaTime; if (LoadT <= 0.f) { LoadT = -1.f; if (!bLoadContinue || !ContinueRun()) RestartRun(); bLoadContinue = false; } } // 로딩 화면이 끝나면 새 판 또는 이어하기 (D-153, D-162)
 	// 중단 저장 (D-162): 웨이브 직전 상태가 새로 생기면 바로, 준비 단계는 1초마다 바뀌었으면. 게임 오버면 지운다
@@ -1298,7 +1316,7 @@ bool SPDBoardWidget::HintTarget(int32 H, FBox2f& Out) const
 		if (PD::DemoBuild) for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) return Cells({M.Cells[0]});
 		return Row(JokerFilterId);
 	case EHint::Menu: case EHint::Codex: Out = FBox2f(FVector2f(SetOpenX, HudBtnY), FVector2f(SetOpenX + HudBtnS, HudBtnY + HudBtnS)); return true; // 톱니바퀴 (D-355)
-	case EHint::CellMenu: for (const auto& KV : Game.Towers) return Cells({KV.first}); return false;
+	case EHint::CellMenu: if (!Game.Towers.empty()) return Cells({Game.Towers.begin()->first}); return false;
 	case EHint::Upper: for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) return Cells({M.Cells[0]}); return Row(JokerFilterId); // 왕관 점 조커 칸, 없으면 '조커' 줄 (D-514)
 	default: return false;
 	}
@@ -1812,6 +1830,36 @@ FReply SPDBoardWidget::OnMouseWheel(const FGeometry& MyGeometry, const FPointerE
 		return FReply::Handled();
 	}
 	return SCompoundWidget::OnMouseWheel(MyGeometry, MouseEvent);
+}
+
+// 트랙패드 (#195): 맥은 두 손가락 스크롤을 휠이 아니라 제스처로 보낸다. 받지 않으면 엔진이 작은 휠 이벤트 수십 개(관성 포함)로 바꿔 보내
+// 한 번 쓸 때 도감이 여러 쪽 넘어가고 트리가 끝까지 확대됐다. 쪽 넘기기는 움직임을 모아 한 쪽 넘긴 뒤 관성이 끝날 때까지 쉬고, 확대는 움직인 만큼
+FReply SPDBoardWidget::OnTouchGesture(const FGeometry& MyGeometry, const FPointerEvent& GestureEvent)
+{
+	if (GestureEvent.GetGestureType() != EGestureEvent::Scroll) return SCompoundWidget::OnTouchGesture(MyGeometry, GestureEvent);
+	const float Dy = (float)GestureEvent.GetGestureDelta().Y; // 휠과 같은 방향 (위로 = +)
+	const bool bBook = bCodex || (Game.Phase == EPDPhase::Title && bUnlock);
+	if (bBook)
+	{
+		if (Clock - ScrollPageT < 0.35f) { ScrollPageT = Clock; ScrollAcc = 0.f; return FReply::Handled(); } // 넘긴 직후 · 관성 중
+		ScrollAcc += Dy;
+		if (FMath::Abs(ScrollAcc) >= 30.f)
+		{
+			CdxGo(UnlockTab, UnlockPage + (ScrollAcc > 0.f ? -1 : 1));
+			ScrollAcc = 0.f;
+			ScrollPageT = Clock;
+		}
+		return FReply::Handled();
+	}
+	if (bTree)
+	{
+		const FVector2f M = ToDesign(MyGeometry, GestureEvent), W = ScreenToTree(M);
+		TreeZoom = FMath::Clamp(TreeZoom * FMath::Pow(1.15f, FMath::Clamp(Dy / 10.f, -1.f, 1.f)), 0.55f, 2.5f); // 휠 한 칸(1.15배) = 10점
+		TreePan = M - FVector2f(640.f, 392.f) - (W - FVector2f(640.f, 392.f)) * TreeZoom;
+		ClampTreePan();
+		return FReply::Handled();
+	}
+	return SCompoundWidget::OnTouchGesture(MyGeometry, GestureEvent);
 }
 
 FReply SPDBoardWidget::OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)

@@ -1287,6 +1287,7 @@ class FInternationalization
 public:
 	static FInternationalization& Get() { static FInternationalization I; return I; }
 	FCultureRef GetCurrentLanguage() const { return MakeShared<const FCulture>(); }
+	FCultureRef GetDefaultLanguage() const { return MakeShared<const FCulture>(); }
 	FCultureRef GetCurrentCulture() const { return MakeShared<const FCulture>(); }
 };
 

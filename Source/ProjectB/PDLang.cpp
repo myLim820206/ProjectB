@@ -61,7 +61,8 @@ const TCHAR* LangNativeName(int32 L)
 
 int32 LangFromSystem()
 {
-	const FCultureRef C = FInternationalization::Get().GetCurrentLanguage();
+	// 현재 언어(GetCurrentLanguage)는 언리얼 현지화 데이터가 없으면 엔진이 en 으로 바꿔 버린다 (게임은 자체 언어팩). OS 가 알려 준 언어를 본다 (#194)
+	const FCultureRef C = FInternationalization::Get().GetDefaultLanguage();
 	const FString Two = C->GetTwoLetterISOLanguageName(), Name = C->GetName();
 	if (Two == TEXT("ko")) return (int32)EPDLang::Ko;
 	if (Two == TEXT("ja")) return (int32)EPDLang::Ja;

@@ -3,7 +3,6 @@
 
 #include <future>
 
-namespace EWindowMode { enum Type { Fullscreen, WindowedFullscreen, Windowed, NumWindowModes }; }
 class UGameUserSettings : public UObject
 {
 public:

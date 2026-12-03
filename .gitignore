@@ -30,6 +30,7 @@ Build/Mac/*
 !Build/Mac/Resources/
 Build/Mac/Resources/*
 !Build/Mac/Resources/Assets.xcassets/
+!Build/Mac/Resources/Info.Template.plist
 
 # Claude Code 개인 설정
 .claude/settings.local.json
