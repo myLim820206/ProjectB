@@ -846,7 +846,6 @@ FPDTowerStats TowerStats(const FPDTower& T, FPDCharmBits Charms, const FPDTreeMo
 		std::max({S.Splash, T.Eff.Splash, T.TSplash}), S.Slow};
 	static const EPDCharm SuitJ[4] = {EPDCharm::SpadeLover, EPDCharm::HeartLover, EPDCharm::DiaLover, EPDCharm::ClubLover};
 	if (!T.Card.IsWild() && HasCharm(Charms, SuitJ[(int)T.Card.Suit])) St.Dmg *= 1.4f;
-	if (!T.Card.IsWild()) St.Dmg *= Tm.DeckDmg[(int)T.Card.Suit]; // 덱 칵테일 덤 (D-521): 러버와 같은 줄, 곱으로 겹침
 	if (HasCharm(Charms, EPDCharm::FaceCards) && R >= 11 && R <= 13) St.Dmg *= 1.6f;
 	if (HasCharm(Charms, EPDCharm::SmallNums) && !T.Card.IsWild() && R <= 6) St.Rate *= 1.6f;
 	if (HasCharm(Charms, EPDCharm::Lucky7) && R == 7) St.Dmg *= 2.5f;
@@ -1026,7 +1025,7 @@ void FPDGame::NewGame(bool bStart)
 	Events.clear();
 	Charms.clear();
 	DeckSet.clear(); // 덱 구성은 판마다 새로 (D-519)
-	DeckSuit[0] = DeckSuit[1] = -1;
+	DeckDrinks.clear();
 	Rewards.clear();
 	Projectiles.clear();
 	SuitSwaps.clear();
@@ -1051,7 +1050,8 @@ std::string FPDGame::SaveRun() const
 	Cards("deck", Deck);
 	Cards("hand", Hand);
 	O << "charms " << Charms.size(); for (EPDCharm C : Charms) O << ' ' << (int)C; O << "\n";
-	if (!DeckSet.empty()) { Cards("deckset", DeckSet); O << "decksuit " << DeckSuit[0] << ' ' << DeckSuit[1] << "\n"; } // 덱 구성 (D-519): 덱 칵테일을 마신 판만
+	if (!DeckSet.empty()) Cards("deckset", DeckSet); // 덱 구성 (D-519): 덱 칵테일을 마신 판만
+	if (!DeckDrinks.empty()) { O << "deckdrink " << DeckDrinks.size(); for (const FDeckDrink& D : DeckDrinks) O << ' ' << D.J << ' ' << D.Suit; O << "\n"; } // 마신 기록 (D-524)
 	for (const auto& KV : Towers)
 	{
 		const FPDTower& T = KV.second;
@@ -1070,7 +1070,7 @@ bool FPDGame::LoadRun(const std::string& S)
 	int Ver = 0;
 	if (!(In >> Tag >> Ver) || Tag != "pdrun" || Ver != 1) return false;
 	FPDGame N(*this); // 실패하면 그대로 두려고 사본에 읽는다
-	N.Towers.clear(); N.Deck.clear(); N.Hand.clear(); N.Charms.clear(); N.DeckSet.clear(); N.DeckSuit[0] = N.DeckSuit[1] = -1;
+	N.Towers.clear(); N.Deck.clear(); N.Hand.clear(); N.Charms.clear(); N.DeckSet.clear(); N.DeckDrinks.clear();
 	std::vector<std::array<int, 2>> Corners;
 	bool bEnd = false;
 	auto ReadCards = [&](std::vector<FPDCard>& V) { size_t K = 0; In >> K; for (size_t I = 0; I < K && In; ++I) { int R = 0, Su = 0; In >> R >> Su; V.push_back({R, (EPDSuit)Su}); } };
@@ -1097,8 +1097,14 @@ bool FPDGame::LoadRun(const std::string& S)
 		else if (Tag == "deck") ReadCards(N.Deck);
 		else if (Tag == "hand") ReadCards(N.Hand);
 		else if (Tag == "deckset") ReadCards(N.DeckSet);
-		else if (Tag == "decksuit") { In >> N.DeckSuit[0] >> N.DeckSuit[1]; for (int& Ds : N.DeckSuit) Ds = std::clamp(Ds, -1, 3); }
-		else if (Tag == "charms") { size_t K = 0; In >> K; for (size_t I = 0; I < K && In; ++I) { int C = 0; In >> C; N.Charms.push_back((EPDCharm)C); } }
+		else if (Tag == "decksuit") // 예전 저장 (D-519 ~ D-521): 더블 샷 · 블렌드 문양 두 칸 → 마신 기록
+		{
+			int Ds[2] = {-1, -1};
+			In >> Ds[0] >> Ds[1];
+			for (int K = 0; K < 2; ++K) if (Ds[K] >= 0 && Ds[K] <= 3) N.DeckDrinks.push_back({K == 0 ? (int)EPDCharm::DoubleShot : (int)EPDCharm::Blend, Ds[K]});
+		}
+		else if (Tag == "deckdrink") { size_t K = 0; In >> K; for (size_t I = 0; I < K && In; ++I) { int J = 0, Su = 0; In >> J >> Su; if (IsDeckCharm(J) && Su >= 0 && Su <= 3) N.DeckDrinks.push_back({J, Su}); } }
+		else if (Tag == "charms") { size_t K = 0; In >> K; for (size_t I = 0; I < K && In; ++I) { int C = 0; In >> C; if (!IsDeckCharm(C)) N.Charms.push_back((EPDCharm)C); } } // 예전 저장의 덱 칵테일은 칸에서 뺀다 (D-524, 마신 기록은 decksuit)
 		else if (Tag == "tower")
 		{
 			int Key = 0, Su = 0, JS = 0;
@@ -1171,7 +1177,6 @@ void FPDGame::RebuildMods()
 {
 	Mods = BuildTreeMods(TreeOwned);
 	ApplyUpgrades(Mods, Upg);
-	for (int Ds : DeckSuit) if (Ds >= 0 && Ds < 4) Mods.DeckDmg[Ds] *= DeckCharmDmg; // 덱 칵테일 덤 (D-521)
 	Synergies = ApplyEffects(Towers, CharmMask(), &Mods);
 }
 
@@ -1255,15 +1260,48 @@ std::array<int, 4> FPDGame::DeckCycleBySuit() const
 	return N;
 }
 
+int FPDGame::DeckCharmSuit(int J) const
+{
+	for (auto It = DeckDrinks.rbegin(); It != DeckDrinks.rend(); ++It) if (It->J == J) return It->Suit;
+	return -1;
+}
+
+int FPDGame::DeckDrinkCount(int J) const
+{
+	int N = 0;
+	for (const FDeckDrink& D : DeckDrinks) N += D.J == J;
+	return N;
+}
+
 int FPDGame::DeckSuitAfter(int J, int Suit, int* OutCycle) const
 {
 	const std::array<int, 4> N = DeckCycleBySuit();
 	const int S = std::clamp(Suit, 0, 3);
-	if (OutCycle) *OutCycle = DeckCycle() + (J == (int)EPDCharm::DoubleShot ? DeckCharmCards : 0);
-	return N[S] + (IsDeckCharm(J) ? DeckCharmCards : 0); // 블렌드도 다른 문양이 13장 넘게 남아 있어 늘 13장
+	const int Cycle = DeckCycle();
+	if (OutCycle) *OutCycle = Cycle + (J == (int)EPDCharm::DoubleShot ? DeckCharmCards : 0);
+	if (J == (int)EPDCharm::DoubleShot) return N[S] + DeckCharmCards;
+	if (J == (int)EPDCharm::Blend) return N[S] + std::min(DeckCharmCards, Cycle - N[S]); // 다른 문양이 13장 안 남으면 남은 만큼
+	return N[S];
 }
 
-int FPDGame::BestDeckSuit() const
+bool FPDGame::DeckSuitOk(int J, int Suit) const
+{
+	if (!IsDeckCharm(J) || Suit < 0 || Suit > 3) return false;
+	if (J == (int)EPDCharm::DoubleShot && DeckDrinkCount(J) >= DoubleShotMax) return false; // 더블 샷은 판에서 3번까지 (D-524)
+	int Cycle = 0;
+	const int After = DeckSuitAfter(J, Suit, &Cycle);
+	if (J == (int)EPDCharm::Blend && After <= DeckCycleBySuit()[Suit]) return false; // 바꿀 다른 문양이 없음
+	return After * DeckSuitCapDen <= Cycle * DeckSuitCapNum; // 한 문양은 한 바퀴의 3/4 까지
+}
+
+bool FPDGame::DeckCharmOffer(int J) const
+{
+	if (!bDeckCharms || !IsDeckCharm(J) || !((CharmUnlocked >> J) & 1u)) return false;
+	for (int S = 0; S < 4; ++S) if (DeckSuitOk(J, S)) return true;
+	return false;
+}
+
+int FPDGame::BestDeckSuit(int J) const
 {
 	float Score[4] = {};
 	for (const auto& KV : Towers) if (!KV.second.IsJoker() && !KV.second.Card.IsWild()) Score[(int)KV.second.Card.Suit] += 1.f;
@@ -1274,47 +1312,58 @@ int FPDGame::BestDeckSuit() const
 	{
 		if (Has(Lover[S])) Score[S] += 6.f;
 		Score[S] += 20.f * (Mods.SuitDmg[S] + Mods.SuitRate[S]) + 100.f * Mods.UpgSuit[S]; // 무늬 큰길 · 골드 문양 강화
-		for (int K = 0; K < 2; ++K) if (DeckSuit[K] == S) Score[S] += 8.f; // 다른 덱 칵테일과 같은 문양으로 몰아 준다
+		for (const FDeckDrink& D : DeckDrinks) if (D.Suit == S) Score[S] += 8.f; // 앞서 마신 덱 칵테일과 같은 문양으로 몰아 준다
 	}
 	for (const auto& SC : SuitCharm) if (Has(SC.first)) Score[SC.second] += 2.f;
-	int Best = 0;
-	for (int S = 1; S < 4; ++S) if (Score[S] > Score[Best]) Best = S;
-	return Best;
+	int Best = -1;
+	for (int S = 0; S < 4; ++S)
+	{
+		if (IsDeckCharm(J) && !DeckSuitOk(J, S)) continue; // 상한에 걸린 문양은 건너뛴다
+		if (Best < 0 || Score[S] > Score[Best]) Best = S;
+	}
+	return Best < 0 ? 0 : Best;
 }
 
 void FPDGame::ApplyDeckCharm(int J, int Suit)
 {
-	if (!IsDeckCharm(J) || Suit < 0 || Suit > 3) return;
+	if (!DeckSuitOk(J, Suit)) return;
 	if (DeckSet.empty()) PushStandardDeck(DeckSet);
 	const EPDSuit S = (EPDSuit)Suit;
+	DeckDrinks.push_back({J, Suit});
 	if (J == (int)EPDCharm::DoubleShot)
 	{
-		DeckSuit[0] = Suit;
 		for (int R = 2; R <= 14; ++R) { DeckSet.push_back({R, S}); Deck.push_back({R, S}); }
 		std::shuffle(Deck.begin(), Deck.end(), Rng); // 더한 카드는 남은 덱에 섞어 넣는다
-		RebuildMods(); // 덤 (D-521)
 		return;
 	}
-	DeckSuit[1] = Suit;
-	// 블렌드: 다른 세 문양에서 4 · 4 · 5장 (5장 문양은 무작위). 한 바퀴 구성에서 마실 때 한 번 정하고 판 끝까지 같다
-	int Others[3], NO = 0;
-	for (int O = 0; O < 4; ++O) if (O != Suit) Others[NO++] = O;
-	const int Five = std::uniform_int_distribution<int>(0, 2)(Rng);
+	// 블렌드: 다른 문양에서 13장. 한 장씩 그때 한 바퀴에 가장 많은 문양에서 가져와 (같으면 무작위) 한 문양만 사라지지 않게 (D-524).
+	// 한 바퀴 구성에서 마실 때 한 번 정하고 판 끝까지 같다
+	std::array<int, 4> Cnt = DeckCycleBySuit();
 	std::vector<FPDCard> Changed;
-	for (int K = 0; K < 3; ++K)
+	for (int T = 0; T < DeckCharmCards; ++T)
 	{
+		int Top = -1, Ties = 0;
+		for (int O = 0; O < 4; ++O)
+		{
+			if (O == Suit || Cnt[O] <= 0) continue;
+			if (Top < 0 || Cnt[O] > Cnt[Top]) { Top = O; Ties = 1; }
+			else if (Cnt[O] == Cnt[Top] && std::uniform_int_distribution<int>(0, Ties++)(Rng) == 0) Top = O;
+		}
+		if (Top < 0) break;
 		std::vector<int> Idx;
-		for (int I = 0; I < (int)DeckSet.size(); ++I) if (DeckSet[I].Suit == (EPDSuit)Others[K]) Idx.push_back(I);
-		std::shuffle(Idx.begin(), Idx.end(), Rng);
-		const int Take = std::min((int)Idx.size(), K == Five ? 5 : 4);
-		for (int T = 0; T < Take; ++T) { Changed.push_back(DeckSet[Idx[T]]); DeckSet[Idx[T]].Suit = S; }
+		for (int I = 0; I < (int)DeckSet.size(); ++I) if (DeckSet[I].Suit == (EPDSuit)Top) Idx.push_back(I);
+		if (Idx.empty()) break;
+		const int Pick = Idx[std::uniform_int_distribution<int>(0, (int)Idx.size() - 1)(Rng)];
+		Changed.push_back(DeckSet[Pick]);
+		DeckSet[Pick].Suit = S;
+		Cnt[Top]--;
+		Cnt[Suit]++;
 	}
 	for (const FPDCard& C : Changed) // 지금 남은 덱은 거기 있는 카드만 바꾼다 (판 위 · 손패는 그대로)
 	{
 		auto It = std::find(Deck.begin(), Deck.end(), C);
 		if (It != Deck.end()) It->Suit = S;
 	}
-	RebuildMods(); // 덤 (D-521)
 }
 
 void FPDGame::Draw(int N, int* OutGot)
@@ -1670,35 +1719,30 @@ void FPDGame::EndWave()
 }
 
 // 부적 창 (5웨이브마다, D-101): 부적 3개(가진 것 제외). 와일드가 나오면(WildChance) 셋째 칸이 와일드.
-// 부적 칸이 가득이거나 남은 부적이 모자라면 보충·수리·골드로 채운다
+// 부적 칸이 가득이거나 남은 부적이 모자라면 보충·수리·골드로 채운다.
+// 덱 칵테일 (D-524): 칸을 안 쓰는 즉시 보상. 첫 창은 꼭, 그 뒤 창마다 DeckRepeatChance 로 셋째 칸 (와일드 · 자리바꿈은 둘째로)
 std::vector<FPDReward> FPDGame::RollRewards()
 {
 	std::vector<FPDReward> Out;
 	std::vector<int> Pool;
-	for (int J = 0; J < (int)EPDCharm::Count; ++J) if (((CharmUnlocked >> J) & 1u) && std::find(Charms.begin(), Charms.end(), (EPDCharm)J) == Charms.end() && (bDeckCharms || !IsDeckCharm(J))) Pool.push_back(J); // 잠긴 부적은 안 나옴 (D-233)
+	for (int J = 0; J < (int)EPDCharm::Count; ++J) if (((CharmUnlocked >> J) & 1u) && !IsDeckCharm(J) && std::find(Charms.begin(), Charms.end(), (EPDCharm)J) == Charms.end()) Pool.push_back(J); // 잠긴 부적은 안 나옴 (D-233)
 	std::shuffle(Pool.begin(), Pool.end(), Rng);
 	const bool bWild = std::uniform_real_distribution<float>(0.f, 1.f)(Rng) < WildChance;
 	const bool bSwap = !bWild && std::uniform_real_distribution<float>(0.f, 1.f)(Rng) < SwapChance; // 자리바꿈 (D-149)
-	const int NCharm = (int)Charms.size() < CharmMax ? std::min(bWild || bSwap ? 2 : 3, (int)Pool.size()) : 0;
+	std::vector<int> DeckIn;
+	for (int J : {(int)EPDCharm::DoubleShot, (int)EPDCharm::Blend}) if (DeckCharmOffer(J)) DeckIn.push_back(J);
+	const bool bDeckRoll = std::uniform_real_distribution<float>(0.f, 1.f)(Rng) < DeckRepeatChance;
+	const int DeckId = !DeckIn.empty() && (Wave == CharmEvery || bDeckRoll) ? DeckIn[std::uniform_int_distribution<int>(0, (int)DeckIn.size() - 1)(Rng)] : -1; // 둘 다 되면 반반
+	const int Slots = DeckId >= 0 ? 2 : 3;
+	const int NCharm = (int)Charms.size() < CharmMax ? std::min(Slots - (bWild || bSwap ? 1 : 0), (int)Pool.size()) : 0;
 	for (int I = 0; I < NCharm; ++I) Out.push_back({true, Pool[I]});
-	if (Wave == CharmEvery && NCharm > 0) // 첫 칵테일 창 (D-519): 덱 칵테일 둘 중 하나가 꼭 한 칸 (잠김 · 가짐 · 칸 가득이면 없음)
-	{
-		std::vector<int> DeckIn;
-		for (int I = NCharm; I < (int)Pool.size(); ++I) if (IsDeckCharm(Pool[I])) DeckIn.push_back(Pool[I]);
-		bool bShown = false;
-		for (int I = 0; I < NCharm; ++I) bShown |= IsDeckCharm(Pool[I]);
-		if (!bShown && !DeckIn.empty())
-		{
-			const int Slot = std::uniform_int_distribution<int>(0, NCharm - 1)(Rng);
-			Out[Slot].Id = DeckIn[std::uniform_int_distribution<int>(0, (int)DeckIn.size() - 1)(Rng)];
-		}
-	}
 	std::vector<int> Inst{(int)EPDInstant::Draw2, (int)EPDInstant::Repair, (int)EPDInstant::Xp};
 	if (!bSwap) Inst.push_back((int)EPDInstant::Swap);
 	std::shuffle(Inst.begin(), Inst.end(), Rng);
 	if (bWild) Inst.insert(Inst.begin(), (int)EPDInstant::Wild);
 	if (bSwap) Inst.insert(Inst.begin(), (int)EPDInstant::Swap);
-	for (int I = 0; Out.size() < 3 && I < (int)Inst.size(); ++I) Out.push_back({false, Inst[I]});
+	for (int I = 0; (int)Out.size() < Slots && I < (int)Inst.size(); ++I) Out.push_back({false, Inst[I]});
+	if (DeckId >= 0) Out.push_back({true, DeckId});
 	return Out;
 }
 
@@ -1708,14 +1752,17 @@ void FPDGame::TakeReward(int Index, int Suit)
 	if (Index >= 0 && Index < (int)Rewards.size())
 	{
 		const FPDReward R = Rewards[Index];
-		if (R.bCharm)
+		if (R.bCharm && IsDeckCharm(R.Id)) // 덱 칵테일 (D-524): 칸을 안 쓰고 덱만 바꾼다
+		{
+			if (!DeckSuitOk(R.Id, Suit)) Suit = BestDeckSuit(R.Id); // 문양을 안 고르거나 상한에 걸리면 (봇 · 자동) 판에 맞는 문양
+			ApplyDeckCharm(R.Id, Suit);
+		}
+		else if (R.bCharm)
 		{
 			if ((int)Charms.size() < CharmMax)
 			{
-				if (IsDeckCharm(R.Id) && (Suit < 0 || Suit > 3)) Suit = BestDeckSuit(); // 문양을 안 고르면 (봇 · 자동) 판에 맞는 문양
 				Charms.push_back((EPDCharm)R.Id);
 				if ((EPDCharm)R.Id == EPDCharm::GlassCannon) Lives = std::max(1, Lives - 3); // 유리 대포: 목숨 −3
-				ApplyDeckCharm(R.Id, Suit); // 덱 칵테일 (D-519)
 			}
 		}
 		else if (R.Id == (int)EPDInstant::Wild)

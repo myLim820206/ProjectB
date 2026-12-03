@@ -214,7 +214,6 @@ struct FPDTreeMods
 	float AllRate = 0.f, CritChance = 0.f, CritMult = 0.f; // 공격 속도, 치명타 확률(+%p), 치명타 배율(+)
 	// 골드 강화 (트리와 따로 곱한다)
 	float UpgDmg = 0.f, UpgRate = 0.f, UpgSuit[4] = {}, UpgCrit = 0.f, UpgCritMult = 0.f;
-	float DeckDmg[4] = {1.f, 1.f, 1.f, 1.f}; // 덱 칵테일 덤 (D-521): 고른 문양 공격력 ×1.2, 칵테일마다 곱
 	float UpperPrep = 0.f; // 다과회 초대장 (D-232): 상위 조커 위력 + (조건 레벨 7 은 D-516 으로 없어짐)
 	int HandAdd = 0, DrawAdd = 0;
 	uint32_t Keys = 0;    // 찍은 키스톤 (비트)
@@ -233,10 +232,12 @@ constexpr float BaseCrit = 0.05f, BaseCritMult = 1.5f; // 기본 치명타 5%, �
 int UpgradeCost(int Level);           // Level → Level+1 칩 값 (D-230: 5 + 5 × 레벨, 21부터 105 + 2 × (레벨 − 20), D-238)
 float UpgradeStep(EPDUpgrade U);      // 레벨당 효과
 void ApplyUpgrades(FPDTreeMods& M, const std::array<int, (int)EPDUpgrade::Count>& Lv);
-#ifndef PD_DECK_CHARM_DMG
-#define PD_DECK_CHARM_DMG 1.2f // QA 맞추기용: tools/sim/deck_compare.sh 에 DC_DMG=1.25 처럼 주면 바꿔서 잰다
+#ifndef PD_DECK_REPEAT
+#define PD_DECK_REPEAT 0.10f // QA 맞추기용: tools/sim/deck_compare.sh 에 DC_REPEAT=0.15 처럼 주면 바꿔서 잰다
 #endif
-constexpr float DeckCharmDmg = PD_DECK_CHARM_DMG; // 덱 칵테일 덤 (D-521, DOC/design/52)
+constexpr float DeckRepeatChance = PD_DECK_REPEAT; // 덱 칵테일 (D-524): 첫 창 뒤 창마다 한 칸 뜰 확률
+constexpr int DoubleShotMax = 3;                    // 더블 샷은 판에서 3번까지 (D-524)
+constexpr int DeckSuitCapNum = 3, DeckSuitCapDen = 4; // 한 문양은 한 바퀴의 3/4 까지 (D-524)
 
 struct FPDTower
 {
@@ -652,15 +653,19 @@ public:
 	void TakeReward(int Index, int Suit = -1); // -1 = 건너뛰기. 덱 칵테일(D-519)은 Suit 문양 (0 ♠ 1 ♥ 2 ♦ 3 ♣, -1 = BestDeckSuit)
 	// 덱 구성 (D-519): 한 바퀴에 넣는 카드 목록. 비어 있으면 보통 52장 한 벌. 덱 칵테일이 바꾸고, 덱이 비면 이 목록으로 다시 채운다
 	std::vector<FPDCard> DeckSet;
-	int DeckSuit[2] = {-1, -1};  // 더블 샷 · 블렌드에 고른 문양 (-1 = 안 마심)
+	struct FDeckDrink { int J = 0; int Suit = 0; };
+	std::vector<FDeckDrink> DeckDrinks; // 마신 덱 칵테일 (D-524): 칸을 안 쓰는 즉시 보상이라 마신 순서대로 남긴다
 	bool bDeckCharms = true;     // 덱 칵테일 2종이 보상에 나오나 (QA 있음/없음 비교만 false)
-	int DeckCharmSuit(int J) const { return J == (int)EPDCharm::DoubleShot ? DeckSuit[0] : J == (int)EPDCharm::Blend ? DeckSuit[1] : -1; }
+	int DeckCharmSuit(int J) const; // 그 덱 칵테일에 마지막으로 고른 문양 (-1 = 안 마심)
+	int DeckDrinkCount(int J) const; // 이 판에 그 덱 칵테일을 마신 횟수
+	bool DeckSuitOk(int J, int Suit) const; // 그 문양으로 마실 수 있나 (더블 샷 3번, 한 문양 3/4 상한, D-524)
+	bool DeckCharmOffer(int J) const;       // 보상 창에 나올 수 있나 (열림 · 켬 · 네 문양 중 하나라도 마실 수 있음)
 	int DeckCycle() const { return DeckSet.empty() ? 52 : (int)DeckSet.size(); } // 한 바퀴 장수
 	std::array<int, 4> DeckLeftBySuit() const;  // 지금 덱에 남은 문양별 장수 (와일드 제외)
 	int DeckWildLeft() const;                    // 지금 덱에 남은 와일드 (손패가 가득일 때 받은 와일드 보상, QA 55)
 	std::array<int, 4> DeckCycleBySuit() const; // 한 바퀴 문양별 장수
 	int DeckSuitAfter(int J, int Suit, int* OutCycle = nullptr) const; // 그 덱 칵테일을 Suit 로 마시면 한 바퀴의 그 문양 장수 (OutCycle = 한 바퀴 장수)
-	int BestDeckSuit() const; // 봇 · 문양을 안 고른 때: 판에 많은 문양, 문양 러버 · 무늬 큰길 · 같은 문양 칵테일 먼저 (D-519)
+	int BestDeckSuit(int J = -1) const; // 봇 · 문양을 안 고른 때: 판에 많은 문양, 문양 러버 · 무늬 큰길 · 같은 문양 칵테일 먼저 (D-519). J 를 주면 마실 수 있는 문양만
 	bool CanFuse(int SynergyIdx) const;
 	// 합성이 막힌 까닭 (D-371): 화면이 '합성 불가' 줄에 이유를 보여 준다
 	enum class EFuseBlock : uint8_t { None, NotInPlay, ClownPath, TopLevel }; // 조커가 낀 족보(D-200)는 없어졌다 (D-489)

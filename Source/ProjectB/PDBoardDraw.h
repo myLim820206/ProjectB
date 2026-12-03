@@ -373,29 +373,23 @@ inline const TCHAR* CharmDesc(int J)
 		TEXT("J 타워 공격력 +80%"), TEXT("숫자 2 타워 공격력 ×3"), TEXT("판에 ♠♥♦♣ 가 다 있으면 모든 타워 공격력 +25%"), TEXT("스트레이트 플러시·로열 위력 +60%"), TEXT("투 페어 위력 +60%"),
 		TEXT("트리플 공격 ×2 → ×2.6"), TEXT("포카드 위력 +50%"), TEXT("2장 족보 타워 공격력 +60%"), TEXT("4장 족보 타워 공격력 +40%"), TEXT("합성 타워 연사 +30%"), TEXT("조커 사거리 +30%"),
 		TEXT("♠ 타워 사거리 +50%"), TEXT("♣ 타워 둔화 +15%p"), TEXT("♦ 타워 연사 +40%"), TEXT("보스 웨이브 동안 모든 피해 +30%"), TEXT("웨이브 시작 10초 동안 모든 피해 +50%"), TEXT("먹이기 흡수 60% → 90%"), TEXT("손패 최대 +1, 웨이브마다 카드 +1"),
-		TEXT("고른 문양 13장을 더하고 그 문양 공격력 +20% (덱 65장)"), TEXT("다른 문양 13장을 고른 문양으로, 그 문양 공격력 +20%")}; // 덱 칵테일 (D-519), 공격력 덤 (D-521)
+		TEXT("고른 문양 13장을 덱에 더한다 · 칸을 안 씀 (판에 3번까지)"), TEXT("다른 문양 13장을 고른 문양으로 · 칸을 안 씀")}; // 덱 칵테일 (D-519 → D-524: 즉시 보상, 덤 없앰)
 	return Tr(N[J]);
 }
-// 가진 칵테일 이름 · 설명 (칵테일 칸): 덱 칵테일(D-519)은 고른 문양을 붙이고, 설명은 지금 한 바퀴 장수
-inline FString CharmLabel(const FPDGame& G, int J)
+// 마신 덱 칵테일 한 줄 (D-524, 덱 툴팁): 같은 칵테일 · 같은 문양은 묶어 '더블 샷 ♥ ×2 · 블렌드 ♠'. 안 마셨으면 빈 글
+inline FString DeckDrinkLine(const FPDGame& G)
 {
-	const int S = G.DeckCharmSuit(J);
-	return S >= 0 ? FString::Printf(TEXT("%s %s"), CharmName(J), S == 0 ? TEXT("♠") : S == 1 ? TEXT("♥") : S == 2 ? TEXT("♦") : TEXT("♣")) : FString(CharmName(J));
-}
-inline FString CharmDescFor(const FPDGame& G, int J)
-{
-	const int S = G.DeckCharmSuit(J);
-	if (S < 0) return CharmDesc(J);
-	const std::array<int, 4> Cy = G.DeckCycleBySuit();
-	const int N = G.DeckCycle();
-	return TrF(TEXT("덱 한 바퀴 %d장 중 %s %d장 (%d%%)"), N, S == 0 ? TEXT("♠") : S == 1 ? TEXT("♥") : S == 2 ? TEXT("♦") : TEXT("♣"), Cy[S], N > 0 ? FMath::RoundToInt(100.f * Cy[S] / N) : 0);
-}
-// 덱 칵테일 공격력 덤 한 줄 (D-521): 같은 문양 두 잔이면 +44%. 덱 칵테일이 아니면 빈 글
-inline FString CharmBonusFor(const FPDGame& G, int J)
-{
-	const int S = G.DeckCharmSuit(J);
-	if (S < 0) return FString();
-	return TrF(TEXT("%s 타워 공격력 +%d%%"), S == 0 ? TEXT("♠") : S == 1 ? TEXT("♥") : S == 2 ? TEXT("♦") : TEXT("♣"), FMath::RoundToInt(100.f * (G.Mods.DeckDmg[S] - 1.f)));
+	TArray<FString> Parts;
+	for (int J : {(int)EPDCharm::DoubleShot, (int)EPDCharm::Blend})
+		for (int S = 0; S < 4; ++S)
+		{
+			int N = 0;
+			for (const FPDGame::FDeckDrink& D : G.DeckDrinks) N += D.J == J && D.Suit == S;
+			if (N <= 0) continue;
+			const TCHAR* Sym = S == 0 ? TEXT("♠") : S == 1 ? TEXT("♥") : S == 2 ? TEXT("♦") : TEXT("♣");
+			Parts.Add(N > 1 ? FString::Printf(TEXT("%s %s ×%d"), CharmName(J), Sym, N) : FString::Printf(TEXT("%s %s"), CharmName(J), Sym));
+		}
+	return FString::Join(Parts, TEXT(" · "));
 }
 // 상위 조커 30종 (D-231, DOC/design/18 4절 순서)
 inline const TCHAR* UpperName(int U)

@@ -1717,13 +1717,14 @@ void SPDBoardWidget::FinishPour(int32 I)
 {
 	if (Game.Phase != EPDPhase::Reward || I < 0 || I >= (int32)Game.Rewards.size()) return;
 	const FPDReward& R = Game.Rewards[I];
-	if (R.bCharm && IsDeckCharm(R.Id) && (int32)Game.Charms.size() < CharmMax) { SuitPickIdx = I; UiSound(EPDSound::Move); return; } // 덱 칵테일 (D-519): 마신 뒤 문양을 고른다
+	if (R.bCharm && IsDeckCharm(R.Id)) { SuitPickIdx = I; UiSound(EPDSound::Move); return; } // 덱 칵테일 (D-519): 마신 뒤 문양을 고른다 (칸을 안 써서 칸이 가득이어도, D-524)
 	Game.TakeReward(I);
 }
 
 void SPDBoardWidget::PickDeckSuit(int32 S)
 {
 	if (Game.Phase != EPDPhase::Reward || SuitPickIdx < 0 || S < 0 || S > 3) return;
+	if (SuitPickIdx < (int32)Game.Rewards.size() && !Game.DeckSuitOk(Game.Rewards[SuitPickIdx].Id, S)) { UiSound(EPDSound::Denied); return; } // 상한에 걸린 문양 (D-524)
 	const int32 J = SuitPickIdx;
 	SuitPickIdx = -1;
 	Game.TakeReward(J, S);
