@@ -5,7 +5,7 @@
 
 ## 결정
 - 쉬핑 패키지는 새 게임 타깃 `Source/BarAlice.Target.cs` 로 만든다. 결과: Windows `BarAlice.exe` (안쪽 `ProjectB/Binaries/Win64/BarAlice-Win64-Shipping.exe`), 맥 `BarAlice.app`. 게임 모듈과 설정은 `ProjectB` 타깃과 같다.
-- 패키징 스크립트 세 개(`tools/package/package_win_shipping.bat`, `tools/package_shipping.bat`, `tools/package/package_mac_shipping.sh`)는 `-target=BarAlice` 를 넘긴다. 개발용 `ProjectB` 타깃과 에디터 `ProjectBEditor` 는 그대로 둔다.
+- 패키징 스크립트 세 개(`tools/package/package_win_shipping.bat`, `tools/package_shipping.bat`, `tools/package/package_mac_shipping.sh`)는 `-target=BarAlice` 를 넘긴다. 게임 타깃은 `BarAlice` 하나로 정리했다 (예전 `ProjectB.Target.cs` 삭제, 개발 빌드도 `Build.bat BarAlice Win64 Development`). 에디터 타깃 `ProjectBEditor` 는 그대로다.
 - `DefaultGame.ini` 의 `ProjectName` 을 `Bar Alice` 로 바꿔 실행 파일 속성의 제품 이름도 게임 이름이 되게 한다.
 - 프로젝트 파일 이름(`ProjectB.uproject`)은 바꾸지 않는다. 저장 위치(`%LOCALAPPDATA%\ProjectB\Saved`, 맥 `~/Library/Application Support/Epic/ProjectB`)와 스팀 Auto-Cloud 경로는 프로젝트 이름을 따르므로 그대로다. 이미 저장된 이어하기 · 진행도 그대로 이어진다.
 - 스팀 실행 옵션의 실행 파일은 `BarAlice.exe` / `BarAlice.app` 으로 넣는다.

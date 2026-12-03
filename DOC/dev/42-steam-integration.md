@@ -74,7 +74,7 @@ App ID 가 없어서 이번엔 코드를 바꾸지 않고 지금 상태와 붙�
 3. **Steam 클라우드 → Auto-Cloud**: 바이트 한도 1 MB · 파일 10개 정도로 충분. 경로(실제 패키지에서 저장 위치를 한 번 확인한 뒤 확정):
    - Windows: 루트 `WinAppDataLocal`, 하위 `ProjectB/Saved/SaveGames`, 패턴 `*.txt`
    - macOS: 루트 재정의 `MacAppSupport` → `Epic/ProjectB/Saved/SaveGames`
-4. **디포 · 빌드 올리기**: Windows · macOS 디포 둘, 실행 옵션(`ProjectB.exe` / `ProjectB.app`), SteamPipe(ContentBuilder)로 Shipping 패키지 올리기, 테스트용 베타 브랜치.
+4. **디포 · 빌드 올리기**: Windows · macOS 디포 둘, 실행 옵션(`BarAlice.exe` / `BarAlice.app`, D-527), SteamPipe(ContentBuilder)로 Shipping 패키지 올리기, 테스트용 베타 브랜치.
 5. **개발 PC 시험 계정**: 앱을 가진(개발자 키) 스팀 계정으로 로그인한 스팀 클라이언트.
 6. 계정 정보 · 키는 저장소에 넣지 않는다 (03 2절).
 
