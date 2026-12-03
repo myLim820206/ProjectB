@@ -34,6 +34,8 @@
 | [54-qa-recipe-brand-d522-d523.md](54-qa-recipe-brand-d522-d523.md) | QA 보고서: D-523 레시피 뒤 광대 48 · 모자 장수 35 · 스타 20% (100), 클리어 99 · 69 · 30% · 무한 62 (목표 유지), ★ 게임체인저 +12%p. 여왕의 낙인 갈래 0 ~ 3%, 0.5% 유지 추천 |
 | [55-qa-deck-cocktail-before-after.md](55-qa-deck-cocktail-before-after.md) | QA 보고서: 더블 샷 · 블렌드 있음 / 없음 720판. 규칙 버그 0 (무작위 시험 90만 단계), 클리어 99 · 69 · 32% · 무한 62 (차이 잡음 범위), 조커 레벨 속도 그대로, ★ 3 ~ 4웨이브 일찍. P2 광대 66 → 48% (100) |
 | [57-qa-deck-cocktail-instant-d524.md](57-qa-deck-cocktail-instant-d524.md) | QA 보고서: 더블 샷 · 블렌드 즉시 보상 + 반복 (D-524) 1,080판. 버그 0, 클리어 98 · 68 · 34% · 무한 60.7 (목표 안, 10% 유지), 희귀 족보 그대로, P2 광대 68 → 41% (100) 더 커짐 |
+| [59-system-requirements.md](59-system-requirements.md) | 안 (실측 QA #202 뒤 확정): 상점 최소 · 권장 사양 윈도우 (최소 GTX 1050 Ti 4 GB · 8 GB) · 맥 (M1 · macOS 14), 엔진 무게 검토 (루멘 · 나나이트 · VSM 끔), 영어 칸 문구, 측정 방법 · 여유 배수 판단 |
+| [58-mac-release-prep.md](58-mac-release-prep.md) | 확정 (D-526): 맥 버전 2/18 같이 출시. 애플 개발자 $99/년 · Developer ID 서명 · 공증, 애플 실리콘 전용 · macOS 14+, 맥 디포 · 사양 · QA 목록, 임씨 할 일, 2월 일정에 넣기 |
 | [56-deck-cocktail-instant-repeat.md](56-deck-cocktail-instant-repeat.md) | 확정 (D-524): 더블 샷 · 블렌드를 칸 안 쓰는 즉시 보상으로, 첫 창 보장 + 그 뒤 창마다 10%, 겹침 (더블 샷 3번 · 한 문양 3/4 상한), 덤 ×1.2 없앰, 족보 배수 대략 값 |
 | [27-joker-not-wild.md](27-joker-not-wild.md) | 조커는 족보에 안 들어간다 (만능 제거) + 시작 자리바꿈 2번 (확정, D-489) |
 | [28-hatter-star-harlequin.md](28-hatter-star-harlequin.md) | 모자 장수 · 스타 성능 상향 + 행운의 한 장(스트레이트 플러시 노림), 할리퀸 투 페어 (확정, D-490) |
