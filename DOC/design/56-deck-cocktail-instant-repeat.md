@@ -1,4 +1,6 @@
-# 더블 샷 · 블렌드: 칸 안 쓰는 즉시 보상 + 낮은 확률로 다시 나옴 (시안, D-524)
+# 더블 샷 · 블렌드: 칸 안 쓰는 즉시 보상 + 낮은 확률로 다시 나옴 (확정, D-524)
+
+임씨 확인 2026-12-03: 추천안대로 (덤 ×1.2 없앰). 결정은 [D-524](../adr/D-524-deck-cocktail-instant-repeat.md).
 
 작성: 2026-12-03, 기획. 임씨 요청 (12/3): "낮은 확률로 계속 받을 수 있게", "칵테일 칸을 차지하지 않고 그냥 카드 받고 끝나는 형태로".
 원래 기획: [DOC/design/50](50-deck-suit-cocktails.md) ([D-519](../adr/D-519-deck-suit-cocktails.md)), 칸 값 보정 [DOC/design/52](52-deck-cocktail-slot-value.md) ([D-521](../adr/D-521-deck-cocktail-suit-bonus.md)). 근거: [QA 55](55-qa-deck-cocktail-before-after.md).
