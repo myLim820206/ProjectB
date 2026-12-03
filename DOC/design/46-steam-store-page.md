@@ -209,19 +209,9 @@
 
 음성이 없는 게임이라 '자막'은 비워 둔다.
 
-### 시스템 요구 사항 (Windows, 실제 쉬핑 빌드로 확인한 뒤 숫자 확정)
+### 시스템 요구 사항
 
-| | 최소 | 권장 |
-|---|---|---|
-| 운영체제 | Windows 10 64비트 | Windows 10 / 11 64비트 |
-| 프로세서 | 쿼드 코어 2.5GHz (Intel Core i5-4460 / AMD Ryzen 3 1200) | Intel Core i5-8400 / AMD Ryzen 5 2600 |
-| 메모리 | 4 GB RAM | 8 GB RAM |
-| 그래픽 | DirectX 12 지원, VRAM 2GB (GeForce GTX 960 / Radeon RX 460) | GeForce GTX 1060 / Radeon RX 580 |
-| DirectX | 버전 12 | 버전 12 |
-| 저장 공간 | 2 GB (쉬핑 패키지 크기 + 여유, 확인 필요) | 2 GB |
-
-- 근거: 2D 선 그리기 + 나이아가라 이펙트, UE 5.8 DX12 (SM6) 기본 (DOC/dev/02). 후반 이펙트가 많을 때 프레임은 QA 가 낮은 사양 PC 에서 한 번 재 보고 바꾼다.
-- 영어 칸은 같은 내용을 OS / Processor / Memory / Graphics / DirectX / Storage 로 적는다.
+윈도우 · 맥 최소 · 권장 사양은 [DOC/design/59](59-system-requirements.md) 로 옮겼다 (12/3, 실측 QA #202 뒤 확정).
 
 ### 콘텐츠 설문 (성인 콘텐츠)
 
