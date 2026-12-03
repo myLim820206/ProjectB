@@ -28,7 +28,7 @@ void SPDBoardWidget::PaintTv(FCanvas& C) const
 	const float TvFl = 0.9f + 0.06f * FMath::Sin(Clock * 7.3f) + 0.04f * FMath::Sin(Clock * 23.1f);
 	const FLinearColor TvLight = Hex(TEXT("9cc6ff"));
 	const float SX = TvScrX, SY = TvScrY, SW = TvScrW, SH = TvScrH;
-	if (true) // D-456: 예전 시안 그림 조각(tv.png) 대신 코드 네온 (PDBoardAlicePanel.cpp). D-408: 안테나 · 몸통 · 테 · 배속 버튼 · 다이얼 · 스피커는 시안 그림 그대로 (화면 안쪽만 비워 둔 그림)
+	if ((true)) // Mac clang: 괄호로 일부러 죽인 분기 표시 (-Wunreachable-code). D-456: 예전 시안 그림 조각(tv.png) 대신 코드 네온 (PDBoardAlicePanel.cpp). D-408: 안테나 · 몸통 · 테 · 배속 버튼 · 다이얼 · 스피커는 시안 그림 그대로 (화면 안쪽만 비워 둔 그림)
 	{
 		// (D-456: 몸통을 코드로 그려 뒤 막기는 필요 없다) // 그림 뒤를 시안 바탕색으로 막는다 (D-413: 뒤가 비쳤다)
 		PaintAliceTvBody(C);

@@ -602,8 +602,22 @@ void SPDBoardWidget::UpdatePreview()
 	Preview = bOk ? Game.PreviewSynergies(Sel, HoverX, HoverY) : std::vector<FPDSynergy>();
 }
 
-void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
+void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InRawDeltaTime)
 {
+#if !UE_BUILD_SHIPPING
+	// 영상 녹화 (-pdrecord, 개발 빌드만): 화면 녹화 권한 없이 찍는다. 프레임마다 창(UI 포함)을 Saved/Screenshots/.../PDRec/f_NNNNN.png 로 남기고
+	// 판 시간은 1/30초씩 고정으로 흐르게 해 찍는 속도와 상관없이 30fps 영상이 된다. 엔진도 -benchmark -fps=30 으로 같이 고정한다
+	static const bool bRec = FParse::Param(FCommandLine::Get(), TEXT("pdrecord"));
+	static int32 RecN = 0;
+	static uint64 RecFrame = 0;
+	// 한 엔진 프레임에 Tick 이 두 번 올 수 있고, 찍기 요청은 다음 프레임에 처리된다: 앞 요청이 찍힌 뒤에만 시간을 1/30초 흘리고 다음 장을 요청한다
+	const bool bRecNew = bRec && RecFrame != GFrameCounter && !FScreenshotRequest::IsScreenshotRequested();
+	if (bRecNew) RecFrame = GFrameCounter;
+	const float InDeltaTime = bRec ? (bRecNew ? 1.f / 30.f : 0.f) : InRawDeltaTime;
+	if (bRecNew && Clock > 1.5f) FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / FString::Printf(TEXT("PDRec/f_%05d"), RecN++), true, false);
+#else
+	const float InDeltaTime = InRawDeltaTime;
+#endif
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 	GPDDebug.Add(InDeltaTime); // 디버그 프레임 표시 (자르기 전 실제 프레임 시간)
 	if (LoadT > 0.f) { LoadT -= InDeltaTime; if (LoadT <= 0.f) { LoadT = -1.f; if (!bLoadContinue || !ContinueRun()) RestartRun(); bLoadContinue = false; } } // 로딩 화면이 끝나면 새 판 또는 이어하기 (D-153, D-162)
@@ -1298,7 +1312,7 @@ bool SPDBoardWidget::HintTarget(int32 H, FBox2f& Out) const
 		if (PD::DemoBuild) for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) return Cells({M.Cells[0]});
 		return Row(JokerFilterId);
 	case EHint::Menu: case EHint::Codex: Out = FBox2f(FVector2f(SetOpenX, HudBtnY), FVector2f(SetOpenX + HudBtnS, HudBtnY + HudBtnS)); return true; // 톱니바퀴 (D-355)
-	case EHint::CellMenu: for (const auto& KV : Game.Towers) return Cells({KV.first}); return false;
+	case EHint::CellMenu: if (!Game.Towers.empty()) return Cells({Game.Towers.begin()->first}); return false;
 	case EHint::Upper: for (const FPDJokerMerge& M : Game.JokerMerges()) if (M.Upper >= 0) return Cells({M.Cells[0]}); return Row(JokerFilterId); // 왕관 점 조커 칸, 없으면 '조커' 줄 (D-514)
 	default: return false;
 	}

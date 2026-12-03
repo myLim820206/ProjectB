@@ -27,6 +27,7 @@ double PowerOf(const FPDGame& G) { return (double)G.Power(); }
 
 void SPDBoardWidget::ShowShot(const TCHAR* Scene)
 {
+	if (FParse::Param(FCommandLine::Get(), TEXT("pdrecord"))) return; // 녹화 중에는 녹화 프레임이 그 프레임의 스크린샷 자리를 쓴다
 	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("PDShow_%03d_%s"), ShowShotN++, Scene), true, false);
 }
 
@@ -152,6 +153,7 @@ void SPDBoardWidget::TickShowcase(float InDeltaTime)
 	if (!bOn) return;
 	static int32 WaveSpeed = 2;
 	static float Gap = 0.45f;
+	static float ShowSuitT = 0.f;
 	if (ShowT < 0.f)
 	{
 		if (Clock < 2.f) return;
@@ -179,10 +181,26 @@ void SPDBoardWidget::TickShowcase(float InDeltaTime)
 	{
 		ShowRewardT += InDeltaTime;
 		if (ShowRewardT > 1.6f && !bShowRewardShot) { bShowRewardShot = true; ShowShot(TEXT("cocktail")); }
+		if (SuitPickIdx >= 0) // 덱 칵테일 문양 고르기 (D-519 · D-524): 잠깐 보여 주고 손패 · 판에 많은 문양, 상한에 걸리면 다음 문양
+		{
+			ShowSuitT += InDeltaTime;
+			if (ShowSuitT > 2.2f)
+			{
+				int32 Cnt[4] = {0, 0, 0, 0};
+				for (const FPDCard& Cd : Game.Hand) if ((int32)Cd.Suit >= 0 && (int32)Cd.Suit < 4) ++Cnt[(int32)Cd.Suit];
+				int32 Best = -1;
+				for (int32 S = 0; S < 4; ++S) if (Game.DeckSuitOk(Game.Rewards[SuitPickIdx].Id, S) && (Best < 0 || Cnt[S] > Cnt[Best])) Best = S;
+				ShowSuitT = 0.f;
+				if (Best >= 0) PickDeckSuit(Best); else SuitPickIdx = -1;
+			}
+			return;
+		}
+		ShowSuitT = 0.f;
 		if (ShowRewardT > 2.4f && PourIdx < 0)
 		{
-			int32 Pick = 0; // 칵테일 먼저 (서비스 보상은 따를 술이 없다)
+			int32 Pick = 0; // 덱 칵테일 먼저 (보여 줄 새 기능), 그다음 칵테일 (서비스 보상은 따를 술이 없다)
 			for (int32 I = 0; I < (int32)Game.Rewards.size(); ++I) if (Game.Rewards[I].bCharm) { Pick = I; break; }
+			for (int32 I = 0; I < (int32)Game.Rewards.size(); ++I) if (Game.Rewards[I].bCharm && IsDeckCharm(Game.Rewards[I].Id)) { Pick = I; break; }
 			StartPour(Pick);
 		}
 		return;
