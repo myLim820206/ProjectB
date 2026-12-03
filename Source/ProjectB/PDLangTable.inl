@@ -721,6 +721,7 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("덱 한 바퀴 %d장 · %d번째 덱"), TEXT("%d cards per deck · deck #%d"), TEXT("1巡 %d枚 · %d巡目"), TEXT("每轮 %d 张 · 第 %d 副"), TEXT("每輪 %d 張 · 第 %d 副")},
 	{TEXT("남은 카드 %d장"), TEXT("%d cards left"), TEXT("残り %d枚"), TEXT("剩余 %d 张"), TEXT("剩餘 %d 張")},
 	{TEXT("%s 남은 %d / 한 바퀴 %d장"), TEXT("%s %d left / %d per deck"), TEXT("%s 残り %d / 1巡 %d枚"), TEXT("%s 剩余 %d / 每轮 %d 张"), TEXT("%s 剩餘 %d / 每輪 %d 張")},
+	{TEXT("와일드 남은 %d장"), TEXT("Wild %d left"), TEXT("ワイルド 残り %d枚"), TEXT("百搭 剩余 %d 张"), TEXT("百搭 剩餘 %d 張")},
 	{TEXT("웨이브 %d 칵테일 — 하나를 고른다"), TEXT("Wave %d cocktail — pick one"), TEXT("ウェーブ %d カクテル — 1つ選ぶ"), TEXT("第%d波 鸡尾酒 — 选择一个"), TEXT("第%d波 雞尾酒 — 選擇一個")},
 	{TEXT("서비스"), TEXT("On the house"), TEXT("サービス"), TEXT("店家招待"), TEXT("店家招待")},
 	{TEXT("%s — 문양을 고른다"), TEXT("%s — choose a suit"), TEXT("%s — スートを選ぶ"), TEXT("%s — 选择花色"), TEXT("%s — 選擇花色")},
@@ -1192,4 +1193,4 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("다과회 초대장"), TEXT("Tea Party Invitation"), TEXT("お茶会の招待状"), TEXT("茶会请柬"), TEXT("茶會請柬")},
 	{TEXT("연쇄 폭발"), TEXT("Chain Blast"), TEXT("連鎖爆発"), TEXT("连锁爆炸"), TEXT("連鎖爆炸")},
 };
-static const int32 PDLangRowCount = 1191;
+static const int32 PDLangRowCount = 1192;

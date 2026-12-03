@@ -2216,7 +2216,11 @@ void SPDBoardWidget::PaintPanels(FCanvas& C) const
 		{
 			C.TextCentered(TrF(TEXT("덱 %d장"), (int32)G.Deck.size()), DX, HandY + 62.f, Hex(TEXT("ebe6c3")), 13.f, false);
 			const std::array<int, 4> Lf = G.DeckLeftBySuit();
-			for (int32 S = 0; S < 4; ++S) C.TextCentered(FString::Printf(TEXT("%s%d"), SuitSym(S), Lf[S]), DX + (S - 1.5f) * 27.f, HandY + 76.f, SuitColor((EPDSuit)S), 10.f, true, 26.f);
+			const int32 Wl = G.DeckWildLeft(); // 와일드가 덱에 있으면 다섯째 칸 (문양 넷 + 와일드 = 덱 N장, QA 55)
+			const int32 NC = Wl > 0 ? 5 : 4;
+			const float Gap = Wl > 0 ? 22.f : 27.f;
+			for (int32 S = 0; S < 4; ++S) C.TextCentered(FString::Printf(TEXT("%s%d"), SuitSym(S), Lf[S]), DX + (S - (NC - 1) / 2.f) * Gap, HandY + 76.f, SuitColor((EPDSuit)S), 10.f, true, Gap - 1.f);
+			if (Wl > 0) C.TextCentered(FString::Printf(TEXT("W%d"), Wl), DX + (4 - (NC - 1) / 2.f) * Gap, HandY + 76.f, SuitColor(EPDSuit::Wild), 10.f, true, Gap - 1.f);
 		}
 	}
 	if (G.Swaps > 0) // 자리바꿈 버튼 (D-149)
@@ -2486,13 +2490,15 @@ void SPDBoardWidget::PaintScreens(FCanvas& C) const
 	if ((G.Phase == EPDPhase::Build || G.Phase == EPDPhase::Wave) && !bCodex && !bUpg && InRect(Mouse, FX, HandY + 12.f, 112.f, 70.f)) // '덱 N장' 툴팁 (D-519): 한 바퀴 장수 · 몇 번째 덱 · 문양별 남은 / 한 바퀴
 	{
 		const std::array<int, 4> Lf = G.DeckLeftBySuit(), Cy = G.DeckCycleBySuit();
-		const float TW = 230.f, TH = 112.f, TX = FX, TY = HandY - TH - 8.f;
+		const int32 Wl = G.DeckWildLeft(); // 덱에 든 와일드 (손패가 가득일 때 받은 보상): 한 줄 더 (QA 55)
+		const float TW = 230.f, TH = Wl > 0 ? 127.f : 112.f, TX = FX, TY = HandY - TH - 8.f;
 		C.Box(TX, TY, TW, TH, Hex(TEXT("0a0910"), 0.97f));
 		C.Glow(FCanvas::RoundRectPoints(TX, TY, TW, TH, RadSmall), Hex(TEXT("e6dc78")), 1.2f, 0.4f);
 		C.Text(TrF(TEXT("덱 한 바퀴 %d장 · %d번째 덱"), G.DeckCycle(), G.DeckRefills + 1), TX + 12.f, TY + 18.f, Gold, 12.f, 0, true, TW - 24.f);
 		C.Text(TrF(TEXT("남은 카드 %d장"), (int32)G.Deck.size()), TX + 12.f, TY + 36.f, Fg, 10.f, 0, false, TW - 24.f);
 		for (int32 S = 0; S < 4; ++S)
 			C.Text(TrF(TEXT("%s 남은 %d / 한 바퀴 %d장"), SuitSym(S), Lf[S], Cy[S]), TX + 12.f, TY + 54.f + S * 15.f, SuitColor((EPDSuit)S), 10.f, 0, false, TW - 24.f);
+		if (Wl > 0) C.Text(TrF(TEXT("와일드 남은 %d장"), Wl), TX + 12.f, TY + 114.f, SuitColor(EPDSuit::Wild), 10.f, 0, false, TW - 24.f);
 	}
 	// 칵테일 고르기 (5웨이브마다, D-101 → D-286 바텐더 추천): 전구 두른 'BARTENDER'S CHOICE' 간판, 선반 위 잔 셋(칵테일마다 잔 모양 · 서비스는 칩 접시),
 	// 아래 가격표 꼬리표에 이름 · 효과. 마우스를 올린 잔은 술이 차고 위에서 병이 기울어 따른다

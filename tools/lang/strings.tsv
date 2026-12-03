@@ -720,6 +720,7 @@ K 스킬 트리 · U 영구 강화 · J 도감 · Esc 또는 ? 클릭: 메뉴	K 
 덱 한 바퀴 %d장 · %d번째 덱	%d cards per deck · deck #%d	1巡 %d枚 · %d巡目	每轮 %d 张 · 第 %d 副	每輪 %d 張 · 第 %d 副	PDBoardPaint.cpp
 남은 카드 %d장	%d cards left	残り %d枚	剩余 %d 张	剩餘 %d 張	PDBoardPaint.cpp
 %s 남은 %d / 한 바퀴 %d장	%s %d left / %d per deck	%s 残り %d / 1巡 %d枚	%s 剩余 %d / 每轮 %d 张	%s 剩餘 %d / 每輪 %d 張	PDBoardPaint.cpp
+와일드 남은 %d장	Wild %d left	ワイルド 残り %d枚	百搭 剩余 %d 张	百搭 剩餘 %d 張	PDBoardPaint.cpp
 웨이브 %d 칵테일 — 하나를 고른다	Wave %d cocktail — pick one	ウェーブ %d カクテル — 1つ選ぶ	第%d波 鸡尾酒 — 选择一个	第%d波 雞尾酒 — 選擇一個	PDBoardPaint.cpp
 서비스	On the house	サービス	店家招待	店家招待	PDBoardPaint.cpp
 %s — 문양을 고른다	%s — choose a suit	%s — スートを選ぶ	%s — 选择花色	%s — 選擇花色	PDBoardPaint.cpp
