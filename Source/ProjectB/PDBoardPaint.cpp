@@ -1573,9 +1573,23 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 						if (bPicked) continue;
 						const int K0 = *std::min_element(Pk.begin(), Pk.end());
 						const FVector2f C0 = CellPx((float)(K0 % Cols), (float)(K0 / Cols));
-						F.Box(C0.X + CS - 25.f, C0.Y + CS - 13.f, 24.f, 12.f, Hex(TEXT("06060b"), 0.9f));
-						F.TextCentered(TEXT("추천"), C0.X + CS - 13.f, C0.Y + CS - 7.f, Gold, 8.f, true, 23.f);
+						const bool bFusedPk = Pk.size() == 1 && G.Towers.count(K0) && G.Towers.at(K0).Level >= 2; // 합성 타워 재료: 아래 족보 이름 띠 위로 올린다
+						const float TY = C0.Y + CS - (bFusedPk ? 26.f : 13.f);
+						F.Box(C0.X + CS - 25.f, TY, 24.f, 12.f, Hex(TEXT("06060b"), 0.9f));
+						F.TextCentered(TEXT("추천"), C0.X + CS - 13.f, TY + 6.f, Gold, 8.f, true, 23.f);
 					}
+		// 합성 타워 재료에 기억한 족보 이름 (D-528): 카드 한 장이라 판만 봐서는 스트레이트 · 플러시 재료인지 알 수 없었다
+		if (J >= 0 && !bPreview)
+		{
+			const std::vector<EPDHand>& Rec = JokerRecipe((EPDJoker)J);
+			for (const FPDJokerNode& N : Ns)
+			{
+				if (N.Fused < 0 || !Lit.Contains(N.Fused) || std::find(Rec.begin(), Rec.end(), N.Kind) == Rec.end()) continue;
+				const FVector2f C0 = CellPx((float)(N.Fused % Cols), (float)(N.Fused / Cols));
+				F.Box(C0.X + 1.f, C0.Y + CS - 13.f, CS - 2.f, 12.f, Hex(TEXT("06060b"), 0.9f));
+				F.TextCentered(HandName(N.Kind), C0.X + CS / 2.f, C0.Y + CS - 7.f, HandColor(N.Kind), 8.f, true, CS - 4.f);
+			}
+		}
 		if (J >= 0 && !bPreview && Lit.Contains(HKey)) // 고른 재료 칸 위: 그 칸에 조커가 생긴다
 		{
 			bool bOnPick = false;
