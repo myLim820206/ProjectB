@@ -4,7 +4,7 @@
 #   python3 tools/sim/deck_compare.py <결과 폴더> > 표.md
 # 갈래: on = 덱 칵테일 켬 (봇은 나오면 먼저 마시고, 문양은 BestDeckSuit), off = 보상에 안 나옴 (예전 판과 같음)
 #       late = 덱 칵테일 켬, 봇은 먼저 마시지 않고 보상 순서대로 (QA 51, DC_GROUPS="on off late" 로 고름)
-# 덱 칵테일 덤 (D-521, 기본 ×1.2) 을 바꿔 재려면 DC_DMG=1.25 처럼 준다 (단위 시험의 ×1.2 확인은 그 빌드에선 실패해도 시뮬엔 상관없음)
+# 덱 칵테일 반복 확률 (D-524, 기본 10%) 을 바꿔 재려면 DC_REPEAT=0.15 처럼 준다 (단위 시험의 10% 확인은 그 빌드에선 실패해도 시뮬엔 상관없음)
 # 레벨링 표 (QA 55): python3 tools/sim/deck_level.py <결과 폴더>. 100 모드만 판 수를 늘리려면 DC_X100=2
 # 모드 0 = 30, 1 = 60, 2 = 100, 3 = 무한 (무한은 판 수의 절반). 줄: STUDY · DECK · UPOSS (upper_chance.py 로도 읽힘)
 set -euo pipefail
@@ -17,7 +17,7 @@ OUT="$(cd "$OUT" && pwd)"
 cd "$ROOT/Tests"
 mkdir -p build
 CXX=${CXX:-g++}
-"$CXX" -std=c++17 -O2 -Wall -Wextra -Wshadow -Werror ${DC_DMG:+-DPD_DECK_CHARM_DMG=${DC_DMG}f} -o build/deck_compare core_test.cpp ../Source/ProjectB/PDCore.cpp ../Source/ProjectB/PDSynth.cpp
+"$CXX" -std=c++17 -O2 -Wall -Wextra -Wshadow -Werror ${DC_REPEAT:+-DPD_DECK_REPEAT=${DC_REPEAT}f} -o build/deck_compare core_test.cpp ../Source/ProjectB/PDCore.cpp ../Source/ProjectB/PDSynth.cpp
 BIN="$ROOT/Tests/build/deck_compare"
 LIST="$OUT/jobs.txt"
 : > "$LIST"

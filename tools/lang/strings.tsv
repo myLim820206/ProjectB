@@ -351,10 +351,8 @@ J 타워 공격력 +80%	J tower damage +80%	J タワー攻撃力 +80%	J 塔攻�
 웨이브 시작 10초 동안 모든 피해 +50%	First 10s of a wave: all damage +50%	ウェーブ開始から10秒間 全ダメージ +50%	波次开始 10 秒内所有伤害 +50%	波次開始 10 秒內所有傷害 +50%	PDBoardDraw.h
 먹이기 흡수 60% → 90%	Feeding absorbs 60% → 90%	餌やり吸収 60% → 90%	喂食吸收 60% → 90%	餵食吸收 60% → 90%	PDBoardDraw.h
 손패 최대 +1, 웨이브마다 카드 +1	Max hand +1, +1 card per wave	手札上限 +1、ウェーブごとにカード +1	手牌上限 +1, 每波卡牌 +1	手牌上限 +1, 每波卡牌 +1	PDBoardDraw.h
-고른 문양 13장을 더하고 그 문양 공격력 +20% (덱 65장)	Add 13 cards of a chosen suit (deck 65); that suit deals +20%	選んだスート13枚を加え、そのスートの攻撃力 +20% (デッキ65枚)	加入所选花色13张, 该花色攻击力 +20% (牌库65张)	加入所選花色13張, 該花色攻擊力 +20% (牌庫65張)	PDBoardDraw.h
-다른 문양 13장을 고른 문양으로, 그 문양 공격력 +20%	Turn 13 other-suit cards into a chosen suit; that suit deals +20%	他のスート13枚を選んだスートに、そのスートの攻撃力 +20%	将其他花色13张变为所选花色, 该花色攻击力 +20%	將其他花色13張變為所選花色, 該花色攻擊力 +20%	PDBoardDraw.h
-덱 한 바퀴 %d장 중 %s %d장 (%d%%)	Deck of %d: %s %d (%d%%)	1巡 %d枚のうち %s %d枚 (%d%%)	每轮牌库 %d 张中 %s %d 张 (%d%%)	每輪牌庫 %d 張中 %s %d 張 (%d%%)	PDBoardDraw.h
-%s 타워 공격력 +%d%%	%s tower damage +%d%%	%s タワー攻撃力 +%d%%	%s 塔攻击力 +%d%%	%s 塔攻擊力 +%d%%	PDBoardDraw.h
+고른 문양 13장을 덱에 더한다 · 칸을 안 씀 (판에 3번까지)	Add 13 cards of a chosen suit to the deck · uses no slot (up to 3 per run)	選んだスート13枚をデッキに加える · 枠を使わない (1回のランで3回まで)	向牌库加入所选花色13张 · 不占栏位 (每局最多3次)	向牌庫加入所選花色13張 · 不佔欄位 (每局最多3次)	PDBoardDraw.h
+다른 문양 13장을 고른 문양으로 · 칸을 안 씀	Turn 13 other-suit cards into a chosen suit · uses no slot	他のスート13枚を選んだスートに · 枠を使わない	将其他花色13张变为所选花色 · 不占栏位	將其他花色13張變為所選花色 · 不佔欄位	PDBoardDraw.h
 장미 칠하는 정원사	The Rose Painters	バラを塗る庭師	涂玫瑰的园丁	塗玫瑰的園丁	PDBoardDraw.h
 트위들덤과 트위들디	Tweedledum and Tweedledee	トゥイードルダムとトゥイードルディー	叮当兄和叮当弟	叮噹兄和叮噹弟	PDBoardDraw.h
 도도새	The Dodo	ドードー	渡渡鸟	渡渡鳥	PDBoardDraw.h
@@ -721,11 +719,14 @@ K 스킬 트리 · U 영구 강화 · J 도감 · Esc 또는 ? 클릭: 메뉴	K 
 남은 카드 %d장	%d cards left	残り %d枚	剩余 %d 张	剩餘 %d 張	PDBoardPaint.cpp
 %s 남은 %d / 한 바퀴 %d장	%s %d left / %d per deck	%s 残り %d / 1巡 %d枚	%s 剩余 %d / 每轮 %d 张	%s 剩餘 %d / 每輪 %d 張	PDBoardPaint.cpp
 와일드 남은 %d장	Wild %d left	ワイルド 残り %d枚	百搭 剩余 %d 张	百搭 剩餘 %d 張	PDBoardPaint.cpp
+마신 덱 칵테일	Deck cocktails drunk	飲んだデッキカクテル	已饮用的牌库鸡尾酒	已飲用的牌庫雞尾酒	PDBoardPaint.cpp
 웨이브 %d 칵테일 — 하나를 고른다	Wave %d cocktail — pick one	ウェーブ %d カクテル — 1つ選ぶ	第%d波 鸡尾酒 — 选择一个	第%d波 雞尾酒 — 選擇一個	PDBoardPaint.cpp
 서비스	On the house	サービス	店家招待	店家招待	PDBoardPaint.cpp
 %s — 문양을 고른다	%s — choose a suit	%s — スートを選ぶ	%s — 选择花色	%s — 選擇花色	PDBoardPaint.cpp
 %s %d → %d장	%s %d → %d	%s %d → %d枚	%s %d → %d张	%s %d → %d張	PDBoardPaint.cpp
 덱 %d장 중 %d%%	Of %d cards: %d%%	%d枚中 %d%%	%d 张中占 %d%%	%d 張中佔 %d%%	PDBoardPaint.cpp
+더블 샷은 판에 3번까지	Double Shot: 3 per run max	ダブル・ショットは1ランで3回まで	双份一口杯每局最多3次	雙份一口杯每局最多3次	PDBoardPaint.cpp
+한 문양은 덱의 3/4 까지	One suit: max 3/4 of deck	1スートはデッキの3/4まで	单一花色最多占牌库3/4	單一花色最多佔牌庫3/4	PDBoardPaint.cpp
 1 · 2 · 3 · 4 또는 클릭으로 문양 고르기   S: 다시 고르기	Pick a suit with 1 · 2 · 3 · 4 or click   S: back	1 · 2 · 3 · 4 かクリックでスートを選ぶ   S: 戻る	按 1 · 2 · 3 · 4 或点击选择花色   S: 返回	按 1 · 2 · 3 · 4 或點擊選擇花色   S: 返回	PDBoardPaint.cpp
 1 · 2 · 3 또는 클릭으로 고르기   S: 건너뛰기	Pick with 1 · 2 · 3 or click   S: skip	1 · 2 · 3 かクリックで選ぶ   S: スキップ	按 1 · 2 · 3 或点击选择   S: 跳过	按 1 · 2 · 3 或點擊選擇   S: 跳過	PDBoardPaint.cpp
 칵테일 칸이 가득 찼다 (5/5)	Cocktail slots are full (5/5)	カクテル枠がいっぱい (5/5)	鸡尾酒栏已满 (5/5)	雞尾酒欄已滿 (5/5)	PDBoardPaint.cpp

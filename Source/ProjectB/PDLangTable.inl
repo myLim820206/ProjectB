@@ -352,10 +352,8 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("웨이브 시작 10초 동안 모든 피해 +50%"), TEXT("First 10s of a wave: all damage +50%"), TEXT("ウェーブ開始から10秒間 全ダメージ +50%"), TEXT("波次开始 10 秒内所有伤害 +50%"), TEXT("波次開始 10 秒內所有傷害 +50%")},
 	{TEXT("먹이기 흡수 60% → 90%"), TEXT("Feeding absorbs 60% → 90%"), TEXT("餌やり吸収 60% → 90%"), TEXT("喂食吸收 60% → 90%"), TEXT("餵食吸收 60% → 90%")},
 	{TEXT("손패 최대 +1, 웨이브마다 카드 +1"), TEXT("Max hand +1, +1 card per wave"), TEXT("手札上限 +1、ウェーブごとにカード +1"), TEXT("手牌上限 +1, 每波卡牌 +1"), TEXT("手牌上限 +1, 每波卡牌 +1")},
-	{TEXT("고른 문양 13장을 더하고 그 문양 공격력 +20% (덱 65장)"), TEXT("Add 13 cards of a chosen suit (deck 65); that suit deals +20%"), TEXT("選んだスート13枚を加え、そのスートの攻撃力 +20% (デッキ65枚)"), TEXT("加入所选花色13张, 该花色攻击力 +20% (牌库65张)"), TEXT("加入所選花色13張, 該花色攻擊力 +20% (牌庫65張)")},
-	{TEXT("다른 문양 13장을 고른 문양으로, 그 문양 공격력 +20%"), TEXT("Turn 13 other-suit cards into a chosen suit; that suit deals +20%"), TEXT("他のスート13枚を選んだスートに、そのスートの攻撃力 +20%"), TEXT("将其他花色13张变为所选花色, 该花色攻击力 +20%"), TEXT("將其他花色13張變為所選花色, 該花色攻擊力 +20%")},
-	{TEXT("덱 한 바퀴 %d장 중 %s %d장 (%d%%)"), TEXT("Deck of %d: %s %d (%d%%)"), TEXT("1巡 %d枚のうち %s %d枚 (%d%%)"), TEXT("每轮牌库 %d 张中 %s %d 张 (%d%%)"), TEXT("每輪牌庫 %d 張中 %s %d 張 (%d%%)")},
-	{TEXT("%s 타워 공격력 +%d%%"), TEXT("%s tower damage +%d%%"), TEXT("%s タワー攻撃力 +%d%%"), TEXT("%s 塔攻击力 +%d%%"), TEXT("%s 塔攻擊力 +%d%%")},
+	{TEXT("고른 문양 13장을 덱에 더한다 · 칸을 안 씀 (판에 3번까지)"), TEXT("Add 13 cards of a chosen suit to the deck · uses no slot (up to 3 per run)"), TEXT("選んだスート13枚をデッキに加える · 枠を使わない (1回のランで3回まで)"), TEXT("向牌库加入所选花色13张 · 不占栏位 (每局最多3次)"), TEXT("向牌庫加入所選花色13張 · 不佔欄位 (每局最多3次)")},
+	{TEXT("다른 문양 13장을 고른 문양으로 · 칸을 안 씀"), TEXT("Turn 13 other-suit cards into a chosen suit · uses no slot"), TEXT("他のスート13枚を選んだスートに · 枠を使わない"), TEXT("将其他花色13张变为所选花色 · 不占栏位"), TEXT("將其他花色13張變為所選花色 · 不佔欄位")},
 	{TEXT("장미 칠하는 정원사"), TEXT("The Rose Painters"), TEXT("バラを塗る庭師"), TEXT("涂玫瑰的园丁"), TEXT("塗玫瑰的園丁")},
 	{TEXT("트위들덤과 트위들디"), TEXT("Tweedledum and Tweedledee"), TEXT("トゥイードルダムとトゥイードルディー"), TEXT("叮当兄和叮当弟"), TEXT("叮噹兄和叮噹弟")},
 	{TEXT("도도새"), TEXT("The Dodo"), TEXT("ドードー"), TEXT("渡渡鸟"), TEXT("渡渡鳥")},
@@ -722,11 +720,14 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("남은 카드 %d장"), TEXT("%d cards left"), TEXT("残り %d枚"), TEXT("剩余 %d 张"), TEXT("剩餘 %d 張")},
 	{TEXT("%s 남은 %d / 한 바퀴 %d장"), TEXT("%s %d left / %d per deck"), TEXT("%s 残り %d / 1巡 %d枚"), TEXT("%s 剩余 %d / 每轮 %d 张"), TEXT("%s 剩餘 %d / 每輪 %d 張")},
 	{TEXT("와일드 남은 %d장"), TEXT("Wild %d left"), TEXT("ワイルド 残り %d枚"), TEXT("百搭 剩余 %d 张"), TEXT("百搭 剩餘 %d 張")},
+	{TEXT("마신 덱 칵테일"), TEXT("Deck cocktails drunk"), TEXT("飲んだデッキカクテル"), TEXT("已饮用的牌库鸡尾酒"), TEXT("已飲用的牌庫雞尾酒")},
 	{TEXT("웨이브 %d 칵테일 — 하나를 고른다"), TEXT("Wave %d cocktail — pick one"), TEXT("ウェーブ %d カクテル — 1つ選ぶ"), TEXT("第%d波 鸡尾酒 — 选择一个"), TEXT("第%d波 雞尾酒 — 選擇一個")},
 	{TEXT("서비스"), TEXT("On the house"), TEXT("サービス"), TEXT("店家招待"), TEXT("店家招待")},
 	{TEXT("%s — 문양을 고른다"), TEXT("%s — choose a suit"), TEXT("%s — スートを選ぶ"), TEXT("%s — 选择花色"), TEXT("%s — 選擇花色")},
 	{TEXT("%s %d → %d장"), TEXT("%s %d → %d"), TEXT("%s %d → %d枚"), TEXT("%s %d → %d张"), TEXT("%s %d → %d張")},
 	{TEXT("덱 %d장 중 %d%%"), TEXT("Of %d cards: %d%%"), TEXT("%d枚中 %d%%"), TEXT("%d 张中占 %d%%"), TEXT("%d 張中佔 %d%%")},
+	{TEXT("더블 샷은 판에 3번까지"), TEXT("Double Shot: 3 per run max"), TEXT("ダブル・ショットは1ランで3回まで"), TEXT("双份一口杯每局最多3次"), TEXT("雙份一口杯每局最多3次")},
+	{TEXT("한 문양은 덱의 3/4 까지"), TEXT("One suit: max 3/4 of deck"), TEXT("1スートはデッキの3/4まで"), TEXT("单一花色最多占牌库3/4"), TEXT("單一花色最多佔牌庫3/4")},
 	{TEXT("1 · 2 · 3 · 4 또는 클릭으로 문양 고르기   S: 다시 고르기"), TEXT("Pick a suit with 1 · 2 · 3 · 4 or click   S: back"), TEXT("1 · 2 · 3 · 4 かクリックでスートを選ぶ   S: 戻る"), TEXT("按 1 · 2 · 3 · 4 或点击选择花色   S: 返回"), TEXT("按 1 · 2 · 3 · 4 或點擊選擇花色   S: 返回")},
 	{TEXT("1 · 2 · 3 또는 클릭으로 고르기   S: 건너뛰기"), TEXT("Pick with 1 · 2 · 3 or click   S: skip"), TEXT("1 · 2 · 3 かクリックで選ぶ   S: スキップ"), TEXT("按 1 · 2 · 3 或点击选择   S: 跳过"), TEXT("按 1 · 2 · 3 或點擊選擇   S: 跳過")},
 	{TEXT("칵테일 칸이 가득 찼다 (5/5)"), TEXT("Cocktail slots are full (5/5)"), TEXT("カクテル枠がいっぱい (5/5)"), TEXT("鸡尾酒栏已满 (5/5)"), TEXT("雞尾酒欄已滿 (5/5)")},
@@ -1193,4 +1194,4 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("다과회 초대장"), TEXT("Tea Party Invitation"), TEXT("お茶会の招待状"), TEXT("茶会请柬"), TEXT("茶會請柬")},
 	{TEXT("연쇄 폭발"), TEXT("Chain Blast"), TEXT("連鎖爆発"), TEXT("连锁爆炸"), TEXT("連鎖爆炸")},
 };
-static const int32 PDLangRowCount = 1192;
+static const int32 PDLangRowCount = 1193;

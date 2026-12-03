@@ -2285,7 +2285,6 @@ void SPDBoardWidget::PaintPanels(FCanvas& C) const
 		const FSlateBrush* GOff = Art(EUiArt::GlassOff);
 		for (int32 I = 0; I < CharmMax; ++I)
 		{
-			if (I < N) { const int32 Ds = G.DeckCharmSuit((int32)G.Charms[I]); if (Ds >= 0) C.Shape((EPDSuit)Ds, 1045.8f + I * 43.7f + 36.f, 486.f, 6.f, SuitColor((EPDSuit)Ds), 1.4f, 0.8f); } // 덱 칵테일 (D-519): 고른 문양
 			if (I < N && CocktailArt(C, (int32)G.Charms[I], 1045.8f + I * 43.7f + 24.f, 528.f, 60.f, 1.f)) continue; // 가진 칵테일 = 그 칵테일 잔 (D-424)
 			if (const FSlateBrush* B = I < N ? GOn : GOff) C.Image(C.NextLayer(), B, 1045.8f + I * 43.7f, 478.7f, 43.5f, 51.8f, FLinearColor::White);
 		}
@@ -2296,13 +2295,11 @@ void SPDBoardWidget::PaintPanels(FCanvas& C) const
 		{
 			const float GX = 1045.8f + I * 43.7f, GY = 478.7f;
 			if (!InRect(Mouse, GX, GY, 43.5f, 51.8f)) continue;
-			const FString Bonus = CharmBonusFor(G, (int)G.Charms[I]); // 덱 칵테일 공격력 덤 (D-521): 한 줄 더
-			const float TW = 260.f, TH = Bonus.IsEmpty() ? 52.f : 66.f, TX = FMath::Max(8.f, FMath::Min(GX - 40.f, DesignW - 8.f - TW) - 140.f), TY = GY - TH - 6.f;
+			const float TW = 260.f, TH = 52.f, TX = FMath::Max(8.f, FMath::Min(GX - 40.f, DesignW - 8.f - TW) - 140.f), TY = GY - TH - 6.f;
 			C.Box(TX, TY, TW, TH, Hex(TEXT("0a0910"), 0.97f));
 			C.Glow(FCanvas::RoundRectPoints(TX, TY, TW, TH, RadSmall), Hex(TEXT("ffd26e")), 1.2f, 0.4f);
-			C.Text(CharmLabel(G, (int)G.Charms[I]), TX + 12.f, TY + 20.f, UiValue, 12.f, 0, true, TW - 24.f);
-			C.Text(CharmDescFor(G, (int)G.Charms[I]), TX + 12.f, TY + 40.f, Fg, 10.f, 0, false, TW - 24.f);
-			if (!Bonus.IsEmpty()) C.Text(Bonus, TX + 12.f, TY + 55.f, Hex(TEXT("ffd26e")), 10.f, 0, false, TW - 24.f);
+			C.Text(CharmName((int)G.Charms[I]), TX + 12.f, TY + 20.f, UiValue, 12.f, 0, true, TW - 24.f);
+			C.Text(CharmDesc((int)G.Charms[I]), TX + 12.f, TY + 40.f, Fg, 10.f, 0, false, TW - 24.f);
 		}
 		// 스킬: 마우스 · 남은 포인트
 		{
@@ -2440,7 +2437,6 @@ void SPDBoardWidget::PaintPanels(FCanvas& C) const
 		for (int32 I = 0; I < CharmMax; ++I)
 		{
 			const float GX = 1045.8f + I * 43.7f, GY = 478.7f, GW = 43.5f, GH = 51.8f;
-			if (I < N) { const int32 Ds = G.DeckCharmSuit((int32)G.Charms[I]); if (Ds >= 0) C.Shape((EPDSuit)Ds, GX + 36.f, GY + 7.f, 6.f, SuitColor((EPDSuit)Ds), 1.4f, 0.8f); } // 덱 칵테일 (D-519): 고른 문양
 			if (const FSlateBrush* B = I < N ? GOn : GOff) C.Image(C.NextLayer(), B, GX, GY, GW, GH, FLinearColor::White);
 			else // 그림이 없을 때: 마티니 잔 선
 			{
@@ -2457,13 +2453,11 @@ void SPDBoardWidget::PaintPanels(FCanvas& C) const
 		{
 			const float GX = 1045.8f + I * 43.7f, GY = 478.7f;
 			if (!InRect(Mouse, GX, GY, 43.5f, 51.8f)) continue;
-			const FString Bonus = CharmBonusFor(G, (int)G.Charms[I]); // 덱 칵테일 공격력 덤 (D-521): 한 줄 더
-			const float TW = 260.f, TH = Bonus.IsEmpty() ? 52.f : 66.f, TX = FMath::Max(8.f, FMath::Min(GX - 40.f, DesignW - 8.f - TW) - 140.f), TY = GY - TH - 6.f;
+			const float TW = 260.f, TH = 52.f, TX = FMath::Max(8.f, FMath::Min(GX - 40.f, DesignW - 8.f - TW) - 140.f), TY = GY - TH - 6.f;
 			C.Box(TX, TY, TW, TH, Hex(TEXT("0a0910"), 0.97f));
 			C.Glow(FCanvas::RoundRectPoints(TX, TY, TW, TH, RadSmall), Hex(TEXT("ffd26e")), 1.2f, 0.4f);
-			C.Text(CharmLabel(G, (int)G.Charms[I]), TX + 12.f, TY + 20.f, UiValue, 12.f, 0, true, TW - 24.f);
-			C.Text(CharmDescFor(G, (int)G.Charms[I]), TX + 12.f, TY + 40.f, Fg, 10.f, 0, false, TW - 24.f);
-			if (!Bonus.IsEmpty()) C.Text(Bonus, TX + 12.f, TY + 55.f, Hex(TEXT("ffd26e")), 10.f, 0, false, TW - 24.f);
+			C.Text(CharmName((int)G.Charms[I]), TX + 12.f, TY + 20.f, UiValue, 12.f, 0, true, TW - 24.f);
+			C.Text(CharmDesc((int)G.Charms[I]), TX + 12.f, TY + 40.f, Fg, 10.f, 0, false, TW - 24.f);
 		}
 	}
 	// ---- 도움말: 오른쪽 위 '?' 에 마우스를 올리면 키 안내 (Alice 시안 D-403, 예전 오른쪽 아래 '? 도움말')
@@ -2491,7 +2485,8 @@ void SPDBoardWidget::PaintScreens(FCanvas& C) const
 	{
 		const std::array<int, 4> Lf = G.DeckLeftBySuit(), Cy = G.DeckCycleBySuit();
 		const int32 Wl = G.DeckWildLeft(); // 덱에 든 와일드 (손패가 가득일 때 받은 보상): 한 줄 더 (QA 55)
-		const float TW = 230.f, TH = Wl > 0 ? 127.f : 112.f, TX = FX, TY = HandY - TH - 8.f;
+		const FString Drinks = DeckDrinkLine(G); // 마신 덱 칵테일 (D-524): 칵테일 칸 잔 툴팁에 있던 정보
+		const float TW = 230.f, TH = 112.f + (Wl > 0 ? 15.f : 0.f) + (Drinks.IsEmpty() ? 0.f : 30.f), TX = FX, TY = HandY - TH - 8.f;
 		C.Box(TX, TY, TW, TH, Hex(TEXT("0a0910"), 0.97f));
 		C.Glow(FCanvas::RoundRectPoints(TX, TY, TW, TH, RadSmall), Hex(TEXT("e6dc78")), 1.2f, 0.4f);
 		C.Text(TrF(TEXT("덱 한 바퀴 %d장 · %d번째 덱"), G.DeckCycle(), G.DeckRefills + 1), TX + 12.f, TY + 18.f, Gold, 12.f, 0, true, TW - 24.f);
@@ -2499,6 +2494,12 @@ void SPDBoardWidget::PaintScreens(FCanvas& C) const
 		for (int32 S = 0; S < 4; ++S)
 			C.Text(TrF(TEXT("%s 남은 %d / 한 바퀴 %d장"), SuitSym(S), Lf[S], Cy[S]), TX + 12.f, TY + 54.f + S * 15.f, SuitColor((EPDSuit)S), 10.f, 0, false, TW - 24.f);
 		if (Wl > 0) C.Text(TrF(TEXT("와일드 남은 %d장"), Wl), TX + 12.f, TY + 114.f, SuitColor(EPDSuit::Wild), 10.f, 0, false, TW - 24.f);
+		if (!Drinks.IsEmpty())
+		{
+			const float DY = TY + (Wl > 0 ? 129.f : 114.f);
+			C.Text(Tr(TEXT("마신 덱 칵테일")), TX + 12.f, DY, Gold, 10.f, 0, true, TW - 24.f);
+			C.Text(Drinks, TX + 12.f, DY + 14.f, Fg, 10.f, 0, false, TW - 24.f);
+		}
 	}
 	// 칵테일 고르기 (5웨이브마다, D-101 → D-286 바텐더 추천): 전구 두른 'BARTENDER'S CHOICE' 간판, 선반 위 잔 셋(칵테일마다 잔 모양 · 서비스는 칩 접시),
 	// 아래 가격표 꼬리표에 이름 · 효과. 마우스를 올린 잔은 술이 차고 위에서 병이 기울어 따른다
@@ -2664,15 +2665,17 @@ void SPDBoardWidget::PaintScreens(FCanvas& C) const
 			for (int32 S = 0; S < 4; ++S)
 			{
 				const FVector2f Q = SuitPickPos(S);
-				const bool bHov = InRect(Mouse, Q.X, Q.Y, SuitPickW, SuitPickH);
-				const FLinearColor Sc = SuitColor((EPDSuit)S);
+				const bool bOk = G.DeckSuitOk(J, S); // 상한에 걸린 문양은 꺼진 버튼 (D-524)
+				const bool bHov = bOk && InRect(Mouse, Q.X, Q.Y, SuitPickW, SuitPickH);
+				const FLinearColor Sc = bOk ? SuitColor((EPDSuit)S) : WithAlpha(Dim, 0.7f);
 				C.Box(Q.X, Q.Y, SuitPickW, SuitPickH, Hex(TEXT("0a0910"), 0.95f));
 				C.Glow(FCanvas::RoundRectPoints(Q.X, Q.Y, SuitPickW, SuitPickH, RadPanel), Sc, bHov ? 2.f : 1.4f, bHov ? 1.f + 0.3f * Pulse : 0.45f);
 				C.Shape((EPDSuit)S, Q.X + SuitPickW / 2.f, Q.Y + 48.f, bHov ? 26.f : 23.f, Sc, 2.f, bHov ? 1.2f : 0.7f);
 				int32 Cycle = 0;
 				const int32 After = G.DeckSuitAfter(J, S, &Cycle);
 				C.TextCentered(TrF(TEXT("%s %d → %d장"), SuitSym(S), Cy[S], After), Q.X + SuitPickW / 2.f, Q.Y + 96.f, bHov ? HotCol(Fg) : Fg, 14.f, true, SuitPickW - 12.f);
-				C.TextCentered(TrF(TEXT("덱 %d장 중 %d%%"), Cycle, DeckPct(After, Cycle)), Q.X + SuitPickW / 2.f, Q.Y + 118.f, WithAlpha(Sc, 0.9f), 11.f, false, SuitPickW - 12.f);
+				if (bOk) C.TextCentered(TrF(TEXT("덱 %d장 중 %d%%"), Cycle, DeckPct(After, Cycle)), Q.X + SuitPickW / 2.f, Q.Y + 118.f, WithAlpha(Sc, 0.9f), 11.f, false, SuitPickW - 12.f);
+				else C.TextCentered(J == (int32)EPDCharm::DoubleShot && G.DeckDrinkCount(J) >= DoubleShotMax ? Tr(TEXT("더블 샷은 판에 3번까지")) : Tr(TEXT("한 문양은 덱의 3/4 까지")), Q.X + SuitPickW / 2.f, Q.Y + 118.f, Dim, 10.f, false, SuitPickW - 12.f);
 				C.TextCentered(FString::FromInt(S + 1), Q.X + SuitPickW / 2.f, Q.Y + 138.f, Grey, 10.f, true);
 			}
 			C.TextCentered(TEXT("1 · 2 · 3 · 4 또는 클릭으로 문양 고르기   S: 다시 고르기"), CXb, FY + Rows * CS - 30.f, Grey, 12.f, false, Cols * CS - 20.f);
