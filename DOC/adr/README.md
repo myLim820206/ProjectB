@@ -71,3 +71,4 @@
 | D-524 | [더블 샷 · 블렌드를 칸 안 쓰는 즉시 보상으로, 낮은 확률로 다시 나옴](D-524-deck-cocktail-instant-repeat.md) | 확정 |
 | D-525 | [맥은 레티나 해상도 그대로 그린다 (HighDPI), 첫 실행 언어는 OS 언어](D-525-mac-retina-highdpi.md) | 확정 |
 | D-526 | [맥 버전을 2/18 윈도우와 같이 출시한다 (애플 실리콘 전용, 공증)](D-526-mac-steam-launch.md) | 확정 |
+| D-527 | [출시 실행 파일 이름은 BarAlice (BarAlice.exe · BarAlice.app)](D-527-exe-name-bar-alice.md) | 확정 |

@@ -59,11 +59,11 @@
 2. **서명 · 공증 스크립트** `tools/package/sign_notarize_mac.sh`:
    - 번들 안의 모든 dylib · 실행 파일을 안쪽부터 `codesign --force --options runtime --timestamp --sign "Developer ID Application: …"` (하드닝 런타임 필수)
    - 엔타이틀먼트 파일 (`Build/Mac/Resources/ProjectB.entitlements`): `com.apple.security.cs.disable-library-validation` (스팀 라이브러리 · 오버레이), `com.apple.security.cs.allow-dyld-environment-variables` (스팀 오버레이 주입). **샌드박스(`app-sandbox`)는 넣지 않는다** (스팀과 안 맞음). 엔진이 필요하면 `allow-jit` · `allow-unsigned-executable-memory` 는 실제로 켜 보고 필요할 때만
-   - zip 으로 묶어 `xcrun notarytool submit … --keychain-profile "projectb-notary" --wait` → "Accepted" 확인 → `xcrun stapler staple ProjectB.app` → `stapler validate` · `spctl -a -vv` 로 확인
+   - zip 으로 묶어 `xcrun notarytool submit … --keychain-profile "projectb-notary" --wait` → "Accepted" 확인 → `xcrun stapler staple BarAlice.app` → `stapler validate` · `spctl -a -vv` 로 확인
    - 서명한 뒤에는 번들 안을 건드리지 않는다 (`steam_appid.txt` 를 .app 안에 넣지 않음)
 3. **스팀 SDK 맥 쪽** (DOC/dev/42 와 같은 작업, 이슈 #105 와 같이): 엔진 Steamworks 모듈이 `libsteam_api.dylib` 를 번들에 싣는지, arm64 조각이 있는지 (`lipo -info`) 확인. 이 dylib 도 우리 인증서로 다시 서명.
 4. **저장 위치 확인**: 맥 패키지에서 `~/Library/Application Support/Epic/ProjectB/Saved/SaveGames/` 가 맞는지 실제로 본다. 스팀 클라우드 Auto-Cloud 의 맥 경로(루트 재정의 `MacAppSupport` → `Epic/ProjectB/Saved/SaveGames`, DOC/dev/42 5절)를 이 값으로 확정. 윈도우 ↔ 맥 이어하기가 되는지 시험.
-5. **스팀 업로드 (SteamPipe)**: 맥 디포는 **맥북에서** 맥용 steamcmd 로 올린다. 윈도우에서 올리면 실행 권한 · 심볼릭 링크가 깨질 수 있다. 실행 옵션: OS = macOS, 실행 파일 = `ProjectB.app`. 베타 브랜치에 먼저 올려 스팀으로 받아 켜 본다.
+5. **스팀 업로드 (SteamPipe)**: 맥 디포는 **맥북에서** 맥용 steamcmd 로 올린다. 윈도우에서 올리면 실행 권한 · 심볼릭 링크가 깨질 수 있다. 실행 옵션: OS = macOS, 실행 파일 = `BarAlice.app` (D-527). 베타 브랜치에 먼저 올려 스팀으로 받아 켜 본다.
 6. **업적 · 오버레이**: 맥에서도 같은 API 이름 27개라 코드 추가 없음. 오버레이(Shift+Tab)가 서명 · 엔타이틀먼트 뒤에도 뜨는지만 시험.
 
 ### 4.4 맥 QA 목록
