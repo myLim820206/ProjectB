@@ -51,7 +51,7 @@
 
 ### 4.2 상점 맥 시스템 요구 사항
 
-[DOC/design/59](59-system-requirements.md) 3절 (macOS 14 · M1 · 8 GB, 실측 QA #202 뒤 확정).
+[DOC/design/59](59-system-requirements.md) 3절 (macOS 14 · M1 · 8 GB · 2 GB, 실측 QA #202 뒤 확정).
 
 ### 4.3 개발 할 일 (이슈로 나눔)
 
