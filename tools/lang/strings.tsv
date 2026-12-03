@@ -886,7 +886,7 @@ S로 넘기세요. 칵테일 칸은 5개예요	or press S to skip. You have 5 co
 카드 색	Card Colors	カードの色	卡牌颜色	卡牌顏色	PDBoardPaint.cpp
 프레임 제한	Frame Limit	フレーム制限	帧率限制	幀率限制	PDBoardPaint.cpp
 수직 동기화	VSync	垂直同期	垂直同步	垂直同步	PDBoardPaint.cpp
-월드 이펙트 (나이아가라)	World Effects (Niagara)	ワールドエフェクト (ナイアガラ)	世界特效 (Niagara)	世界特效 (Niagara)	PDBoardPaint.cpp
+월드 이펙트	World Effects	ワールドエフェクト	世界特效	世界特效	PDBoardPaint.cpp
 화면 흔들림·번쩍임	Screen Shake · Flash	画面の揺れ・フラッシュ	画面震动·闪光	畫面震動·閃光	PDBoardPaint.cpp
 완성 연출	Completion cutscenes	完成演出	完成演出	完成演出	PDBoardPaint.cpp
 소리	Sound	サウンド	声音	聲音	PDBoardPaint.cpp

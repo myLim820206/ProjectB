@@ -887,7 +887,7 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("카드 색"), TEXT("Card Colors"), TEXT("カードの色"), TEXT("卡牌颜色"), TEXT("卡牌顏色")},
 	{TEXT("프레임 제한"), TEXT("Frame Limit"), TEXT("フレーム制限"), TEXT("帧率限制"), TEXT("幀率限制")},
 	{TEXT("수직 동기화"), TEXT("VSync"), TEXT("垂直同期"), TEXT("垂直同步"), TEXT("垂直同步")},
-	{TEXT("월드 이펙트 (나이아가라)"), TEXT("World Effects (Niagara)"), TEXT("ワールドエフェクト (ナイアガラ)"), TEXT("世界特效 (Niagara)"), TEXT("世界特效 (Niagara)")},
+	{TEXT("월드 이펙트"), TEXT("World Effects"), TEXT("ワールドエフェクト"), TEXT("世界特效"), TEXT("世界特效")},
 	{TEXT("화면 흔들림·번쩍임"), TEXT("Screen Shake · Flash"), TEXT("画面の揺れ・フラッシュ"), TEXT("画面震动·闪光"), TEXT("畫面震動·閃光")},
 	{TEXT("완성 연출"), TEXT("Completion cutscenes"), TEXT("完成演出"), TEXT("完成演出"), TEXT("完成演出")},
 	{TEXT("소리"), TEXT("Sound"), TEXT("サウンド"), TEXT("声音"), TEXT("聲音")},
