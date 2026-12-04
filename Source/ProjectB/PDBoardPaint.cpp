@@ -3865,7 +3865,32 @@ void SPDBoardWidget::PaintHint(FCanvas& C) const
 		{TEXT("도감이 열렸어요: 메뉴 → 도감 (J)"), TEXT("칵테일 · 조커 · 상위 조커 · 보스를 책처럼 넘겨 봐요")}};
 	const float Pulse = 0.5f + 0.5f * FMath::Sin(Clock * 4.f);
 	const FLinearColor Edge = Hex(TEXT("7fd6ff")), Gold = Hex(TEXT("ffd96a")), Fg = Hex(TEXT("cfd8e6")), Dim = Hex(TEXT("8a94a6"));
-	constexpr float TW = 330.f, TH = 104.f;
+	constexpr float TW = 330.f, HintLineH = 16.f; // 이름 LineH 는 전역(PDBoardDraw.h)과 겹쳐 MSVC C4459
+	// 본문 줄 바꿈: 번역이 길면 (영어 'Upper Jokers' 둘째 줄 등) 줄을 나누고 카드를 그만큼 키운다. 띄어쓰기가 있으면 낱말 단위, 없으면(일 · 중) 글자 단위
+	TArray<FString> BodyLines;
+	{
+		const FSlateFontInfo Fn = FCanvas::Font(11.f, false);
+		const float MaxW = TW - 24.f;
+		for (int32 K = 0; K < 2; ++K)
+		{
+			const FString S = TrS(Body[HintNow][K]);
+			if (FCanvas::Measure(S, Fn).X <= MaxW) { BodyLines.Add(S); continue; }
+			const bool bWords = S.Contains(TEXT(" "));
+			FString Line;
+			int32 I = 0;
+			while (I < S.Len())
+			{
+				int32 J = I + 1; // 다음 조각 끝 (낱말이면 뒤 띄어쓰기까지)
+				if (bWords) { while (J < S.Len() && S[J - 1] != TEXT(' ')) ++J; }
+				const FString Piece = S.Mid(I, J - I);
+				if (!Line.IsEmpty() && FCanvas::Measure(Line + Piece, Fn).X > MaxW) { BodyLines.Add(Line.TrimEnd()); Line = Piece.TrimStart(); }
+				else Line += Piece;
+				I = J;
+			}
+			if (!Line.IsEmpty()) BodyLines.Add(Line.TrimEnd());
+		}
+	}
+	const float TH = 104.f + FMath::Max(0, BodyLines.Num() - 2) * HintLineH;
 	FBox2f Tg;
 	const bool bTg = HintTarget(HintNow, Tg);
 	// 카드 자리: 가리킬 자리의 오른쪽 → 위 → 왼쪽 → 아래 중 화면 안이고 안 겹치는 곳. 없으면 판 위쪽 가운데
@@ -3891,8 +3916,7 @@ void SPDBoardWidget::PaintHint(FCanvas& C) const
 	C.Glow(FCanvas::RoundRectPoints(P.X, P.Y, TW, TH, RadPanel), Edge, 1.4f, 0.6f + 0.3f * Pulse);
 	C.Text(TEXT("도움말"), P.X + 12.f, P.Y + 16.f, Dim, 9.f, 0, true);
 	C.Text(Title[HintNow], P.X + 12.f, P.Y + 34.f, Gold, 14.f, 0, true, TW - 24.f);
-	C.Text(Body[HintNow][0], P.X + 12.f, P.Y + 54.f, Fg, 11.f, 0, false, TW - 24.f);
-	C.Text(Body[HintNow][1], P.X + 12.f, P.Y + 70.f, Fg, 11.f, 0, false, TW - 24.f);
+	for (int32 K = 0; K < BodyLines.Num(); ++K) C.Text(BodyLines[K], P.X + 12.f, P.Y + 54.f + K * HintLineH, Fg, 11.f, 0, false, TW - 24.f);
 	const FVector2f Ok(P.X + TW - 12.f - 76.f, P.Y + TH - 26.f);
 	HintOkRect = FBox2f(Ok, Ok + FVector2f(76.f, 20.f));
 	const bool bOkH = HintOkRect.IsInside(Mouse);
