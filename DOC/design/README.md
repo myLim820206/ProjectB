@@ -37,7 +37,7 @@
 | [60-qa-achievements-all.md](60-qa-achievements-all.md) | QA 보고서: 업적 27종 실제 달성 (#219). 규칙상 27종 다 됨 (시험 Tests/qa/ach_qa.cpp), 알림 버그 #220 · #221 · #222, 무한 100 은 강화 150 에서도 20% → 기획 판단 (추천 무한 85) |
 | [59-system-requirements.md](59-system-requirements.md) | 안 (실측 QA #202 뒤 확정): 상점 최소 · 권장 사양 윈도우 (최소 GTX 1050 Ti 4 GB · 8 GB) · 맥 (M1 · macOS 14), 엔진 무게 검토 (루멘 · 나나이트 · VSM 끔), 영어 칸 문구, 측정 방법 · 여유 배수 판단 |
 | [58-mac-release-prep.md](58-mac-release-prep.md) | 확정 (D-526): 맥 버전 2/18 같이 출시. 애플 개발자 $99/년 · Developer ID 서명 · 공증, 애플 실리콘 전용 · macOS 14+, 맥 디포 · 사양 · QA 목록, 임씨 할 일, 2월 일정에 넣기 |
-| [61-steam-deck-mobile-plan.md](61-steam-deck-mobile-plan.md) | 안 (임씨 결정 대기): 스팀덱 Verified (패드 스냅 커서 · 글자 12px · 버튼 그림, 약 6주, 4월 신청) → 모바일 iOS · 안드로이드 (폰 전용 가로 배치 · 터치 · 성능 · 무료 체험 + 잠금 해제, 약 16주, 8월 출시 목표), 결정 8개 |
+| [61-steam-deck-mobile-plan.md](61-steam-deck-mobile-plan.md) | 순서 확정 D-531 (덱 → 맥 → 아이폰 → 안드로이드): 스팀덱 Verified (패드 스냅 커서 · 글자 12px · 버튼 그림, 약 6주, 4월 신청) → 모바일 iOS · 안드로이드 (폰 전용 가로 배치 · 터치 · 성능 · 무료 체험 + 잠금 해제, iOS 8월 초 · 안드로이드 9월 중순), 남은 결정 6개 |
 | [56-deck-cocktail-instant-repeat.md](56-deck-cocktail-instant-repeat.md) | 확정 (D-524): 더블 샷 · 블렌드를 칸 안 쓰는 즉시 보상으로, 첫 창 보장 + 그 뒤 창마다 10%, 겹침 (더블 샷 3번 · 한 문양 3/4 상한), 덤 ×1.2 없앰, 족보 배수 대략 값 |
 | [27-joker-not-wild.md](27-joker-not-wild.md) | 조커는 족보에 안 들어간다 (만능 제거) + 시작 자리바꿈 2번 (확정, D-489) |
 | [28-hatter-star-harlequin.md](28-hatter-star-harlequin.md) | 모자 장수 · 스타 성능 상향 + 행운의 한 장(스트레이트 플러시 노림), 할리퀸 투 페어 (확정, D-490) |
