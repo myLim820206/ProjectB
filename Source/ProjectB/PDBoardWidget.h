@@ -102,7 +102,9 @@ private:
 	bool bModeSel = false;
 	int32 ModeSel = 0;
 	uint32 ModesCleared = 0;               // 클리어한 모드 (1 << EPDMode), 진행 파일에 저장
-	int32 UpgCap() const { return (ModesCleared >> (int32)PD::EPDMode::W100) & 1u ? PD::UpgradeMaxCleared : PD::UpgradeMax; } // 영구 강화 상한 (D-238)
+	uint32 DevModesOpen = 0;               // 개발 빌드 -pdunlock: 모드 · 강화 상한만 화면에서 연다. 저장 · 도전 과제 · 목표에는 안 들어간다 (#222)
+	uint32 ModesOpenMask() const { return ModesCleared | DevModesOpen; }
+	int32 UpgCap() const { return (ModesOpenMask() >> (int32)PD::EPDMode::W100) & 1u ? PD::UpgradeMaxCleared : PD::UpgradeMax; } // 영구 강화 상한 (D-238)
 	bool ModeOpen(int32 M) const;
 	void StartMode(int32 M);
 	void PaintModeSel(FCanvas& C) const;
@@ -140,6 +142,8 @@ private:
 	uint32 AchBits = 0;                    // 이룬 도전 과제 (1 << EPDAch, 진행 파일)
 	TArray<int32> AchToast;                // 화면 위에 띄울 새 도전 과제 (맨 앞이 지금)
 	float AchToastT = 0.f;
+	float AchToastDur = 3.2f;              // 지금 알림 한 장의 시간: 줄이 길면(셋 이상) 2초로 줄인다 (#222)
+	bool AchToastCorner() const;           // 판 끝 · 시작 화면 · 덮는 창이 떠 있으면 화면 오른쪽 아래 구석에 (#220)
 	void CheckAchievements();              // 이룬 도전 과제를 남기고 스팀에 알린다 (PDSteam)
 	void PaintAchToast(FCanvas& C) const;
 	TArray<int32> NewGoals;                // 방금 이룬 목표 (영수증 줄)
@@ -158,6 +162,9 @@ private:
 	int32 UnlTabs() const { return bCodex ? 4 : 3; } // 도감은 보스 판까지 넷 (D-337), 잠금 해제는 셋
 	int32 UnlSideTab(int32 Side) const { if (UnlTabs() == 4) return (UnlockTab + (Side == 0 ? 3 : 1)) % 4; return Side == 0 ? (UnlockTab == 0 ? 1 : 0) : (UnlockTab == 2 ? 1 : 2); } // 양옆 작은 판이 보여 주는 탭
 	uint32 SavedBossKilled = 0, SavedBossSeen = 0;
+	uint32 SavedHands = 0;                 // 족보 · 합성 · 변이 보스가 바뀌면 판 중에도 바로 저장 (#221)
+	int32 SavedFuse = 0;
+	bool bSavedMut = false;
 	int32 UnlRowAt(FVector2f P) const;     // 마우스 아래 줄 = 항목 번호, 없으면 -1
 	void UnlSetTab(int32 T) { UnlockTab = T; UnlockPage = 0; }
 	void UnlFlip(int32 Dir) { UnlockPage = FMath::Clamp(UnlockPage + Dir, 0, UnlPages() - 1); }

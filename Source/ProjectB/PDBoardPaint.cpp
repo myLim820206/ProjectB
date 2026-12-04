@@ -378,7 +378,6 @@ void SPDBoardWidget::PaintAll(FCanvas& C, FCanvas& F) const
 	PaintHint(C); // 도움말 카드 (D-217)
 	PaintLevelUp(C); // 레벨업 (D-273)
 	PaintCine(C); // 완성 연출 (D-314): 판 · 패널 위, 창 아래
-	PaintAchToast(C); // 도전 과제 알림 (B8)
 	PaintScreens(C); Part(5);
 	PaintTree(C);
 	// 화면 번쩍임과 덮개 화면 (제목, 게임 오버), 메뉴
@@ -448,6 +447,7 @@ void SPDBoardWidget::PaintAll(FCanvas& C, FCanvas& F) const
 		}
 	}
 	PaintDemoCard(C); // 데모: 정식판 안내 창 · 종료 화면 (D-507, 정식판은 그리지 않음)
+	PaintAchToast(C); // 도전 과제 알림 (B8): 판 끝 · 시작 화면 · 트리 · 창 위, 메뉴 · 설정 아래 (#220, 예전엔 판 끝 · 시작 화면에 가려짐)
 	if (bMenu) PaintMenu(C);
 	if (bSettings) PaintSettings(C);
 	if (bRanking) PaintRanking(C);
