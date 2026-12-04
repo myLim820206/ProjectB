@@ -2521,6 +2521,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 		std::string LuckyLog; // 행운의 한 장이 온 웨이브
 		std::string UpperLog; // 상위 조커: 웨이브:번호
 		std::string StarLog; // ★ 상위 조커 (D-517): 웨이브:번호:만들 때 레벨
+		int AchFuse = 0; // 도전 과제 QA (QA 60): 판에서 만든 가장 높은 합성 레벨 (Fuse 사건 A)
 		int StarMade = 0, StarSk1 = 0, StarSk2 = 0, StarMax = 0; // ★ 만든 수, Lv10 · Lv30 스킬이 처음 판에 있던 웨이브, 판 위 ★ 최고 레벨
 		int LuckySeen = 0;
 		int RunUppers = 0, RunSame = 0, Phases = 0;
@@ -2911,6 +2912,7 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				for (int I = 0; I < (int)G.Rewards.size() && Pick < 0 && !bNoReward; ++I) if (!G.Rewards[I].bCharm && G.Rewards[I].Id == (int)EPDInstant::Repair) Pick = I;
 				G.TakeReward(Pick);
 			}
+			for (const FPDEvent& E : G.Events) if (E.Kind == FPDEvent::EKind::Fuse) AchFuse = std::max(AchFuse, E.A); // 도전 과제 QA: 합성 레벨 (게임은 PDBoardFx 가 같은 사건으로 센다)
 			G.Events.clear();
 		}
 		{ int Mx = 0; for (auto& KV : G.Towers) if (KV.second.IsJoker()) Mx = std::max(Mx, KV.second.JLevel); JLvSum += Mx; }
@@ -2945,6 +2947,10 @@ static void BotTest(int Runs, bool bDumb, bool bNoReward = false, bool bFuse = f
 				const std::array<int, 4> Cy = G.DeckCycleBySuit();
 				std::printf("DECK seed=%d mode=%d deckon=%d clear=%d wave=%d offers=%d ds=%d ds_suit=%d bl=%d bl_suit=%d cycle=%d s=%d h=%d d=%d c=%d five=%d sf=%d royal=%d flush=%d four=%d dsn=%d bln=%d\n", Run, (int)GBotMode, (int)GDeckOn, G.Phase == EPDPhase::Clear, G.Wave, DeckOffer, DeckPick[0], G.DeckCharmSuit((int)EPDCharm::DoubleShot), DeckPick[1], G.DeckCharmSuit((int)EPDCharm::Blend), G.DeckCycle(), Cy[0], Cy[1], Cy[2], Cy[3],
 					HandWaves[(int)EPDHand::Five], HandWaves[(int)EPDHand::StraightFlush], HandWaves[(int)EPDHand::RoyalFlush], HandWaves[(int)EPDHand::Flush], HandWaves[(int)EPDHand::Four], G.DeckDrinkCount((int)EPDCharm::DoubleShot), G.DeckDrinkCount((int)EPDCharm::Blend));
+			}
+			{ // ACH 줄 (도전 과제 QA 60): 판 하나로 이룰 수 있는 업적 재료. bosses = 잡은 보스 비트(1 << BossBit), mut = 변이 보스 처치, chips = 판 끝 칩 (첫 클리어 덤 빼고)
+				int Hb = 0; for (int H = 0; H < (int)EPDHand::Count; ++H) if (HandWaves[H]) Hb |= 1 << H;
+				std::printf("ACH seed=%d mode=%d upg=%d clear=%d wave=%d level=%d kills=%d bosses=%u mut=%d fuse=%d hands=%d disc=%u uppers=%u chips=%d\n", Run, (int)GBotMode, bUpg ? GBotUpgLv : 0, G.Phase == EPDPhase::Clear, G.Wave, G.Level, G.Kills, G.BossKilled, (int)G.bMutKill, AchFuse, Hb, G.Discovered, G.UpperFound, G.RunChips());
 			}
 			std::printf("STAR seed=%d mode=%d clear=%d wave=%d made=%d sk1=%d sk2=%d starmax=%d lv1=%d lv2=%d brand=%.4f brand2=%.4f brandgap=%.2f starlog=%s\n", Run, (int)GBotMode, G.Phase == EPDPhase::Clear, G.Wave, StarMade, StarSk1, StarSk2, StarMax, StarSkillLv1, StarSkillLv2, G.BrandPct, G.BrandPct2, G.BrandGap, StarLog.empty() ? "-" : StarLog.c_str()); // D-517: ★ 만든 웨이브 · 레벨, Lv10 · Lv30 스킬 처음 웨이브 (0 = 없음)
 			std::printf("STUDY mode=%d upg=%d content=%d mask=%ld smart=%d pursue=%d slack=%.2f aimsf=%d lucky=%d luckyhits=%d jbonus=%.2f growth=%.3f seed=%d stuck=%d wave=%d clear=%d lives=%d phases=%d uppers=%d samemerges=%d jnow=%d jmaxlv=%d feeds=%ld time=%.0f built=", (int)GBotMode, bUpg ? GBotUpgLv : 0, GBotContent, GJokerMask, GSmartJoker, GPursue, GJokerSlack, (int)GAimSF, (int)GLuckyOn, G.LuckyHits, GJokerBonus, G.HpGrowth(), Run, (int)bStuck, G.Wave, G.Phase == EPDPhase::Clear, G.Lives, Phases, RunUppers, RunSame, JNow, Mx, Feeds - FeedsAtStart, G.Time);
