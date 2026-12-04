@@ -1,4 +1,4 @@
-"""조커 레시피 창 + 목표 조커 고정 시안 (DOC/design/62)
+"""조커 레시피 창 시안 (DOC/design/62, 목표 고정은 12/4 뺌)
 
     python tools/neon/joker_recipe_mock.py 바탕스크린샷.jpg 도감스크린샷.png 출력폴더
 
@@ -38,7 +38,7 @@ UPPER = [(0, 1, '장미 칠하는 정원사'), (0, 3, '트위들덤과 트위들
 LOCKED = {0, 1, 4, 7, 8, 9}          # 시안: 잠금 해제 안 한 조커 (처음엔 희비극 · 웃는 가면 · 잭 · 지휘봉만, D-239)
 BOARD = {'원 페어': 2, '플러시': 0, '투 페어': 1, '스트레이트': 1, '트리플': 0}   # 시안: 지금 판에 있는 재료 족보 수
 ON_BOARD_JOKERS = {3, 2}             # 시안: 판에 있는 조커 (상위 탭)
-TARGET = 3                           # 목표: 희비극
+TARGET = -1                          # 목표 기능은 뺌 (임씨 12/4)
 
 
 class Layer:
@@ -145,7 +145,8 @@ def window(L, tab):
     L.rr(WX, WY, WW, WH, 14, PINK, 1.8)
     L.rr(WX + 5, WY + 5, WW - 10, WH - 10, 11, PINK, 0.7, 0.4, glow=False)
     L.text(WX + 26, WY + 40, '조커 레시피', PINK, 22, glow=True)
-    L.text(WX + 160, WY + 39, '노릴 조커를 누르면 목표로 고정된다', SUB, 11)
+    L.check(WX + 166, WY + 35, MINT, 0.9)
+    L.text(WX + 176, WY + 39, '= 지금 판에 있는 재료', SUB, 11)
     # 탭
     for i, (nm, n) in enumerate((('조커', '10'), ('상위 조커', '30'))):
         x = WX + WW - 236 + i * 112
@@ -157,7 +158,7 @@ def window(L, tab):
     L.text(WX + WW - 12, WY + 39, 'RB', DIM, 10, anchor='ls')
     L.ln([(WX + 20, WY + 60), (WX + WW - 20, WY + 60)], LAV, 0.8, 0.35, glow=False)
     # 아래 안내 + 멈춤 표시
-    L.text(WX + 24, WY + WH - 16, '클릭 · A: 목표로 고정 / 풀기     Tab · R3 · Esc · B: 닫기', SUB, 11)
+    L.text(WX + 24, WY + WH - 16, 'Tab · R3 · Esc · B: 닫기     ←→ · LB/RB: 탭', SUB, 11)
     L.box(WX + WW - 168, WY + WH - 34, 146, 24, GOLD, 26, 12)
     L.rr(WX + WW - 168, WY + WH - 34, 146, 24, 12, GOLD, 1.0, 0.8)
     L.ln([(WX + WW - 154, WY + WH - 27), (WX + WW - 154, WY + WH - 17)], GOLD, 1.6, glow=False)
@@ -195,8 +196,6 @@ def screen_base(base, icons, out):
         if locked:
             L.lock(sx - 70, y + 16, DIM)
             L.text(sx, y + 21, '잠김', DIM, 11, anchor='rs')
-        elif k == TARGET:
-            L.text(sx, y + 21, f'목표 · {nh} / {len(rec)}', PINK, 12, anchor='rs')
         elif nh == len(rec):
             L.text(sx, y + 21, '만들 수 있음', MINT, 12, anchor='rs')
         elif nh == len(rec) - 1:
@@ -266,26 +265,18 @@ def target_strip(L, x, y, icons, state):
 
 
 def screen_board(base, icons, out):
+    """창을 닫은 플레이 화면: 메뉴판 '조커/먹이' 머리글 오른쪽에 [레시피 Tab] 단추 (마우스 · 터치로 열기)"""
     L = Layer(base)
-    nm, rec = JOKERS[TARGET]
-    have = recipe_have(rec)
-    need = {}
-    for hn, ok in zip(rec, have): need.setdefault(hn, [0, 0]); need[hn][0] += 1; need[hn][1] += ok
-    # 연쇄 줄 자리 지우기 (설명은 족보 툴팁으로)
-    L.box(18, 660, 234, 52, hx('0b0a14'), 255, 6)
-    for hn, (n, k) in need.items():
-        y = MENU_ROWS[hn]
-        L.rr(23, y, 218, 33, 6, PINK, 1.5)
-        # 족보 이름 바로 뒤에 목표 재료 점 (채움 = 판에 있음)
-        bx = 38 + L.tw(hn, 14) + 16
-        L.box(bx - 9, y + 8, 14 * n + 4, 17, hx('0b0a14'), 255, 8)
-        for j in range(n): L.dot(bx + j * 14, y + 16.5, 4, PINK, j < k)
-    # 조커 줄에도 목표 이름
-    L.box(70, 591, 140, 24, hx('0b0a14'), 255, 4)
-    L.text(206, 607, f'목표 {nm}', PINK, 12, anchor='rs')
-    target_strip(L, 20, 662, icons, 'collect')
-    # 판 위 해당 재료 족보에 옅은 분홍 점선 (원 페어 둘) 표시: 시안이라 대략 위치
-    L.out().save(out)
+    L.box(164, 556, 80, 22, hx('0b0a14'), 255, 4)
+    L.box(168, 557, 74, 20, PINK, 26, 10)
+    L.rr(168, 557, 74, 20, 10, PINK, 1.2)
+    L.text(176, 571, '레시피', hx('ffffff'), 11)
+    L.text(234, 570.5, 'Tab', SUB, 9, anchor='rs')
+    out_img = L.out()
+    out_img.save(out)
+    # 확대 그림
+    z = out_img.crop((12, 540, 252, 720)).resize((720, 540), Image.LANCZOS)
+    z.save(out.replace('.png', '_zoom.png'))
 
 
 def screen_states(icons, out):
@@ -311,8 +302,7 @@ def main():
     icons = icons_from_codex(codex_p)
     screen_base(base, icons, os.path.join(outdir, 'recipe_base.png'))
     screen_upper(base, icons, os.path.join(outdir, 'recipe_upper.png'))
-    screen_board(base, icons, os.path.join(outdir, 'target_board.png'))
-    screen_states(icons, os.path.join(outdir, 'target_states.png'))
+    screen_board(base, icons, os.path.join(outdir, 'recipe_button.png'))
 
 
 if __name__ == '__main__':
