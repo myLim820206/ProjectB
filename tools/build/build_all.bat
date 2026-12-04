@@ -46,7 +46,9 @@ where git >nul 2>&1
 if not errorlevel 1 (
   for /f %%C in ('git -C "%ROOT%" rev-parse --short HEAD 2^>nul') do set "COMMIT=%%C"
   set "DIRTY=clean"
-  for /f %%D in ('git -C "%ROOT%" status --porcelain --untracked-files=no 2^>nul') do set "DIRTY=UNCOMMITTED CHANGES"
+  git -C "%ROOT%" update-index -q --refresh >nul 2>&1
+  git -C "%ROOT%" diff-index --quiet HEAD -- >nul 2>&1
+  if errorlevel 1 set "DIRTY=UNCOMMITTED CHANGES"
   git -C "%ROOT%" fetch -q origin main >nul 2>&1
   for /f %%B in ('git -C "%ROOT%" rev-list --count HEAD..origin/main 2^>nul') do set "BEHIND=%%B"
 )
@@ -67,7 +69,7 @@ set "FAILED=0"
 
 rem ---- Windows (Steam + Steam Deck) ----------------------------------------------
 if "%DO_WIN%"=="1" (
-  call :uat Win64 Windows "-prereqs" "-applocaldirectory=%UE%\Engine\Binaries\ThirdParty\AppLocalDependencies"
+  call :uat Win64 Windows BarAlice.exe "-prereqs" "-applocaldirectory=%UE%\Engine\Binaries\ThirdParty\AppLocalDependencies"
   if errorlevel 1 (set "RES_WIN=FAILED" & set "FAILED=1") else (
     call :clean_windows
     if errorlevel 1 (set "RES_WIN=FAILED" & set "FAILED=1") else set "RES_WIN=ok  -> Build\Shipping\Windows\BarAlice.exe"
@@ -84,7 +86,7 @@ if "%DO_ANDROID%"=="1" (
     set "RES_ANDROID=skipped - Android NDK not set up (DOC/dev/64)"
     goto android_done
   )
-  call :uat Android Android "-cookflavor=ASTC" "-package"
+  call :uat Android Android *.apk "-cookflavor=ASTC" "-package"
   if errorlevel 1 (set "RES_ANDROID=FAILED" & set "FAILED=1") else (
     call :clean_common Android
     set "RES_ANDROID=ok  -> Build\Shipping\Android\"
@@ -112,20 +114,22 @@ echo [done]
 exit /b 0
 
 rem =================================================================================
-rem :uat <UAT platform> <output folder name> [extra args...]
-rem Builds into Build\_work\<name>, then swaps it into Build\Shipping\<name> (old build kept if anything fails).
+rem :uat <UAT platform> <output folder name> <marker file> [extra args...]
+rem Builds into Build\_work\<name>_pkg, then swaps it into Build\Shipping\<name> (old build kept if anything fails).
+rem The package root is the folder holding the marker (BarAlice.exe, *.apk): UAT sometimes adds a platform subfolder, sometimes not.
 :uat
-set "U_PLAT=%~1" & set "U_NAME=%~2"
-set U_EXTRA=%3 %4
-if exist "%WORK%\%U_NAME%" rmdir /s /q "%WORK%\%U_NAME%"
+set "U_PLAT=%~1" & set "U_NAME=%~2" & set "U_MARK=%~3"
+set U_EXTRA=%4 %5
+set "U_ARC=%WORK%\%U_NAME%_pkg"
+if exist "%U_ARC%" rmdir /s /q "%U_ARC%"
 call "%UAT%" BuildCookRun -project="%ROOT%\ProjectB.uproject" -target=BarAlice -platform=%U_PLAT% -clientconfig=Shipping ^
-  -build -cook -stage -pak -archive -archivedirectory="%WORK%\%U_NAME%" -nodebuginfo -noP4 -unattended -utf8output %U_EXTRA%
+  -build -cook -stage -pak -archive -archivedirectory="%U_ARC%" -nodebuginfo -noP4 -unattended -utf8output %U_EXTRA%
 if errorlevel 1 exit /b 1
-rem UAT archives into one subfolder (Windows, Android_ASTC, ...). Take it.
 set "U_SRC="
-for /d %%D in ("%WORK%\%U_NAME%\*") do if not defined U_SRC set "U_SRC=%%~fD"
+if exist "%U_ARC%\%U_MARK%" set "U_SRC=%U_ARC%"
+if not defined U_SRC for /d %%D in ("%U_ARC%\*") do if not defined U_SRC if exist "%%~fD\%U_MARK%" set "U_SRC=%%~fD"
 if not defined U_SRC (
-  echo [error] nothing archived in %WORK%\%U_NAME%
+  echo [error] no %U_MARK% in %U_ARC% - Build\Shipping\%U_NAME% left as it was
   exit /b 1
 )
 if not exist "%OUT%" mkdir "%OUT%"
@@ -144,7 +148,7 @@ if errorlevel 1 (
   exit /b 1
 )
 if exist "%OUT%\%U_NAME%_prev" rmdir /s /q "%OUT%\%U_NAME%_prev"
-rmdir /s /q "%WORK%\%U_NAME%" >nul 2>&1
+if exist "%U_ARC%" rmdir /s /q "%U_ARC%" >nul 2>&1
 rmdir "%WORK%" >nul 2>&1
 call :build_info %U_NAME% %U_PLAT%
 exit /b 0
