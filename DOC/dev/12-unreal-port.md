@@ -35,6 +35,7 @@
 에디터를 닫고 실행한다. 처음에는 셰이더 컴파일로 오래 걸린다.
 - Windows: `tools\package\package_win_shipping.bat` (엔진이 다른 곳에 있으면 폴더를 인자로) → `Build\Shipping\Windows\BarAlice.exe` (D-527). `Windows` 폴더째로 복사해서 실행
 - macOS: `tools/package/package_mac_shipping.sh` → `Build/Shipping/Mac/ProjectB.app` (다른 맥에 배포하려면 서명·공증 필요)
+- 두 스크립트 모두 끝에 언리얼 패키징 매니페스트(`Manifest_NonUFSFiles_*.txt`, `Manifest_UFSFiles_*.txt` 등)를 지운다 (D-529). 배포 폴더에는 실행 파일과 게임 폴더만 남는다
 - 에디터 메뉴로 할 때: 플랫폼 → Windows → Shipping 고르고 → 프로젝트 패키지
 
 ### 넥스트 페스트 데모 빌드 (D-507, D-508)

@@ -73,3 +73,4 @@
 | D-526 | [맥 버전을 2/18 윈도우와 같이 출시한다 (애플 실리콘 전용, 공증)](D-526-mac-steam-launch.md) | 확정 |
 | D-527 | [출시 실행 파일 이름은 BarAlice (BarAlice.exe · BarAlice.app)](D-527-exe-name-bar-alice.md) | 확정 |
 | D-528 | [조커 만들기 때 합성 타워 재료 칸에 기억한 족보 이름을 띄운다](D-528-craft-fused-hand-label.md) | 확정 |
+| D-529 | [쉬핑 패키지 폴더에서 언리얼 매니페스트 txt 를 지운다](D-529-shipping-no-manifest-txt.md) | 확정 |
