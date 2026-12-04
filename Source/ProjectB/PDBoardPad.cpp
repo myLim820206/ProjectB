@@ -4,7 +4,7 @@
 //   왼쪽 스틱  커서 (가속, 놓으면 칸 · 카드 가운데로 끌림)      십자키  그 방향의 다음 눌리는 곳으로 한 칸씩
 //   A  누르기 (왼쪽 클릭)    B  취소 · 닫기    Y  오른쪽 클릭 (칸 메뉴 · 카드 버리기 · 재료 빼기), 보상 화면은 건너뛰기    X  자리바꿈
 //   LB / RB  손패 카드 이전 / 다음 (도감 · 잠금 해제: 쪽, 트리: 축소 / 확대)    LT / RT  족보 메뉴판 줄로 커서 이동 (도감: 탭)
-//   ≡ 메뉴    ⧉ 일시정지    L3 배속    오른쪽 스틱  스킬 트리 옮기기
+//   ≡ 메뉴    ⧉ 일시정지    L3 배속    R3 조커 레시피 창 (D-535)    오른쪽 스틱  스킬 트리 옮기기
 // 시작 · 메뉴 · 설정 · 모드 고르기 · 랭킹 · 결과 화면은 원래 키보드(방향키 + Enter)로 되던 곳이라 십자키 · 스틱 = 방향키, A = Enter, B = Esc 로 바꿔 넘긴다.
 // Steam Input 기본 설정(게임패드)은 패드를 XInput 으로 넘겨 주므로 스팀덱(Proton)에서도 이 엔진 패드 키로 들어온다. 버튼 그림 · 공식 설정은 D2.
 #include "PDBoardDraw.h"
@@ -75,6 +75,18 @@ FReply SPDBoardWidget::PadKey(const FKey& K, bool bRepeat, bool bShift)
 	if (IsStickDir(K)) return FReply::Handled(); // 커서 화면에선 왼쪽 스틱은 아날로그 값으로 (TickPad)
 	const bool bBook = bCodex || (Game.Phase == EPDPhase::Title && bUnlock);
 	const bool bBoard = (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave) && !bCodex && !bTree && !bUpg;
+	if (bRecipe) // 조커 레시피 창 (D-535): 십자키 = 탭 · 줄, A = 누르기, LB/RB = 탭, B · R3 · ≡ = 닫기
+	{
+		if (IsDPad(K)) PadSnap(DirVec(K));
+		else if (bA) Click(Mouse, false);
+		else if (bB || K == EKeys::Gamepad_RightThumbstick || K == EKeys::Gamepad_Special_Right) ToggleRecipe();
+		else if (K == EKeys::Gamepad_LeftShoulder || K == EKeys::Gamepad_RightShoulder || K == EKeys::Gamepad_LeftTrigger || K == EKeys::Gamepad_RightTrigger)
+		{
+			const int32 T = K == EKeys::Gamepad_LeftShoulder || K == EKeys::Gamepad_LeftTrigger ? 0 : 1;
+			if (T != RecipeTab) { RecipeTab = T; UiSound(EPDSound::Move); }
+		}
+		return FReply::Handled();
+	}
 	if (IsDPad(K)) { PadSnap(DirVec(K)); return FReply::Handled(); }
 	if (bA) { Click(Mouse, false); return FReply::Handled(); }
 	if (bB) { PadBack(); return FReply::Handled(); }
@@ -122,11 +134,13 @@ FReply SPDBoardWidget::PadKey(const FKey& K, bool bRepeat, bool bShift)
 	}
 	if (K == EKeys::Gamepad_Special_Left) { if (bBoard) KeyAction(EKeys::P, bShift); return FReply::Handled(); } // ⧉: 일시정지
 	if (K == EKeys::Gamepad_LeftThumbstick) { if (bBoard) KeyAction(EKeys::F, bShift); return FReply::Handled(); } // L3: 배속
-	return FReply::Handled(); // R3 · 그 밖: 비워 둔다 (툴팁 고정은 D3 에서)
+	if (K == EKeys::Gamepad_RightThumbstick) { if (bBoard) ToggleRecipe(); return FReply::Handled(); } // R3: 조커 레시피 창 (D-535)
+	return FReply::Handled(); // 그 밖: 비워 둔다
 }
 
 void SPDBoardWidget::PadBack()
 {
+	if (bRecipe) { ToggleRecipe(); return; } // 조커 레시피 창 (D-535)
 	if (bCodex || (Game.Phase == EPDPhase::Title && bUnlock)) { CdxClick(Mouse, true); return; } // 오른쪽 클릭 = 닫기
 	if (bUpg) { bUpg = false; return; }
 	if (bTree) { bTree = false; bTreeDrag = false; return; }
@@ -152,6 +166,7 @@ void SPDBoardWidget::PadTargets(TArray<FVector2f>& Out) const
 	auto Rect = [&Out](float X, float Y, float W, float H) { Out.Add(RectMid(X, Y, W, H)); };
 	auto Box = [&Out](const FBox2f& B) { if (B.bIsValid && B.Max.X > B.Min.X) Out.Add(B.GetCenter()); };
 	if (bCodex || (Game.Phase == EPDPhase::Title && bUnlock)) { CdxTargets(Out); return; }
+	if (bRecipe) { RecipeTargets(Out); return; } // 조커 레시피 창 (D-535)
 	if (bTree)
 	{
 		Rect(CdxCloseX, CdxCloseY, CdxCloseW, CdxCloseH);
@@ -181,6 +196,7 @@ void SPDBoardWidget::PadTargets(TArray<FVector2f>& Out) const
 	for (int32 I = 0; I < N; ++I) Rect(HandCardX(I, N), HandY, CardW, CardH);
 	if (InCraft()) for (int32 R = 0; R <= (int32)JokerList.size() && R < HandRowsN; ++R) Out.Add(FVector2f(LX + LW / 2.f, HandRowY0 + (R + 0.5f) * HandRowH));
 	else for (int32 R = 0; R < HandRowsN; ++R) Out.Add(FVector2f(LX + LW / 2.f, HandMenuTop(HandMenuOrder[R]) + HandMenuRowH / 2.f));
+	if (!InCraft()) Out.Add(FVector2f(LX + 156.f + 37.f, HandMenuTop(HandMenuOrder[10]) - 19.f)); // [레시피] 단추 (D-535, PDBoardRecipe.cpp RcBtn)
 	if (Game.Swaps > 0) Rect(SwapBtnX, SwapBtnY, SwapBtnW, SwapBtnH);
 	if (Game.Phase == EPDPhase::Build) Rect(RBtnX, StartBtnY, RBtnW, StartBtnH);
 	Rect(TreeBtnX, TreeBtnY, RBtnW, TreeBtnH); // 누르는 자리는 Click() 과 같게 (오른쪽 패널 폭)
@@ -235,7 +251,7 @@ void SPDBoardWidget::TickPad(float Dt)
 		{
 			bool bHas = false;
 			FVector2f Goal = Mouse;
-			const bool bBoard = (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave) && !bCodex && !bTree && !bUpg && MenuCell < 0;
+			const bool bBoard = (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave) && !bCodex && !bTree && !bUpg && !bRecipe && MenuCell < 0;
 			if (const int32 Cell = CellAt(Mouse); bBoard && Cell >= 0) { Goal = FVector2f(FX + (Cell % Cols + 0.5f) * CS, FY + (Cell / Cols + 0.5f) * CS); bHas = true; }
 			else if (bBoard)
 			{
@@ -278,7 +294,7 @@ void SPDBoardWidget::PaintPadCursor(FCanvas& C) const
 	if (!PadCursorShown()) return;
 	const FLinearColor Cc = Hex(TEXT("7fd6ff"));
 	const float Pulse = 0.5f + 0.5f * FMath::Sin(Clock * 5.f);
-	const bool bBoard = (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave) && !bCodex && !bTree && !bUpg;
+	const bool bBoard = (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave) && !bCodex && !bTree && !bUpg && !bRecipe;
 	if (const int32 Cell = CellAt(Mouse); bBoard && Cell >= 0) // 커서가 든 칸 테두리 (포커스)
 	{
 		const float X = FX + (Cell % Cols) * CS, Y = FY + (Cell / Cols) * CS;

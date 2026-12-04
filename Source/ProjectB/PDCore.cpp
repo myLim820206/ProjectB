@@ -782,6 +782,19 @@ EPDJoker MatchJokerRecipe(const std::vector<EPDHand>& Hands)
 	}
 	return EPDJoker::Count;
 }
+std::vector<bool> RecipeHave(const std::vector<EPDHand>& Recipe, const int (&Avail)[(int)EPDHand::Count])
+{
+	int Left[(int)EPDHand::Count];
+	for (int H = 0; H < (int)EPDHand::Count; ++H) Left[H] = Avail[H];
+	std::vector<bool> Out;
+	for (EPDHand H : Recipe)
+	{
+		const bool bOk = Left[(int)H] > 0;
+		if (bOk) --Left[(int)H];
+		Out.push_back(bOk);
+	}
+	return Out;
+}
 float JokerTier(EPDJoker J)
 {
 	if (J < (EPDJoker)0 || J >= EPDJoker::Count) return 1.f;

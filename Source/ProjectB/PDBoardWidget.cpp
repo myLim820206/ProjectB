@@ -695,7 +695,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 	if (MenuCell >= 0)
 	{
 		const bool bBoard = Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave;
-		if (!bBoard || !Game.Towers.count(MenuCell) || Sel >= 0 || HandFilter >= 0 || bSwapMode || !PickCells.empty() || bMenu || bTree || bCodex || bSettings || bUpg) CloseCellMenu();
+		if (!bBoard || !Game.Towers.count(MenuCell) || Sel >= 0 || HandFilter >= 0 || bSwapMode || !PickCells.empty() || bMenu || bTree || bCodex || bSettings || bUpg || bRecipe) CloseCellMenu();
 		else
 		{
 			uint64 Sig = 1469598103934665603ull; // 판이 바뀌었을 때만 다시 만든다 (리뷰: 매 프레임 만들면 비싸다)
@@ -835,12 +835,13 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 	TickSplash(Dt);
 	TitleT = Game.Phase == EPDPhase::Title && LoadT <= 0.f && (!bSplash || SplashT >= SplashHold) ? TitleT + Dt : 0.f; // 로고가 사라지기 시작하면 시작 화면 연출 (D-385)
 	if (bPaused && Game.Phase != EPDPhase::Build && Game.Phase != EPDPhase::Wave) bPaused = false; // 게임 오버·보상·제목이면 풀린다
+	if (bRecipe && Game.Phase != EPDPhase::Build && Game.Phase != EPDPhase::Wave) bRecipe = false; // 조커 레시피 창 (D-535)도
 	{
 		const float AutoT0 = Game.AutoStartT;
 		if (Game.Phase != EPDPhase::Build && Game.Phase != EPDPhase::Wave) { Cines.Reset(); CineTails.Reset(); } // 끝 · 보상 화면으로 넘어가면 연출은 버린다 (클릭을 먹지 않게)
 		UpdateCineTails(Dt); // 꽃가루 · 폭죽 꼬리는 게임이 도는 동안에도
 		if (CineActive()) UpdateCine(Dt); // 완성 연출 동안은 게임이 멈춘다 (D-314)
-		else if (!bTree && !bUpg && !bMenu && !bPaused) { SnapShots(); Game.Tick(Dt); } // 트리·강화·메뉴 창을 여는 동안은 멈춘다 (SnapShots: 조커 발사체 착탄 이펙트용, D-488)
+		else if (!bTree && !bUpg && !bMenu && !bPaused && !bRecipe) { SnapShots(); Game.Tick(Dt); } // 트리·강화·메뉴 · 조커 레시피 창(D-535)을 여는 동안은 멈춘다 (SnapShots: 조커 발사체 착탄 이펙트용, D-488)
 		if (HintNow >= 0 && AutoT0 >= 0.f && Game.AutoStartT >= 0.f && Game.Phase == EPDPhase::Build) Game.AutoStartT = AutoT0; // 도움말이 떠 있는 동안 자동 시작 시계는 멈춤 (D-217)
 	}
 	TreeBuyT = FMath::Max(0.f, TreeBuyT - Dt);
@@ -1501,6 +1502,7 @@ void SPDBoardWidget::Click(FVector2f P, bool bRight)
 		return;
 	}
 	if (bSettings) { if (bRight) bSettings = false; else SettingsClick(P); return; }
+	if (bRecipe) { RecipeClick(P, bRight); return; } // 조커 레시피 창 (D-535)
 	if (SellCell >= 0 && !bMenu && !bTree && !bUpg && !bCodex) // 판매 버튼 (D-221): 누르면 팔고, 다른 곳을 누르면 버튼만 끄고 그 클릭은 그대로
 	{
 		if (!bRight && SellBtnRect.IsInside(P)) { if (Game.SellTower(SellCell)) SellCell = -1; else UiSound(EPDSound::Denied); return; }
@@ -1600,6 +1602,7 @@ void SPDBoardWidget::Click(FVector2f P, bool bRight)
 		if (Id < 0) { bTreeDrag = true; TreeDragFrom = P; TreePanFrom = TreePan; } // 빈 곳을 누르고 끌면 옮기기 (D-376)
 		return;
 	}
+	if (!bRight && (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave) && RecipeBtnHit(P)) { if (MenuCell >= 0) CloseCellMenu(); ToggleRecipe(); return; } // 메뉴판 [레시피] 단추 (D-535)
 	// 칸 메뉴 상자 (D-312): 줄 클릭 = 그 일, 상자 안 다른 곳은 먹는다. 바깥 클릭 · 오른쪽 클릭 = 닫기 (다른 타워를 왼쪽 클릭하면 그 타워 메뉴)
 	if (MenuCell >= 0)
 	{
@@ -2054,7 +2057,7 @@ bool SPDBoardWidget::ContinueRun()
 	LastRunSave = TCHAR_TO_UTF8(*Text);
 	LastSaveSerial = Game.SaveSerial;
 	Sel = -1;
-	bTree = bUpg = bCodex = bMenu = bSettings = false;
+	bTree = bUpg = bCodex = bMenu = bSettings = bRecipe = false;
 	PowerRef = 0.f;
 	PickCells.clear();
 	Particles.Empty();
@@ -2069,7 +2072,7 @@ void SPDBoardWidget::RestartRun()
 	Game.NewGame(true);
 	PeakPower = 0.f; LastRankPos = -1; bPaused = false;
 	Sel = -1;
-	bTree = bUpg = bCodex = bMenu = bSettings = false;
+	bTree = bUpg = bCodex = bMenu = bSettings = bRecipe = false;
 	PowerRef = 0.f;
 	GPDDebugHpMul = 1.f; // 새 판에서는 부하 시험 배율 끔
 	GPDDebugCountMul = 1;
@@ -2117,7 +2120,7 @@ void SPDBoardWidget::MenuSelect(int32 Item)
 	case EMenuItem::Title: // 메인 메뉴로 (D-287): 판은 저장해 두고 (준비 중이면 지금 상태, 웨이브 중이면 웨이브 직전) 시작 화면으로. 이어하기로 돌아온다
 		if (Game.Phase == EPDPhase::Build) WriteRunSave(Game.SaveRun());
 		Game.NewGame(false);
-		bTree = bUpg = bCodex = bMenu = bSettings = bPaused = false;
+		bTree = bUpg = bCodex = bMenu = bSettings = bRecipe = bPaused = false;
 		Sel = -1; HandFilter = -1; PickCells.clear(); CraftJoker = -1; MergeOff();
 		TitleSel = bHasRunSave ? (int32)ETitleItem::Continue : (int32)ETitleItem::Start;
 		UiSound(EPDSound::Move);
@@ -2282,6 +2285,7 @@ FReply SPDBoardWidget::KeyAction(const FKey& K, bool bShift)
 		else if (K == EKeys::Left || K == EKeys::A || K == EKeys::Right || K == EKeys::D) CdxGo(UnlockTab, UnlockPage + (K == EKeys::Left || K == EKeys::A ? -1 : 1));
 		return FReply::Handled();
 	}
+	if (bRecipe) { RecipeKey(K); return FReply::Handled(); } // 조커 레시피 창 (D-535)
 	if (bTree) { if (K == EKeys::K || K == EKeys::Escape) bTree = false; else if (K == EKeys::M) SetSound(!Settings.bSound); else if (K == EKeys::Zero || K == EKeys::NumPadZero) { TreeZoom = 1.f; TreePan = FVector2f(0.f, 0.f); } return FReply::Handled(); } // 0: 확대 원래대로 (D-376)
 	if (bUpg) { if (K == EKeys::U || K == EKeys::Escape) bUpg = false; else if (K == EKeys::M) SetSound(!Settings.bSound); return FReply::Handled(); }
 	if (!PickCells.empty())
@@ -2320,6 +2324,7 @@ FReply SPDBoardWidget::KeyAction(const FKey& K, bool bShift)
 	else if (K == EKeys::X) { if (bSwapMode) { bSwapMode = false; SwapFrom = -1; } else if (Game.Swaps > 0) { bSwapMode = true; SwapFrom = -1; Sel = -1; } } // 자리바꿈 (D-149)
 	else if (K == EKeys::J) { if (bCodex) bCodex = false; else CdxOpen(1); }
 	else if (K == EKeys::K) { bTree = true; Sel = -1; }
+	else if (K == EKeys::Tab) ToggleRecipe(); // 조커 레시피 창 (D-535)
 	else if (K == EKeys::F) Game.Speed = NextSpeed(Game.Speed);
 	else if (K == EKeys::P || K == EKeys::Pause) bPaused = !bPaused; // 일시정지 (D-169)
 	else if (K == EKeys::M) SetSound(!Settings.bSound);

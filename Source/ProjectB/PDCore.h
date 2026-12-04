@@ -364,6 +364,8 @@ struct FPDLucky
 	float P() const { return NWant == 0 ? 0.f : Len >= 4 ? LuckyP4 : LuckyP3; }
 };
 EPDJoker MatchJokerRecipe(const std::vector<EPDHand>& Hands); // 레시피와 정확히 맞는 조커 (족보 묶음이 같아야, 개수도), 없으면 EPDJoker::Count
+// 레시피 창 (D-535): 판에 있는 재료 족보 수(Avail[족보])로 레시피 재료마다 있음 / 없음. 같은 족보가 여럿이면 있는 수만큼만 앞에서부터 true
+std::vector<bool> RecipeHave(const std::vector<EPDHand>& Recipe, const int (&Avail)[(int)EPDHand::Count]);
 constexpr float CaptainCommand = 0.3f; // 지휘: 판 위 자기 족보 타워 위력 +30%, 대장이 여럿이면 겹친다 (+60%, +90% …)
 constexpr int MaxLevel = 4;
 constexpr float FuseBonus = 1.5f;      // 합성 덤: 합친 위력 × 1.5

@@ -585,6 +585,28 @@ private:
 	mutable float PowerSum = 0.f, PowerGain = 1.f;
 	bool bTree = false;                    // 스킬 트리 화면 (K)
 	bool bUpg = false;                     // 골드 강화 화면 (U)
+	// 조커 레시피 창 (D-535, DOC/design/63, PDBoardRecipe.cpp): Tab · 패드 R3 · 메뉴판 [레시피] 단추. 보기 전용, 웨이브 중엔 멈춘다
+	bool bRecipe = false;
+	int32 RecipeTab = 0;                   // 0 조커 10종 · 1 상위 조커 30종 (다시 열면 마지막 탭)
+	void ToggleRecipe();
+	bool RecipeCanOpen() const;            // 판 단계이고 덮는 창이 없을 때
+	void RecipeClick(FVector2f P, bool bRight);
+	bool RecipeKey(const FKey& K);         // 창이 열려 있을 때 키 (받으면 true)
+	int32 RecipeRowAt(FVector2f P) const;  // 조커 탭 = 조커 번호 0~9, 상위 탭 = 0~29, 없으면 -1
+	void RecipeTargets(TArray<FVector2f>& Out) const; // 패드 십자키 (D-533)
+	void PaintRecipe(FCanvas& C) const;
+	void PaintRecipeButton(FCanvas& C) const; // 메뉴판 '조커/먹이' 머리글 오른쪽 [레시피] 단추
+	bool RecipeBtnHit(FVector2f P) const;
+	struct FRecipeInfo                     // 창을 열 때 한 번 센다 (열린 동안은 게임이 멈추고 판을 못 건드린다)
+	{
+		int Avail[(int)PD::EPDHand::Count] = {}; // 조커 재료로 쓸 수 있는 족보 · 합성 타워 수 (JokerNodes, 족보별)
+		uint32 Make = 0, Near = 0;          // 기본 조커: 지금 만들 수 있음 · 하나 모자람 (비트)
+		uint32 OnBoard = 0;                 // 판에 있는 기본 조커 종류 (비트)
+		uint32 UMake = 0;                   // 지금 합칠 수 있는 상위 조커 (비트)
+		int32 Order[(int)PD::EPDJoker::Count] = {}; // 조커 탭 줄 순서: 열린 것 먼저, 재료 많은 순
+	};
+	FRecipeInfo RecipeInfo;
+	void RecipeRefresh();
 	int32 TreeBuyId = -1;                  // 방금 찍은 노드 (연출)
 	float TreeBuyT = 0.f;
 	// 칵테일 따라 주기 (D-306): 고른 잔 위에서 셰이커가 흔들고(쉐킷) 기울여 따른 뒤(조로록) 보상을 받는다. 다시 누르면 바로 받기

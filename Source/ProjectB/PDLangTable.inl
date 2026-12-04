@@ -715,7 +715,7 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("오른쪽 클릭: 카드 버리기 · 고른 것 취소"), TEXT("Right-click: discard card · cancel selection"), TEXT("右クリック: カードを捨てる · 選択解除"), TEXT("右键: 弃牌 · 取消选择"), TEXT("右鍵: 棄牌 · 取消選擇")},
 	{TEXT("타워 클릭: 메뉴 (합성 · 조커 · 먹이기 · 판매) · 왼쪽 족보 목록으로도 합성"), TEXT("Click a tower: menu (fuse · joker · feed · sell) · you can also fuse from the hand list"), TEXT("タワークリック: メニュー (合成 · ジョーカー · 餌やり · 売却) · 左の役リストからも合成"), TEXT("点击塔: 菜单 (合成 · 小丑 · 喂食 · 出售) · 也可从左侧牌型列表合成"), TEXT("點擊塔: 選單 (合成 · 小丑 · 餵食 · 出售) · 也可從左側牌型列表合成")},
 	{TEXT("Space 웨이브 시작 · F 속도 · P 일시정지 · M 소리 · F3 프레임 표시"), TEXT("Space start wave · F speed · P pause · M sound · F3 frame stats"), TEXT("Space ウェーブ開始 · F 速度 · P 一時停止 · M 音 · F3 フレーム表示"), TEXT("Space 开始波次 · F 速度 · P 暂停 · M 声音 · F3 帧数显示"), TEXT("Space 開始波次 · F 速度 · P 暫停 · M 聲音 · F3 幀數顯示")},
-	{TEXT("K 스킬 트리 · U 영구 강화 · J 도감 · Esc 또는 ? 클릭: 메뉴"), TEXT("K skill tree · U upgrades · J codex · Esc or click ?: menu"), TEXT("K スキルツリー · U 永久強化 · J 図鑑 · Esc か ? クリック: メニュー"), TEXT("K 技能树 · U 永久强化 · J 图鉴 · Esc 或点击 ?: 菜单"), TEXT("K 技能樹 · U 永久強化 · J 圖鑑 · Esc 或點擊 ?: 選單")},
+	{TEXT("K 스킬 트리 · U 영구 강화 · J 도감 · Tab 레시피 · Esc 또는 ? 클릭: 메뉴"), TEXT("K skill tree · U upgrades · J codex · Tab recipes · Esc or click ?: menu"), TEXT("K スキルツリー · U 永久強化 · J 図鑑 · Tab レシピ · Esc か ? クリック: メニュー"), TEXT("K 技能树 · U 永久强化 · J 图鉴 · Tab 配方 · Esc 或点击 ?: 菜单"), TEXT("K 技能樹 · U 永久強化 · J 圖鑑 · Tab 配方 · Esc 或點擊 ?: 選單")},
 	{TEXT("덱 한 바퀴 %d장 · %d번째 덱"), TEXT("%d cards per deck · deck #%d"), TEXT("1巡 %d枚 · %d巡目"), TEXT("每轮 %d 张 · 第 %d 副"), TEXT("每輪 %d 張 · 第 %d 副")},
 	{TEXT("남은 카드 %d장"), TEXT("%d cards left"), TEXT("残り %d枚"), TEXT("剩余 %d 张"), TEXT("剩餘 %d 張")},
 	{TEXT("%s 남은 %d / 한 바퀴 %d장"), TEXT("%s %d left / %d per deck"), TEXT("%s 残り %d / 1巡 %d枚"), TEXT("%s 剩余 %d / 每轮 %d 张"), TEXT("%s 剩餘 %d / 每輪 %d 張")},
@@ -907,6 +907,17 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("켜짐"), TEXT("On"), TEXT("オン"), TEXT("开"), TEXT("開")},
 	{TEXT("꺼짐"), TEXT("Off"), TEXT("オフ"), TEXT("关"), TEXT("關")},
 	{TEXT("처음부터 다시"), TEXT("Reset hints"), TEXT("最初から"), TEXT("重新开始"), TEXT("重新開始")},
+	{TEXT("레시피"), TEXT("Recipes"), TEXT("レシピ"), TEXT("配方"), TEXT("配方")},
+	{TEXT("조커 레시피"), TEXT("Joker Recipes"), TEXT("ジョーカーレシピ"), TEXT("小丑配方"), TEXT("小丑配方")},
+	{TEXT("= 지금 판에 있는 재료"), TEXT("= on the board now"), TEXT("= 今盤面にある材料"), TEXT("= 当前棋盘上的材料"), TEXT("= 目前棋盤上的材料")},
+	{TEXT("조커  %d"), TEXT("Jokers  %d"), TEXT("ジョーカー  %d"), TEXT("小丑  %d"), TEXT("小丑  %d")},
+	{TEXT("상위 조커  %d"), TEXT("Upper  %d"), TEXT("上位  %d"), TEXT("上位小丑  %d"), TEXT("上位小丑  %d")},
+	{TEXT("만들 수 있음"), TEXT("Ready"), TEXT("作成可能"), TEXT("可制作"), TEXT("可製作")},
+	{TEXT("1개 모자람"), TEXT("1 short"), TEXT("あと1つ"), TEXT("差1个"), TEXT("差1個")},
+	{TEXT("잠금 해제 메뉴에서 연다"), TEXT("Unlock it from the Unlocks menu"), TEXT("解放メニューで解放"), TEXT("在解锁菜单中解锁"), TEXT("在解鎖選單中解鎖")},
+	{TEXT("R3 · B: 닫기    LB · RB: 탭    A: 만들 수 있는 조커 누르기"), TEXT("R3 · B: close    LB · RB: tabs    A: make a ready joker"), TEXT("R3 · B: 閉じる    LB · RB: タブ    A: 作成可能なジョーカーを作る"), TEXT("R3 · B: 关闭    LB · RB: 标签    A: 制作可制作的小丑"), TEXT("R3 · B: 關閉    LB · RB: 分頁    A: 製作可製作的小丑")},
+	{TEXT("Tab · Esc · 오른쪽 클릭: 닫기    ←→: 탭    만들 수 있는 조커 클릭: 만들기"), TEXT("Tab · Esc · right-click: close    ←→: tabs    Click a ready joker: make it"), TEXT("Tab · Esc · 右クリック: 閉じる    ←→: タブ    作成可能なジョーカーをクリック: 作成"), TEXT("Tab · Esc · 右键: 关闭    ←→: 标签    点击可制作的小丑: 制作"), TEXT("Tab · Esc · 右鍵: 關閉    ←→: 分頁    點擊可製作的小丑: 製作")},
+	{TEXT("웨이브 멈춤 중"), TEXT("Wave paused"), TEXT("ウェーブ一時停止中"), TEXT("波次暂停中"), TEXT("波次暫停中")},
 	{TEXT("남은 적 %d/%d"), TEXT("Enemies left %d/%d"), TEXT("残りの敵 %d/%d"), TEXT("剩余敌人 %d/%d"), TEXT("剩餘敵人 %d/%d")},
 	{TEXT("웨이브 %d 준비"), TEXT("Wave %d ready"), TEXT("ウェーブ %d 準備"), TEXT("第%d波 准备"), TEXT("第%d波 準備")},
 	{TEXT("처치 %d · 놓침 %d"), TEXT("Kills %d · Leak %d"), TEXT("撃破 %d · 突破 %d"), TEXT("击杀 %d · 漏掉 %d"), TEXT("擊殺 %d · 漏掉 %d")},
@@ -1194,4 +1205,4 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("다과회 초대장"), TEXT("Tea Party Invitation"), TEXT("お茶会の招待状"), TEXT("茶会请柬"), TEXT("茶會請柬")},
 	{TEXT("연쇄 폭발"), TEXT("Chain Blast"), TEXT("連鎖爆発"), TEXT("连锁爆炸"), TEXT("連鎖爆炸")},
 };
-static const int32 PDLangRowCount = 1193;
+static const int32 PDLangRowCount = 1204;
