@@ -1662,7 +1662,8 @@ void SPDBoardWidget::Click(FVector2f P, bool bRight)
 	for (int32 K = 0; K < 2; ++K) // TV 아래 배속 버튼 ×2 · ×4 (Alice 시안 D-403): 그 배속, 이미 그 배속이면 ×1
 		if (!bRight && InRect(P, SpdBtnX + K * SpdBtnGap, SpdBtnY, SpdBtnW, SpdBtnH)) { const int32 Sp = K == 0 ? 2 : 4; Game.Speed = Game.Speed == Sp ? 1 : Sp; UiSound(EPDSound::Move); return; }
 	if (!bRight && InRect(P, TreeBtnX, TreeBtnY, RBtnW, TreeBtnH)) { bTree = true; Sel = -1; return; } // 판 안 영구 강화는 뺐다 (D-240)
-	// 오른쪽 위 '?' = 메뉴 (Alice 시안 D-403, 예전 톱니바퀴 D-349). 일시정지는 P 키
+	if (!bRight && (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave) && InRect(P, PauseBtnX, HudBtnY, HudBtnS, HudBtnS)) { bPaused = !bPaused; UiSound(EPDSound::Move); return; } // 일시정지 버튼 (D-534, P · 스페이스와 같음)
+	// 오른쪽 위 '?' = 메뉴 (Alice 시안 D-403, 예전 톱니바퀴 D-349)
 	if (!bRight && InRect(P, SetOpenX, HudBtnY, HudBtnS, HudBtnS)) { bMenu = true; MenuSel = 0; Sel = -1; UiSound(EPDSound::Move); return; }
 	// 먹이기 모드 (D-494): 족보 칸 클릭 = 먹이기, 오른쪽 클릭 = 끄기
 	if (InFeed())
