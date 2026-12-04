@@ -450,6 +450,7 @@ void SPDBoardWidget::PaintAll(FCanvas& C, FCanvas& F) const
 	if (bMenu) PaintMenu(C);
 	if (bSettings) PaintSettings(C);
 	if (bRanking) PaintRanking(C);
+	PaintPadCursor(C); // 패드 커서 (D-533): 창 위, 로딩 · 로고 아래
 	if (LoadT > 0.f) PaintLoading(C);
 	if (bSplash) PaintSplash(C); // 회사 로고 (D-385): 맨 위
 	// 디버그 표시 (D-133, F3): 맨 위 왼쪽 아래 구석에

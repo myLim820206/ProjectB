@@ -257,6 +257,12 @@ struct EKeys
 	FAKE_KEY(Multiply) FAKE_KEY(Add) FAKE_KEY(Subtract) FAKE_KEY(Decimal) FAKE_KEY(Divide)
 	FAKE_KEY(F1) FAKE_KEY(F2) FAKE_KEY(F3) FAKE_KEY(F4) FAKE_KEY(F5) FAKE_KEY(F6) FAKE_KEY(F7) FAKE_KEY(F8) FAKE_KEY(F9) FAKE_KEY(F10) FAKE_KEY(F11) FAKE_KEY(F12)
 	FAKE_KEY(NumLock) FAKE_KEY(ScrollLock) FAKE_KEY(LeftShift) FAKE_KEY(RightShift) FAKE_KEY(LeftControl) FAKE_KEY(RightControl) FAKE_KEY(LeftAlt) FAKE_KEY(RightAlt) FAKE_KEY(LeftCommand) FAKE_KEY(RightCommand)
+	FAKE_KEY(Gamepad_LeftX) FAKE_KEY(Gamepad_LeftY) FAKE_KEY(Gamepad_RightX) FAKE_KEY(Gamepad_RightY) FAKE_KEY(Gamepad_LeftTriggerAxis) FAKE_KEY(Gamepad_RightTriggerAxis)
+	FAKE_KEY(Gamepad_DPad_Up) FAKE_KEY(Gamepad_DPad_Down) FAKE_KEY(Gamepad_DPad_Left) FAKE_KEY(Gamepad_DPad_Right)
+	FAKE_KEY(Gamepad_LeftStick_Up) FAKE_KEY(Gamepad_LeftStick_Down) FAKE_KEY(Gamepad_LeftStick_Left) FAKE_KEY(Gamepad_LeftStick_Right)
+	FAKE_KEY(Gamepad_FaceButton_Bottom) FAKE_KEY(Gamepad_FaceButton_Right) FAKE_KEY(Gamepad_FaceButton_Left) FAKE_KEY(Gamepad_FaceButton_Top)
+	FAKE_KEY(Gamepad_LeftShoulder) FAKE_KEY(Gamepad_RightShoulder) FAKE_KEY(Gamepad_LeftTrigger) FAKE_KEY(Gamepad_RightTrigger)
+	FAKE_KEY(Gamepad_Special_Left) FAKE_KEY(Gamepad_Special_Right) FAKE_KEY(Gamepad_LeftThumbstick) FAKE_KEY(Gamepad_RightThumbstick)
 	FAKE_KEY(Semicolon) FAKE_KEY(Equals) FAKE_KEY(Comma) FAKE_KEY(Underscore) FAKE_KEY(Hyphen) FAKE_KEY(Period) FAKE_KEY(Slash) FAKE_KEY(Tilde) FAKE_KEY(LeftBracket) FAKE_KEY(Backslash) FAKE_KEY(RightBracket) FAKE_KEY(Apostrophe)
 #undef FAKE_KEY
 };
@@ -278,6 +284,11 @@ public:
 	FKey GetKey() const { return FKey(); }
 	uint32 GetCharacter() const { return 0; }
 	uint32 GetKeyCode() const { return 0; }
+};
+class FAnalogInputEvent : public FKeyEvent
+{
+public:
+	float GetAnalogValue() const { return 0.f; }
 };
 class FCharacterEvent : public FInputEvent
 {
@@ -351,6 +362,7 @@ public:
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) { (void)MyGeometry; (void)MouseEvent; return FReply::Unhandled(); }
 	virtual FReply OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) { (void)MyGeometry; (void)MouseEvent; return FReply::Unhandled(); }
 	virtual FReply OnTouchGesture(const FGeometry& MyGeometry, const FPointerEvent& GestureEvent) { (void)MyGeometry; (void)GestureEvent; return FReply::Unhandled(); }
+	virtual FReply OnAnalogValueChanged(const FGeometry& MyGeometry, const FAnalogInputEvent& InAnalogInputEvent) { (void)MyGeometry; (void)InAnalogInputEvent; return FReply::Unhandled(); }
 	virtual void OnMouseEnter(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) { (void)MyGeometry; (void)MouseEvent; }
 	virtual void OnMouseLeave(const FPointerEvent& MouseEvent) { (void)MouseEvent; }
 	virtual FCursorReply OnCursorQuery(const FGeometry& MyGeometry, const FPointerEvent& CursorEvent) const { (void)MyGeometry; (void)CursorEvent; return FCursorReply::Unhandled(); }
@@ -430,6 +442,7 @@ class FSlateApplication
 public:
 	static FSlateApplication& Get() { static FSlateApplication A; return A; }
 	static bool IsInitialized() { return true; }
+	bool IsActive() const { return true; }
 	FSlateRenderer* GetRenderer() const { return nullptr; }
 	bool SetKeyboardFocus(const TSharedPtr<SWidget>& OptionalWidgetToFocus, EFocusCause ReasonFocusIsChanging = EFocusCause::SetDirectly) { (void)OptionalWidgetToFocus; (void)ReasonFocusIsChanging; return true; }
 	bool SetUserFocus(uint32 InUserIndex, const TSharedPtr<SWidget>& WidgetToFocus, EFocusCause ReasonFocusIsChanging = EFocusCause::SetDirectly) { (void)InUserIndex; (void)WidgetToFocus; (void)ReasonFocusIsChanging; return true; }

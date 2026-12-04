@@ -30,6 +30,8 @@ public:
 	virtual FReply OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override; // 잠금 해제 쪽 넘기기 (D-261), 트리 확대 (D-376)
 	virtual FReply OnTouchGesture(const FGeometry& MyGeometry, const FPointerEvent& GestureEvent) override; // 트랙패드 두 손가락 스크롤 (#195): 쪽 넘기기는 모아서 한 쪽씩, 확대는 움직인 만큼
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override; // 트리 끌기 끝 (D-376)
+	virtual FReply OnAnalogValueChanged(const FGeometry& MyGeometry, const FAnalogInputEvent& InAnalogInputEvent) override; // 패드 스틱 · 트리거 (D-533, PDBoardPad.cpp)
+	virtual FCursorReply OnCursorQuery(const FGeometry& MyGeometry, const FPointerEvent& CursorEvent) const override; // 패드로 조작하는 동안은 윈도우 마우스 커서를 숨긴다 (D-533)
 
 	// 게임이 낸 소리를 꺼내 간다 (게임 모드가 매 프레임 재생)
 	std::vector<PD::FPDSoundEvent> TakeSounds()
@@ -472,6 +474,27 @@ private:
 	void UpdateCineTails(float Dt);
 	int32 HoverX = -1, HoverY = -1;
 	FVector2f Mouse = FVector2f(0.f, 0.f);
+	// ---- 입력 계층 (D-533, PDBoardPad.cpp): 마우스 · 패드 · (나중에) 터치가 같은 포인터(Mouse)와 같은 누르기(Click)를 쓴다.
+	// 패드는 Mouse 를 움직이는 '스냅 커서'라서 툴팁 · 칸 메뉴 · 미리보기 같은 마우스 올리기 코드가 그대로 돈다
+	enum class EPDInput : uint8 { Mouse, Pad, Touch };
+	EPDInput InputSrc = EPDInput::Mouse;     // 마지막으로 쓴 입력 (커서 그림 · 나중에 버튼 그림 D2)
+	FVector2D LastMouseScreen = FVector2D(-1.0, -1.0); // 진짜 마우스 위치 (Slate 가 합성해 보내는 제자리 마우스 이동은 패드 커서를 빼앗지 않게)
+	FVector2f PadL = FVector2f(0.f, 0.f), PadR = FVector2f(0.f, 0.f); // 왼쪽 · 오른쪽 스틱 (-1 ~ 1, 위 = +Y)
+	float PadStickT = 0.f;                   // 왼쪽 스틱을 민 시간 (가속)
+	bool bPadSnapping = false;               // 스틱을 놓은 뒤 칸 · 카드 가운데로 끌리는 중
+	void PointerMoved();                     // Mouse 가 바뀐 뒤: 메뉴 · 시작 화면 고른 줄, 판 HoverX/Y (마우스 · 패드 같이)
+	void SetPointer(FVector2f P, EPDInput Src);
+	FReply KeyAction(const FKey& K, bool bShift); // 키보드 동작 (패드 목록 화면도 이 길로)
+	FReply PadKey(const FKey& K, bool bRepeat, bool bShift);
+	bool PadListScreen() const;              // 방향키 + Enter 로 다루는 화면 (시작 · 메뉴 · 설정 · 모드 · 랭킹 · 결과 · 데모 창)
+	void PadBack();                          // B: 취소 · 닫기 (메뉴는 안 연다, 메뉴는 ≡)
+	void PadSnap(FVector2f Dir);             // 십자키: 그 방향의 다음 눌리는 곳으로
+	void PadTargets(TArray<FVector2f>& Out) const; // 지금 화면의 눌리는 곳 가운데들
+	void CellMenuTargets(TArray<FVector2f>& Out) const; // 칸 메뉴 줄 가운데 (PDBoardMenu.cpp)
+	void CdxTargets(TArray<FVector2f>& Out) const;      // 도감 · 잠금 해제 책자의 눌리는 곳 (PDBoardCodex.cpp)
+	void TickPad(float Dt);
+	bool PadCursorShown() const;
+	void PaintPadCursor(FCanvas& C) const;
 	std::vector<PD::FPDSynergy> Preview; // 고른 카드를 마우스 칸에 놓으면 생길 족보
 	std::vector<PD::FPDJokerGroup> JGroups; // 조커 합성 가능한 묶음 (매 프레임 갱신)
 	// 룰 로그 (D-358): 쉬핑에서도 남는 파일 Saved/Logs/PDRules.log (지난 실행은 PDRules-prev.log). 버그 잡는 동안만

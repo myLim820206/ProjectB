@@ -162,6 +162,13 @@ int32 SPDBoardWidget::CellMenuRowAt(FVector2f P) const
 	return R >= 0 && R < MenuActs.Num() ? R : -1;
 }
 
+void SPDBoardWidget::CellMenuTargets(TArray<FVector2f>& Out) const // 패드 십자키 (D-533)
+{
+	if (MenuCell < 0) return;
+	const float Y0 = CellMenuY() + CmTopH + 8.f;
+	for (int32 R = 0; R < MenuActs.Num(); ++R) Out.Add(FVector2f(MenuPos.X + CmW / 2.f, Y0 + (R + 0.5f) * CmRowH));
+}
+
 bool SPDBoardWidget::CellMenuHit(FVector2f P) const { return MenuCell >= 0 && InRect(P, MenuPos.X, CellMenuY(), CmW, CellMenuH(MenuActs.Num())); }
 
 void SPDBoardWidget::DoCellAct(int32 Row)

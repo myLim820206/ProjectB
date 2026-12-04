@@ -54,6 +54,20 @@ void SPDBoardWidget::CdxGo(int32 Tab, int32 Page)
 	UiSound(EPDSound::Move);
 }
 
+void SPDBoardWidget::CdxTargets(TArray<FVector2f>& Out) const // 패드 십자키 (D-533): 닫기 · [열기] · 옆면 탭 · ‹ › · 줄
+{
+	auto Rect = [&Out](float X, float Y, float W, float H) { Out.Add(FVector2f(X + W / 2.f, Y + H / 2.f)); };
+	Rect(CdxCloseX, CdxCloseY, CdxCloseW, CdxCloseH);
+	if (CdxShop() && UnlockTab != CdxAchTab) Rect(CdxBuyX, CdxBuyY, CdxBuyW, CdxBuyH);
+	for (int32 I = 0; I < CdxTabs(); ++I) Rect(CdxIdxX - 4.f, CdxIdxY(I), CdxIdxW + 14.f, CdxIdxH);
+	for (int32 Dir = -1; Dir <= 1; Dir += 2) Rect(CdxNavX(Dir), CdxNavY, CdxNavW, CdxNavH);
+	for (int32 Slot = 0; Slot < CdxPerPage; ++Slot)
+	{
+		if (UnlockPage * CdxPerPage + Slot >= UnlCount(UnlockTab)) break;
+		Out.Add(FVector2f(CdxRX + CdxPgW / 2.f, CdxRowY0 + (Slot + 0.5f) * CdxRowH));
+	}
+}
+
 void SPDBoardWidget::CdxClick(FVector2f P, bool bRight)
 {
 	if (bRight || InRect(P, CdxCloseX, CdxCloseY, CdxCloseW, CdxCloseH)) { if (CdxShop()) bUnlock = false; else bCodex = false; return; }

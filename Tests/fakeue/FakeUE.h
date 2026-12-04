@@ -921,6 +921,7 @@ template <typename T> struct TVector2
 	void Normalize(T Tol = (T)UE_SMALL_NUMBER) { *this = GetSafeNormal(Tol); }
 	bool IsNearlyZero(T Tol = (T)UE_KINDA_SMALL_NUMBER) const { return std::abs(X) <= Tol && std::abs(Y) <= Tol; }
 	bool IsZero() const { return X == 0 && Y == 0; }
+	bool Equals(const TVector2& V, T Tol = (T)UE_KINDA_SMALL_NUMBER) const { return std::abs(X - V.X) <= Tol && std::abs(Y - V.Y) <= Tol; }
 	TVector2 GetRotated(T AngleDeg) const { const T A = AngleDeg * (T)(UE_PI / 180.f); return {X * std::cos(A) - Y * std::sin(A), X * std::sin(A) + Y * std::cos(A)}; }
 	TVector2 GetAbs() const { return {std::abs(X), std::abs(Y)}; }
 	T GetMax() const { return std::max(X, Y); }
