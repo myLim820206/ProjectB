@@ -616,7 +616,7 @@ bool AchMet(EPDAch A, const FPDAchStats& S);
 const char* AchApiName(EPDAch A); // 스팀 도전 과제 이름 (Steamworks 에 같은 이름으로 등록)
 bool AchProgress(EPDAch A, const FPDAchStats& S, int& Cur, int& Goal); // 셀 수 있는 과제의 진행 (도감 도전 과제 탭, Cur 는 Goal 까지). 셀 수 없으면 false
 inline int CharmGoal(int J) { for (int I = 0; I < (int)EPDGoal::Count; ++I) if ((int)GoalDef(I).Reward == J) return I; return -1; } // 목표로 여는 칵테일이면 목표 번호, 아니면 -1 (칩으로 못 산다)
-inline float ModeGrowth(EPDMode M) { return M == EPDMode::W30 ? 1.37f : M == EPDMode::W60 ? 1.225f : M == EPDMode::W100 ? 1.1425f : 1.2275f; } // D-518 (판 어디서나 합치기 · D-516 · ★ 스킬 D-517 · 방울 수정 뒤 QA, 80판): 30 1.37 = 95% · 60 1.225 = 71% · 100 1.1425 = 32% · 무한 1.2275 = 중앙 약 63웨이브. 아주 예민: 60 은 0.005 에 6~9%p, 100 은 0.0025 에 6%p
+inline float ModeGrowth(EPDMode M) { return M == EPDMode::W30 ? 1.37f : M == EPDMode::W60 ? 1.225f : M == EPDMode::W100 ? 1.1425f : 1.2f; } // 무한 1.2 = D-532 (봇 강화 0 중앙 약 70웨이브). 30 · 60 · 100 은 D-518 (판 어디서나 합치기 · D-516 · ★ 스킬 D-517 · 방울 수정 뒤 QA, 80판): 30 1.37 = 95% · 60 1.225 = 71% · 100 1.1425 = 32% (무한 옛값 1.2275 = 중앙 약 63웨이브). 아주 예민: 60 은 0.005 에 6~9%p, 100 은 0.0025 에 6%p
 constexpr float FinalBossHpK = 3.f; // 목표 웨이브의 보스 = 최종 보스 (체력 ×3)
 
 // 부하 시험 배율 (D-135, F4 치트): 웨이브 적 체력·마리 수. 평소 1
