@@ -35,7 +35,8 @@ UAT="$UE/Engine/Build/BatchFiles/RunUAT.sh"
 COMMIT=unknown; DIRTY="?"; BEHIND="?"
 if command -v git >/dev/null; then
   COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
-  if [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no 2>/dev/null)" ]; then DIRTY="UNCOMMITTED CHANGES"; else DIRTY=clean; fi
+  git -C "$ROOT" update-index -q --refresh >/dev/null 2>&1
+  if git -C "$ROOT" diff-index --quiet HEAD -- 2>/dev/null; then DIRTY=clean; else DIRTY="UNCOMMITTED CHANGES"; fi
   git -C "$ROOT" fetch -q origin main >/dev/null 2>&1 || true
   BEHIND="$(git -C "$ROOT" rev-list --count HEAD..origin/main 2>/dev/null || echo "?")"
 fi
@@ -53,21 +54,26 @@ if [ -f "$TOOLCHAIN" ] && ! grep -q "LOCAL PATCH (ProjectB)" "$TOOLCHAIN"; then
   "$ROOT/tools/mac/patch-ubt-stdin.sh" "$UE/Engine" || { echo "[실패] UBT 패치"; exit 1; }
 fi
 
-# uat <UAT 플랫폼> <결과 폴더 이름> [추가 인자...]
+# uat <UAT 플랫폼> <결과 폴더 이름> <표시 파일> [추가 인자...]
+# 패키지 뿌리 = 표시 파일(BarAlice.app, *.ipa)이 있는 폴더. UAT 는 플랫폼 하위 폴더를 만들 때도 있고 안 만들 때도 있다
 # Build/_work/<이름> 에 만들고, 성공하면 Build/Shipping/<이름> 과 바꿔 끼운다 (실패하면 옛 빌드가 그대로 남는다)
 uat() {
-  local plat="$1" name="$2"; shift 2
-  rm -rf "$WORK/$name"
+  local plat="$1" name="$2" mark="$3"; shift 3
+  local arc="$WORK/${name}_pkg"
+  rm -rf "$arc"
   "$UAT" BuildCookRun -project="$ROOT/ProjectB.uproject" -target=BarAlice -platform="$plat" -clientconfig=Shipping \
-    -build -cook -stage -pak -package -archive -archivedirectory="$WORK/$name" -nodebuginfo -noP4 -unattended -utf8output "$@" || return 1
-  # UAT 는 하위 폴더 하나(Mac, IOS ...)에 담는다
-  local src; src="$(find "$WORK/$name" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-  [ -n "$src" ] || { echo "[오류] $WORK/$name 에 담긴 게 없다"; return 1; }
+    -build -cook -stage -pak -package -archive -archivedirectory="$arc" -nodebuginfo -noP4 -unattended -utf8output "$@" || return 1
+  local src="" d
+  for d in "$arc" "$arc"/*/; do
+    d="${d%/}"
+    if compgen -G "$d/$mark" >/dev/null; then src="$d"; break; fi
+  done
+  [ -n "$src" ] || { echo "[오류] $arc 에 $mark 가 없다 - Build/Shipping/$name 은 그대로 둠"; return 1; }
   mkdir -p "$OUT"
   rm -rf "$OUT/${name}_prev"
   [ -e "$OUT/$name" ] && mv "$OUT/$name" "$OUT/${name}_prev"
   mv "$src" "$OUT/$name" || { echo "[오류] 새 빌드를 Build/Shipping/$name 으로 못 옮김"; [ -e "$OUT/${name}_prev" ] && mv "$OUT/${name}_prev" "$OUT/$name"; return 1; }
-  rm -rf "$OUT/${name}_prev" "$WORK/$name"; rmdir "$WORK" 2>/dev/null || true
+  rm -rf "$OUT/${name}_prev" "$arc"; rmdir "$WORK" 2>/dev/null || true
   clean_common "$name"
   build_info "$name" "$plat"
 }
@@ -97,11 +103,11 @@ build_info() {
 RES_MAC=skipped; RES_IOS=skipped; FAILED=0
 
 if [ "$DO_MAC" = 1 ]; then
-  if uat Mac Mac; then RES_MAC="ok  -> Build/Shipping/Mac/BarAlice.app"; else RES_MAC=FAILED; FAILED=1; fi
+  if uat Mac Mac BarAlice.app; then RES_MAC="ok  -> Build/Shipping/Mac/BarAlice.app"; else RES_MAC=FAILED; FAILED=1; fi
 fi
 
 if [ "$DO_IOS" = 1 ]; then
-  if uat IOS IOS; then RES_IOS="ok  -> Build/Shipping/IOS/"; else RES_IOS=FAILED; FAILED=1; fi
+  if uat IOS IOS "*.ipa"; then RES_IOS="ok  -> Build/Shipping/IOS/"; else RES_IOS=FAILED; FAILED=1; fi
 fi
 
 # 이 스크립트가 만든 게 아닌 폴더는 알려만 준다 (지우지 않는다)
