@@ -437,6 +437,19 @@ public:
 };
 
 template <typename Sig> using TFunction = std::function<Sig>;
+template <typename T> class TUniquePtr // 스팀 (PDSteam.cpp)
+{
+public:
+	TUniquePtr() = default;
+	TUniquePtr(std::unique_ptr<T>&& P) : U(std::move(P)) {}
+	T* operator->() const { return U.get(); }
+	explicit operator bool() const { return (bool)U; }
+	bool operator!() const { return !U; }
+	void Reset() { U.reset(); }
+private:
+	std::unique_ptr<T> U;
+};
+template <typename T, typename... A> TUniquePtr<T> MakeUnique(A&&... Args) { return TUniquePtr<T>(std::make_unique<T>(std::forward<A>(Args)...)); }
 template <typename Sig> using TUniqueFunction = std::function<Sig>;
 template <typename T> class TArrayView
 {
@@ -1116,11 +1129,24 @@ struct FPlatformTime
 struct FPlatformMisc
 {
 	static void RequestExit(bool bForce, const TCHAR* CallSite = nullptr) { (void)bForce; (void)CallSite; }
+	static FString GetEnvironmentVariable(const TCHAR* Name) { (void)Name; return FString(); } // 스팀 (PDSteam.cpp)
+	static void SetEnvironmentVar(const TCHAR* Name, const TCHAR* Value) { (void)Name; (void)Value; }
 };
 struct FPlatformProcess
 {
 	static void Sleep(float Seconds) { (void)Seconds; }
 	static void LaunchURL(const TCHAR* URL, const TCHAR* Parms, FString* Error) { (void)URL; (void)Parms; (void)Error; }
+	static void* GetDllHandle(const TCHAR* Filename) { (void)Filename; return nullptr; } // 스팀 (PDSteam.cpp)
+	static void PushDllDirectory(const TCHAR* Directory) { (void)Directory; }
+	static void PopDllDirectory(const TCHAR* Directory) { (void)Directory; }
+	static const TCHAR* BaseDir() { return TEXT(""); }
+};
+inline bool IsRunningCommandlet() { return false; }
+#define THIRD_PARTY_INCLUDES_START
+#define THIRD_PARTY_INCLUDES_END
+struct FCStringAnsi
+{
+	static int32 Strcmp(const char* A, const char* B) { return std::strcmp(A, B); }
 };
 struct FMemory
 {
@@ -1159,6 +1185,7 @@ struct FPaths
 {
 	static FString ProjectSavedDir() { return FString(); }
 	static FString RootDir() { return FString(); }
+	static FString EngineDir() { return FString(); }
 	static FString ConvertRelativePathToFull(const FString& P) { return P; }
 	static FString ProjectDir() { return FString(); }
 	static FString ProjectContentDir() { return FString(); }
@@ -1189,6 +1216,7 @@ public:
 	bool MakeDirectory(const TCHAR* Path, bool Tree = false) { (void)Path; (void)Tree; return true; }
 	bool Move(const TCHAR* Dest, const TCHAR* Src, bool bReplace = true, bool bEvenIfReadOnly = false, bool bAttributes = false, bool bDoNotRetryOrError = false) { (void)Dest; (void)Src; (void)bReplace; (void)bEvenIfReadOnly; (void)bAttributes; (void)bDoNotRetryOrError; return true; }
 	int64 FileSize(const TCHAR* Filename) { (void)Filename; return 0; }
+	void FindFilesRecursive(TArray<FString>& FileNames, const TCHAR* StartDirectory, const TCHAR* Filename, bool Files, bool Directories, bool bClearFileNames = true) { (void)FileNames; (void)StartDirectory; (void)Filename; (void)Files; (void)Directories; (void)bClearFileNames; }
 };
 
 struct FFileHelper

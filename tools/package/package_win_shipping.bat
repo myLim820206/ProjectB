@@ -29,5 +29,7 @@ if errorlevel 1 (
 )
 rem D-529: 배포 폴더에 언리얼 패키징 매니페스트(Manifest_*_Win64.txt)를 남기지 않는다
 del /q "%ROOT%\Build\Shipping\Windows\Manifest_*.txt" >nul 2>&1
+rem D-530: 배포 폴더에 스팀 시험용 steam_appid.txt 를 남기지 않는다 (스팀이 앱 ID 를 넘겨준다). 시험할 땐 패키징 뒤 다시 둔다
+del /q "%ROOT%\Build\Shipping\Windows\steam_appid.txt" "%ROOT%\Build\Shipping\Windows\ProjectB\Binaries\Win64\steam_appid.txt" >nul 2>&1
 echo [완료] %ROOT%\Build\Shipping\Windows\BarAlice.exe
 endlocal

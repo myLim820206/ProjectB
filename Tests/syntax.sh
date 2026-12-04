@@ -48,5 +48,17 @@ for F in "${FILES[@]}"; do
 		FAIL=1
 	fi
 done
+# 스팀 켠 빌드 (D-530): PDSteam.cpp 를 PD_STEAM=1 + 가짜 Steamworks 헤더(Tests/fakeue/steam/)로 한 번 더 (Win64 · Mac 진짜 빌드가 쓰는 쪽)
+if [ ${#@} -eq 0 ] || printf '%s\n' "$@" | grep -q 'PDSteam.cpp'; then
+	for PLAT in PLATFORM_WINDOWS PLATFORM_MAC; do
+		if "$CXX" "${FLAGS[@]}" -DPD_STEAM=1 -DPD_DEMO=0 -D$PLAT=1 "$SRC/PDSteam.cpp" > "$LOG/steam.log" 2>&1; then
+			echo "OK   PDSteam.cpp (PD_STEAM=1, $PLAT)"
+		else
+			echo "FAIL PDSteam.cpp (PD_STEAM=1, $PLAT)"
+			sed 's/^/     /' "$LOG/steam.log" | head -n "${SYNTAX_MAX_LINES:-60}"
+			FAIL=1
+		fi
+	done
+fi
 [ $FAIL -eq 0 ] && echo "문법 검사 통과 (가짜 헤더 기준, 언리얼 빌드 확인 전)" || echo "문법 검사 실패"
 exit $FAIL
