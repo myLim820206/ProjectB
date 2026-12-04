@@ -104,13 +104,14 @@ FReply SPDBoardWidget::PadKey(const FKey& K, bool bRepeat, bool bShift)
 		if (bBook) { CdxGo(CdxTabAt((CdxSlotOf(UnlockTab) + D + CdxTabs()) % CdxTabs()), 0); return FReply::Handled(); }
 		if (!bBoard) return FReply::Handled();
 		// 족보 메뉴판 (조커 만들기 중엔 조커 목록) 줄로 커서를 옮긴다. A 로 그 줄을 누른다
-		TArray<FVector2f> Rows;
-		if (InCraft()) for (int32 R = 0; R <= (int32)JokerList.size() && R < HandRowsN; ++R) Rows.Add(FVector2f(LX + LW / 2.f, HandRowY0 + (R + 0.5f) * HandRowH));
-		else for (int32 R = 0; R < HandRowsN; ++R) Rows.Add(FVector2f(LX + LW / 2.f, HandMenuTop(HandMenuOrder[R]) + HandMenuRowH / 2.f));
+		TArray<FVector2f> MenuRows; // 지역 이름 MenuRows: 전역 Rows(PDCore.h) 를 가리면 MSVC 쉬핑 C4459 오류
+		if (InCraft()) for (int32 R = 0; R <= (int32)JokerList.size() && R < HandRowsN; ++R) MenuRows.Add(FVector2f(LX + LW / 2.f, HandRowY0 + (R + 0.5f) * HandRowH));
+		else for (int32 R = 0; R < HandRowsN; ++R) MenuRows.Add(FVector2f(LX + LW / 2.f, HandMenuTop(HandMenuOrder[R]) + HandMenuRowH / 2.f));
 		int32 Now = -1;
-		for (int32 R = 0; R < Rows.Num(); ++R) if (FMath::Abs(Mouse.X - Rows[R].X) < LW / 2.f && FMath::Abs(Mouse.Y - Rows[R].Y) < 14.f) Now = R;
-		const int32 Next = Now < 0 ? (D > 0 ? 0 : Rows.Num() - 1) : (Now + D + Rows.Num()) % Rows.Num();
-		if (Rows.Num()) { SetPointer(Rows[Next], EPDInput::Pad); bPadSnapping = false; }
+		for (int32 R = 0; R < MenuRows.Num(); ++R) if (FMath::Abs(Mouse.X - MenuRows[R].X) < LW / 2.f && FMath::Abs(Mouse.Y - MenuRows[R].Y) < 14.f) Now = R;
+		if (MenuRows.IsEmpty()) return FReply::Handled();
+		const int32 Next = Now < 0 ? (D > 0 ? 0 : MenuRows.Num() - 1) : (Now + D + MenuRows.Num()) % MenuRows.Num();
+		SetPointer(MenuRows[Next], EPDInput::Pad); bPadSnapping = false;
 		return FReply::Handled();
 	}
 	if (K == EKeys::Gamepad_Special_Right) // ≡: 메뉴 (덮는 창이 열려 있으면 닫기)
