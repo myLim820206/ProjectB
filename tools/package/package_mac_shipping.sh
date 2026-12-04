@@ -10,4 +10,6 @@ UAT="$UE/Engine/Build/BatchFiles/RunUAT.sh"
 [ -x "$UAT" ] || { echo "[오류] RunUAT.sh 를 찾지 못했다: $UAT"; exit 1; }
 "$UAT" BuildCookRun -project="$ROOT/ProjectB.uproject" -target=BarAlice -platform=Mac -clientconfig=Shipping \
   -build -cook -stage -pak -archive -archivedirectory="$ROOT/Build/Shipping" -nodebuginfo -noP4 -utf8output
+# D-529: 배포 폴더에 언리얼 패키징 매니페스트(Manifest_*_Mac.txt)를 남기지 않는다
+rm -f "$ROOT"/Build/Shipping/Mac/Manifest_*.txt
 echo "[완료] $ROOT/Build/Shipping/Mac/BarAlice.app"
