@@ -1,4 +1,4 @@
-"""조커 레시피 창 시안 (DOC/design/62, 목표 고정은 12/4 뺌)
+"""조커 레시피 창 시안 (DOC/design/63, 목표 고정은 12/4 뺌)
 
     python tools/neon/joker_recipe_mock.py 바탕스크린샷.jpg 도감스크린샷.png 출력폴더
 
