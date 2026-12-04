@@ -70,8 +70,9 @@
 | D-523 | [광대 · 모자 장수 · 스타 레시피: 판에서 나오는 큰 족보 둘](D-523-rare-joker-recipes.md) | 확정 |
 | D-524 | [더블 샷 · 블렌드를 칸 안 쓰는 즉시 보상으로, 낮은 확률로 다시 나옴](D-524-deck-cocktail-instant-repeat.md) | 확정 |
 | D-525 | [맥은 레티나 해상도 그대로 그린다 (HighDPI), 첫 실행 언어는 OS 언어](D-525-mac-retina-highdpi.md) | 확정 |
-| D-526 | [맥 버전을 2/18 윈도우와 같이 출시한다 (애플 실리콘 전용, 공증)](D-526-mac-steam-launch.md) | 확정 |
+| D-526 | [맥 버전을 2/18 윈도우와 같이 출시한다 (애플 실리콘 전용, 공증)](D-526-mac-steam-launch.md) | 폐기 (D-531 로 대체, 기술 결정은 유효) |
 | D-527 | [출시 실행 파일 이름은 BarAlice (BarAlice.exe · BarAlice.app)](D-527-exe-name-bar-alice.md) | 확정 |
 | D-528 | [조커 만들기 때 합성 타워 재료 칸에 기억한 족보 이름을 띄운다](D-528-craft-fused-hand-label.md) | 확정 |
 | D-529 | [쉬핑 패키지 폴더에서 언리얼 매니페스트 txt 를 지운다](D-529-shipping-no-manifest-txt.md) | 확정 |
 | D-530 | [스팀은 엔진에 든 Steamworks SDK 를 직접 부른다](D-530-steamworks-sdk-direct.md) | 확정 |
+| D-531 | [플랫폼 순서: 스팀덱 먼저 (2/18 전 착수) → 맥 4월 → 아이폰 → 안드로이드](D-531-platform-order-deck-mac-ios-android.md) | 확정 |
