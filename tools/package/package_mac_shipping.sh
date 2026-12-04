@@ -12,4 +12,6 @@ UAT="$UE/Engine/Build/BatchFiles/RunUAT.sh"
   -build -cook -stage -pak -archive -archivedirectory="$ROOT/Build/Shipping" -nodebuginfo -noP4 -utf8output
 # D-529: 배포 폴더에 언리얼 패키징 매니페스트(Manifest_*_Mac.txt)를 남기지 않는다
 rm -f "$ROOT"/Build/Shipping/Mac/Manifest_*.txt
+# D-530: 배포 폴더에 스팀 시험용 steam_appid.txt 를 남기지 않는다 (스팀이 앱 ID 를 넘겨준다)
+rm -f "$ROOT"/Build/Shipping/Mac/steam_appid.txt "$ROOT"/Build/Shipping/Mac/BarAlice.app/Contents/MacOS/steam_appid.txt "$ROOT"/Build/Shipping/Mac/BarAlice.app/Contents/UE/steam_appid.txt
 echo "[완료] $ROOT/Build/Shipping/Mac/BarAlice.app"

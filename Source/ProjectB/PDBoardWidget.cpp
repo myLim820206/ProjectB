@@ -365,7 +365,11 @@ void SPDBoardWidget::LoadUserData()
 		GConfig->GetInt(PDSetSection, TEXT("RClickCancels"), RClickCancels, GGameUserSettingsIni); // 합성 취소 꼬리표 (D-373)
 	}
 	Settings.FrameCap = FMath::Clamp(Settings.FrameCap, 0, 2);
-	if (Settings.Lang < 0 || Settings.Lang >= (int32)EPDLang::Count) Settings.Lang = LangFromSystem(); // 처음 켜면 시스템 언어 (D-159)
+	if (Settings.Lang < 0 || Settings.Lang >= (int32)EPDLang::Count) // 처음 켜면 (고른 언어가 없으면) 스팀 언어 (D-530), 스팀이 없으면 시스템 언어 (D-159)
+	{
+		const int32 SteamLang = PDSteam::GameLang();
+		Settings.Lang = SteamLang >= 0 ? SteamLang : LangFromSystem();
+	}
 #if !UE_BUILD_SHIPPING
 	{ int32 L = -1; if (FParse::Value(FCommandLine::Get(), TEXT("pdlang="), L)) Settings.Lang = FMath::Clamp(L, 0, (int32)EPDLang::Count - 1); } // 시험용: -pdlang=1 (영어) 등
 #endif
@@ -1892,7 +1896,7 @@ void SPDBoardWidget::CheckAchievements()
 		if ((AchBits >> I) & 1u || !AchMet((EPDAch)I, GoalStats)) continue;
 		AchBits |= 1u << I;
 		if (AchToast.Num() < 4) AchToast.Add(I); // 알림은 4개까지 줄 세움
-		PDSteam::UnlockAchievement(AchApiName((EPDAch)I)); // 스팀 (App ID 가 생기면 연결, 지금은 아무것도 안 함)
+		PDSteam::UnlockAchievement(AchApiName((EPDAch)I)); // 스팀 (D-530, 스팀이 없으면 아무것도 안 함)
 	}
 	PDSteam::SyncAchievements(AchBits); // 스팀에 이미 이룬 것 다시 알리기 (오프라인에서 이룬 것)
 }

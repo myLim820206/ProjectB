@@ -4,7 +4,7 @@
 |---|---|
 | [12-unreal-port.md](12-unreal-port.md) | 언리얼 프로젝트: 열어 보는 법, 코드 구조, 이펙트, 검증 상태 |
 | [02-technical-plan.md](02-technical-plan.md) | 기술 계획: 엔진, 플랫폼, 빌드, 저장소 규칙 |
-| [42-steam-integration.md](42-steam-integration.md) | 스팀 API 연결 분석: 지금 상태, App ID 뒤 할 일, 임씨 준비 목록 |
+| [42-steam-integration.md](42-steam-integration.md) | 스팀 API 연결 (D-530): 구현, 시험하는 법, 임씨 스팀웍스 준비 목록 |
 
 ## 개발 규칙
 - 엔진은 언리얼 5.8 C++. **웹 프로토타입 작업은 하지 않는다** (토큰 낭비, D-062). 새 기능은 언리얼(`Source/ProjectB`)에만. 옛 웹 프로토타입은 `DOC/archive/prototype/` 에 보관만 한다.

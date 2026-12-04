@@ -90,11 +90,11 @@ ProjectB/
 
 | 항목 | 방식 |
 |---|---|
-| SDK | Steamworks SDK (언리얼 `OnlineSubsystemSteam` 플러그인) |
+| SDK | 엔진에 든 Steamworks SDK 직접 (D-530, `PDSteam.cpp`. 처음 계획한 `OnlineSubsystemSteam` 은 안 씀) |
 | 필수 기능 | Steam 오버레이, 도전과제, 클라우드 세이브 |
 | 선택 기능 | 리더보드, Rich Presence, 워크숍 (게임 콘셉트에 따라 결정) |
 | 멀티플레이 | 미정. 필요하면 Steam Networking Sockets 기반 설계 |
-| 테스트 | Steamworks에서 발급한 App ID와 `steam_appid.txt`로 개발 중 테스트, 출시 전 제거 |
+| 테스트 | App ID 전에는 개발 빌드가 480 으로 테스트, `steam_appid.txt` 는 배포 패키지에 넣지 않음 (D-530, DOC/dev/42) |
 
 Steamworks SDK 버전은 언리얼 엔진 버전이 기본으로 포함하는 것을 사용하고, 더 높은 버전이 필요하면 의사결정 기록에 남깁니다.
 
