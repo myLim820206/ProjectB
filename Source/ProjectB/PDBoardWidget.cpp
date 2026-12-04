@@ -627,6 +627,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 			break;
 		}
 	}
+	TickPad(InDeltaTime); // 패드 스틱 → 커서 (D-533)
 	GPDDebug.Add(InDeltaTime); // 디버그 프레임 표시 (자르기 전 실제 프레임 시간)
 	if (LoadT > 0.f) { LoadT -= InDeltaTime; if (LoadT <= 0.f) { LoadT = -1.f; if (!bLoadContinue || !ContinueRun()) RestartRun(); bLoadContinue = false; } } // 로딩 화면이 끝나면 새 판 또는 이어하기 (D-153, D-162)
 	// 중단 저장 (D-162): 웨이브 직전 상태가 새로 생기면 바로, 준비 단계는 1초마다 바뀌었으면. 게임 오버면 지운다
@@ -1448,12 +1449,24 @@ FVector2f SPDBoardWidget::ToDesign(const FGeometry& MyGeometry, const FPointerEv
 
 FReply SPDBoardWidget::OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
+	// 패드로 조작하는 중엔 진짜로 움직인 마우스만 받는다 (Slate 는 창 · 위젯이 바뀔 때 제자리 마우스 이동을 합성해 보낸다, D-533)
+	const FVector2D Sp = (FVector2D)MouseEvent.GetScreenSpacePosition();
+	const bool bMoved = !Sp.Equals(LastMouseScreen, 0.5);
+	LastMouseScreen = Sp;
+	if (InputSrc != EPDInput::Mouse && !bMoved) return FReply::Handled();
+	InputSrc = EPDInput::Mouse;
 	Mouse = ToDesign(MyGeometry, MouseEvent);
 	if (bTreeDrag) // 트리 끌기 (D-376)
 	{
 		if (!bTree || !MouseEvent.IsMouseButtonDown(EKeys::LeftMouseButton)) bTreeDrag = false;
 		else { TreePan = TreePanFrom + (Mouse - TreeDragFrom); ClampTreePan(); return FReply::Handled(); }
 	}
+	PointerMoved();
+	return FReply::Handled();
+}
+
+void SPDBoardWidget::PointerMoved()
+{
 	if (bSettings)
 	{
 		for (int32 Row = 0; Row < (int32)ESetRow::Count; ++Row)
@@ -1472,7 +1485,6 @@ FReply SPDBoardWidget::OnMouseMove(const FGeometry& MyGeometry, const FPointerEv
 	const int32 Cell = CellAt(Mouse);
 	HoverX = Cell >= 0 ? Cell % Cols : -1;
 	HoverY = Cell >= 0 ? Cell / Cols : -1;
-	return FReply::Handled();
 }
 
 void SPDBoardWidget::Click(FVector2f P, bool bRight)
@@ -2123,7 +2135,9 @@ void SPDBoardWidget::MenuSelect(int32 Item)
 
 FReply SPDBoardWidget::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
-	Click(ToDesign(MyGeometry, MouseEvent), MouseEvent.GetEffectingButton() == EKeys::RightMouseButton);
+	const FVector2f P = ToDesign(MyGeometry, MouseEvent);
+	if (InputSrc != EPDInput::Mouse) { InputSrc = EPDInput::Mouse; LastMouseScreen = (FVector2D)MouseEvent.GetScreenSpacePosition(); Mouse = P; PointerMoved(); } // 패드 → 마우스 (D-533)
+	Click(P, MouseEvent.GetEffectingButton() == EKeys::RightMouseButton);
 	return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse);
 }
 
@@ -2177,8 +2191,14 @@ static void PDDebugStress(FPDGame& G)
 
 FReply SPDBoardWidget::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
-	if (InKeyEvent.IsRepeat()) return FReply::Handled();
 	const FKey K = InKeyEvent.GetKey();
+	if (K.IsGamepadKey()) return PadKey(K, InKeyEvent.IsRepeat(), InKeyEvent.IsShiftDown()); // 패드 (D-533, PDBoardPad.cpp): 십자키 · 스틱 방향은 누르고 있으면 반복
+	if (InKeyEvent.IsRepeat()) return FReply::Handled();
+	return KeyAction(K, InKeyEvent.IsShiftDown());
+}
+
+FReply SPDBoardWidget::KeyAction(const FKey& K, bool bShift)
+{
 	if (bSplash) { EndSplash(); return FReply::Handled(); } // 회사 로고: 아무 키나 넘김 (D-385)
 	if (K == EKeys::F3) { GPDDebug.bShow = !GPDDebug.bShow; return FReply::Handled(); } // 디버그 표시 (어느 창에서나)
 	if (K == EKeys::F6) { GPDDebug.bNoAtlas = !GPDDebug.bNoAtlas; return FReply::Handled(); } // 구운 그림 ↔ 선 비교
@@ -2188,7 +2208,7 @@ FReply SPDBoardWidget::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& I
 #if WITH_EDITOR
 #if WITH_EDITOR
 	if (K == EKeys::F7 && Game.Phase != EPDPhase::Title) { LevelUpFrom = Game.Level; LevelUpTo = Game.Level + 1; LevelUpPts = 1; LevelUpAt = Clock; return FReply::Handled(); } // 레벨업 이펙트 미리 보기 (에디터, D-273)
-	if (K == EKeys::F10 && (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave)) { Game.Enemies.clear(); Game.Phase = InKeyEvent.IsShiftDown() ? EPDPhase::Clear : EPDPhase::Over; return FReply::Handled(); } // 게임 오버 / (Shift) 클리어 화면 미리 보기 (에디터, D-293)
+	if (K == EKeys::F10 && (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave)) { Game.Enemies.clear(); Game.Phase = bShift ? EPDPhase::Clear : EPDPhase::Over; return FReply::Handled(); } // 게임 오버 / (Shift) 클리어 화면 미리 보기 (에디터, D-293)
 	if (K == EKeys::F9 && (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave)) { Game.Enemies.clear(); Game.Phase = EPDPhase::Reward; Game.Rewards = Game.RollRewards(); return FReply::Handled(); } // 칵테일 보상 화면 미리 보기 (에디터, D-286)
 #endif
 	if (K == EKeys::F8) { SaveAtlasAsset(); return FReply::Handled(); } // 아틀라스 에셋 만들기 (에디터)
