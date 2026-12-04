@@ -434,10 +434,11 @@ void SPDBoardWidget::LoadUserData()
 	SavedUpper = Game.UpperFound;
 	SavedBest = Game.BestWave;
 	SyncGoalStats();
+	SavedHands = GoalStats.HandsEver; SavedFuse = GoalStats.MaxFuseLevel; bSavedMut = Game.bMutKill;
 	if (!PD::DemoBuild) ApplyGoals(); // 예전 저장에서 이미 이룬 목표도 연다 (데모는 목표 해금 없음)
 	if (!bHadAch && !PD::DemoBuild) for (int32 I = 0; I < (int32)EPDAch::Count; ++I) if (AchMet((EPDAch)I, GoalStats)) AchBits |= 1u << I; // 도전 과제 전 저장: 이미 이룬 것은 알림 없이 (스팀에는 다음 저장 때 SyncAchievements)
 #if !UE_BUILD_SHIPPING
-	if (FParse::Param(FCommandLine::Get(), TEXT("pdunlock")) && !PD::DemoBuild) ModesCleared = 0xF; // 시험용: 모드 모두 열기 (데모에서는 안 됨)
+	if (FParse::Param(FCommandLine::Get(), TEXT("pdunlock")) && !PD::DemoBuild) DevModesOpen = 0xF; // 시험용: 모드 모두 열기 (데모에서는 안 됨). 진짜 ModesCleared 는 그대로라 클리어 업적 · 목표 칵테일이 생기지 않는다 (#222)
 #if !UE_BUILD_SHIPPING
 	if (FParse::Param(FCommandLine::Get(), TEXT("pdsettings"))) bSettings = true; // 시험용: 환경 설정 창을 연 채 시작 (화면 찍어 보기, D-393)
 	if (FParse::Param(FCommandLine::Get(), TEXT("pdlayout"))) GPDLayout.bOn = true; // 시험용: 레이아웃 검사 (F2, D-365)를 켠 채 시작 → Saved/Logs/PDLayout.log (언어별 자동 촬영과 같이)
@@ -671,7 +672,12 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 		for (const FString& S : AffordableNames()) if (!CouldBuy.Contains(S) && NowAffordable.Num() < 3) NowAffordable.Add(S);
 		SaveProgress();
 	}
-	if (AchToast.Num()) { AchToastT += InDeltaTime; if (AchToastT > 3.2f) { AchToast.RemoveAt(0); AchToastT = 0.f; } } // 도전 과제 알림 (B8)
+	if (AchToast.Num()) // 도전 과제 알림 (B8): 한 장이 시작될 때 시간을 정한다. 줄이 길면 한 장에 2초 (#222)
+	{
+		if (AchToastT <= 0.f) AchToastDur = AchToast.Num() >= 3 ? 2.f : 3.2f;
+		AchToastT += InDeltaTime;
+		if (AchToastT > AchToastDur) { AchToast.RemoveAt(0); AchToastT = 0.f; }
+	}
 	// 채널 TV CH1 (D-316): 다음(진행 중이면 지금) 웨이브의 적을 종류별로 센다. 웨이브가 바뀔 때만
 	if (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave)
 	{
@@ -862,7 +868,9 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 	}
 	UpdateFx(Dt);
 	if (!Settings.bShake) { Shake = 0.f; FlashT = 0.f; } // 설정: 화면 흔들림·번쩍임 끔
-	if (Game.Discovered != SavedDiscovered || Game.UpperFound != SavedUpper || FMath::Max(Game.BestWave, Game.Wave) > SavedBest || Game.BossKilled != SavedBossKilled || Game.BossSeen != SavedBossSeen) { SavedBossKilled = Game.BossKilled; SavedBossSeen = Game.BossSeen; SaveProgress(); } // 도감·최고 기록이 바뀌면 바로 저장
+	if (Game.Discovered != SavedDiscovered || Game.UpperFound != SavedUpper || FMath::Max(Game.BestWave, Game.Wave) > SavedBest || Game.BossKilled != SavedBossKilled || Game.BossSeen != SavedBossSeen
+		|| GoalStats.HandsEver != SavedHands || GoalStats.MaxFuseLevel != SavedFuse || Game.bMutKill != bSavedMut) // 족보 · 합성 Lv4 · 변이 보스 도전 과제도 그 자리에서 (#221)
+	{ SavedBossKilled = Game.BossKilled; SavedBossSeen = Game.BossSeen; SavedHands = GoalStats.HandsEver; SavedFuse = GoalStats.MaxFuseLevel; bSavedMut = Game.bMutKill; SaveProgress(); } // 도감·최고 기록이 바뀌면 바로 저장
 	if (Sel >= (int32)Game.Hand.size()) Sel = -1;
 	UpdatePreview();
 	JGroups = Game.JokerGroups();
@@ -1912,7 +1920,7 @@ void SPDBoardWidget::CheckAchievements()
 	{
 		if ((AchBits >> I) & 1u || !AchMet((EPDAch)I, GoalStats)) continue;
 		AchBits |= 1u << I;
-		if (AchToast.Num() < 4) AchToast.Add(I); // 알림은 4개까지 줄 세움
+		AchToast.Add(I); // 알림은 모두 줄 세운다 (예전 4개 상한, #222). 셋 이상이면 한 장 2초
 		PDSteam::UnlockAchievement(AchApiName((EPDAch)I)); // 스팀 (D-530, 스팀이 없으면 아무것도 안 함)
 	}
 	PDSteam::SyncAchievements(AchBits); // 스팀에 이미 이룬 것 다시 알리기 (오프라인에서 이룬 것)
@@ -1995,8 +2003,8 @@ bool SPDBoardWidget::ModeOpen(int32 M) const
 	switch ((EPDMode)M)
 	{
 	case EPDMode::W30: return true;
-	case EPDMode::W60: case EPDMode::Endless: return (ModesCleared & (1u << (int32)EPDMode::W30)) != 0;
-	case EPDMode::W100: return (ModesCleared & (1u << (int32)EPDMode::W60)) != 0;
+	case EPDMode::W60: case EPDMode::Endless: return (ModesOpenMask() & (1u << (int32)EPDMode::W30)) != 0;
+	case EPDMode::W100: return (ModesOpenMask() & (1u << (int32)EPDMode::W60)) != 0;
 	default: return false;
 	}
 }
