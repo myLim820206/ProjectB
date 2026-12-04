@@ -4,6 +4,7 @@
 |---|---|
 | [12-unreal-port.md](12-unreal-port.md) | 언리얼 프로젝트: 열어 보는 법, 코드 구조, 이펙트, 검증 상태 |
 | [02-technical-plan.md](02-technical-plan.md) | 기술 계획: 엔진, 플랫폼, 빌드, 저장소 규칙 |
+| [64-build-all-platforms.md](64-build-all-platforms.md) | **쉬핑 빌드 (D-536)**: PC 마다 스크립트 하나로 전 플랫폼, 결과 폴더, 안드로이드 · 아이폰 켜는 법 |
 | [42-steam-integration.md](42-steam-integration.md) | 스팀 API 연결 (D-530): 구현, 시험하는 법, 임씨 스팀웍스 준비 목록 |
 
 ## 개발 규칙

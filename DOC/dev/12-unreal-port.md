@@ -32,11 +32,10 @@
 빌드나 실행 오류가 나면 출력 로그(Output Log)의 첫 번째 error 줄, 크래시면 호출 스택을 알려주면 된다.
 
 ### Shipping 패키징 (exe / app)
-에디터를 닫고 실행한다. 처음에는 셰이더 컴파일로 오래 걸린다.
-- Windows: `tools\package\package_win_shipping.bat` (엔진이 다른 곳에 있으면 폴더를 인자로) → `Build\Shipping\Windows\BarAlice.exe` (D-527). `Windows` 폴더째로 복사해서 실행
-- macOS: `tools/package/package_mac_shipping.sh` → `Build/Shipping/Mac/ProjectB.app` (다른 맥에 배포하려면 서명·공증 필요)
-- 두 스크립트 모두 끝에 언리얼 패키징 매니페스트(`Manifest_NonUFSFiles_*.txt`, `Manifest_UFSFiles_*.txt` 등)를 지운다 (D-529). 배포 폴더에는 실행 파일과 게임 폴더만 남는다
-- 에디터 메뉴로 할 때: 플랫폼 → Windows → Shipping 고르고 → 프로젝트 패키지
+PC 마다 스크립트 하나로 전 플랫폼 (D-536). 자세한 건 [64-build-all-platforms.md](64-build-all-platforms.md).
+- 윈도우 PC: `tools\build\build_all.bat` → `Build\Shipping\Windows\BarAlice.exe` (스팀 + 스팀덱). `Windows` 폴더째로 복사해서 실행
+- 맥북: `tools/build/build_all.sh` → `Build/Shipping/Mac/BarAlice.app` (다른 맥에 배포하려면 서명 · 공증 필요)
+- 매니페스트 txt · steam_appid.txt · PDB · 로그는 스크립트가 뺀다. 빌드 정보는 옆의 `<플랫폼>.build.txt`
 
 ### 넥스트 페스트 데모 빌드 (D-507, D-508)
 - 데모는 별도 Target `ProjectBDemo` (`Source/ProjectBDemo.Target.cs`). 같은 게임 모듈을 `PD_DEMO=1` 로 컴파일한다 (`ProjectB.Build.cs`). 정식판 `ProjectB` · 에디터는 `PD_DEMO=0`.

@@ -18,7 +18,7 @@
 |---|---|
 | 맥 빌드 | 맥북(M5)에서 에디터 바이너리 `-game` 으로 실행 확인. clang 빌드 에러 수정은 PR #198 (머지 대기) |
 | 맥 화면 문제 | 레티나 · 첫 실행 언어 · 트랙패드 · 노치 전체 화면 · 목숨 글자 5건 수정 (PR #198, D-525). 트랙패드는 손 시험 남음 |
-| 맥 쉬핑 패키지(.app) | 스크립트는 있음 (`tools/package/package_mac_shipping.sh`), **아직 한 번도 못 만듦** (자동 모드가 막음) |
+| 맥 쉬핑 패키지(.app) | 스크립트는 있음 (`tools/build/build_all.sh`, D-536), **아직 한 번도 못 만듦** (자동 모드가 막음) |
 | 서명 · 공증 | 없음 (애플 개발자 계정 없음) |
 | 스팀 SDK | 윈도우 · 맥 둘 다 아직 안 붙임 (DOC/dev/42, App ID 대기) |
 | 상점 페이지 | 12/1 결정 "Windows 만, 맥은 서명 · 공증 확인 뒤 추가" (DOC/design/46 9절) |
@@ -55,8 +55,8 @@
 
 ### 4.3 개발 할 일 (이슈로 나눔)
 
-1. **맥 쉬핑 .app 만들기**: `package_mac_shipping.sh` 를 맥북에서 돌린다 (Remote Control, 임씨 승인 필요). 결과 크기 · `Info.plist`(번들 ID, 버전, 최소 OS, 아이콘, HighDPI) 확인. 번들 ID 는 `com.baralice.ProjectB` 같은 한 가지로 정해 고정 (바꾸면 맥이 다른 앱으로 본다).
-2. **서명 · 공증 스크립트** `tools/package/sign_notarize_mac.sh`:
+1. **맥 쉬핑 .app 만들기**: `tools/build/build_all.sh` 를 맥북에서 돌린다 (Remote Control, 임씨 승인 필요). 결과 크기 · `Info.plist`(번들 ID, 버전, 최소 OS, 아이콘, HighDPI) 확인. 번들 ID 는 `com.baralice.ProjectB` 같은 한 가지로 정해 고정 (바꾸면 맥이 다른 앱으로 본다).
+2. **서명 · 공증 스크립트** `tools/build/sign_notarize_mac.sh`:
    - 번들 안의 모든 dylib · 실행 파일을 안쪽부터 `codesign --force --options runtime --timestamp --sign "Developer ID Application: …"` (하드닝 런타임 필수)
    - 엔타이틀먼트 파일 (`Build/Mac/Resources/ProjectB.entitlements`): `com.apple.security.cs.disable-library-validation` (스팀 라이브러리 · 오버레이), `com.apple.security.cs.allow-dyld-environment-variables` (스팀 오버레이 주입). **샌드박스(`app-sandbox`)는 넣지 않는다** (스팀과 안 맞음). 엔진이 필요하면 `allow-jit` · `allow-unsigned-executable-memory` 는 실제로 켜 보고 필요할 때만
    - zip 으로 묶어 `xcrun notarytool submit … --keychain-profile "projectb-notary" --wait` → "Accepted" 확인 → `xcrun stapler staple BarAlice.app` → `stapler validate` · `spctl -a -vv` 로 확인
