@@ -2208,6 +2208,18 @@ void SPDBoardWidget::PaintHud(FCanvas& C) const
 		C.Glow(FCanvas::CirclePoints(O, HudBtnS / 2.f, 28), bHov ? FLinearColor::White : Hex(TEXT("e1e1eb")), 1.8f, bHov ? 0.8f : 0.4f);
 		C.TextCentered(TEXT("?"), O.X, O.Y, FLinearColor::White, 18.f, true);
 	}
+	// 일시정지 버튼 (D-534): '?' 와 같은 동그라미. 평소 ❚❚, 멈춘 동안 ▶ (금색으로 숨쉼). 패드 · 터치처럼 키가 없는 입력에서도 멈출 수 있게
+	if (G.Phase == EPDPhase::Build || G.Phase == EPDPhase::Wave)
+	{
+		const bool bHov = InRect(Mouse, PauseBtnX, HudBtnY, HudBtnS, HudBtnS);
+		const FVector2f O(PauseBtnX + HudBtnS / 2.f, HudBtnY + HudBtnS / 2.f);
+		const float Breathe = 0.5f + 0.5f * FMath::Sin(Clock * 3.f);
+		const FLinearColor Ic = bPaused ? Hex(TEXT("ffd26e")) : FLinearColor::White;
+		C.FillPoly(FCanvas::CirclePoints(O, HudBtnS / 2.f, 28), Hex(TEXT("373a42"), bHov ? 1.f : 0.9f));
+		C.Glow(FCanvas::CirclePoints(O, HudBtnS / 2.f, 28), bPaused ? Ic : bHov ? FLinearColor::White : Hex(TEXT("e1e1eb")), 1.8f, bPaused ? 0.5f + 0.4f * Breathe : bHov ? 0.8f : 0.4f);
+		if (bPaused) C.FillPoly({FVector2f(O.X - 4.f, O.Y - 7.f), FVector2f(O.X + 7.f, O.Y), FVector2f(O.X - 4.f, O.Y + 7.f)}, Ic); // ▶ 계속
+		else for (const float Dx : {-4.5f, 1.5f}) C.Box(O.X + Dx, O.Y - 7.f, 3.f, 14.f, Ic); // ❚❚ 멈춤
+	}
 }
 
 // 고정 패널 (D-119): 위쪽 띠, 왼쪽 족보, 오른쪽 위력 카드·버튼·부적, 아래 손패

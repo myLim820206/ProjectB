@@ -61,7 +61,7 @@ constexpr float TvScrX = RX + 15.f, TvScrY = TvY + 19.f, TvScrW = 201.f, TvScrH 
 constexpr float SpdBtnX = RX + 15.f, SpdBtnY = TvY + 259.f, SpdBtnW = 35.f, SpdBtnH = 45.f, SpdBtnGap = 43.f; // ×2 · ×4
 constexpr float StartBtnY = 636.f, StartBtnH = 73.f; // Alice 시안 (D-403): 맨 아래 초록 시작 버튼. 예전 // 마키 버튼 (D-274): 위 가장자리에 전구
 constexpr float SpeedBtnX = -100.f, SetOpenX = 1237.f, HudBtnY = 31.f, HudBtnS = 28.f; // Alice 시안 (D-403): 오른쪽 위 '?' 하나 (누르면 메뉴, 올리면 키 안내). 배속은 TV 아래로, 일시정지는 P 키만 // 위쪽 띠 오른쪽 끝 버튼
-constexpr float PauseBtnX = SpeedBtnX - HudBtnS - 8.f; // 일시정지 (D-169, P)
+constexpr float PauseBtnX = 1160.f; // 일시정지 버튼 (D-534): '?' 왼쪽, TV 안테나(1198 ~ 1235) 앞. P · 스페이스와 같음 (예전 D-169 버튼은 D-403 에서 빠졌다)
 constexpr float HelpX = DesignW - 110.f, HelpY = DesignH - 22.f, HelpW = 94.f, HelpH = 18.f; // "? 도움말" (마우스를 올리면 키 안내)
 constexpr float TwoPi = 6.2831853f;
 constexpr float YoungAge = 0.35f; // 막 놓인 타워 (커졌다 줄어드는 동안은 움직이는 층에서 그림, D-137)

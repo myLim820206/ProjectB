@@ -77,3 +77,4 @@
 | D-530 | [스팀은 엔진에 든 Steamworks SDK 를 직접 부른다](D-530-steamworks-sdk-direct.md) | 확정 |
 | D-531 | [플랫폼 순서: 스팀덱 먼저 (2/18 전 착수) → 맥 4월 → 아이폰 → 안드로이드](D-531-platform-order-deck-mac-ios-android.md) | 확정 |
 | D-532 | [무한 모드 체력 증가율 1.2275 → 1.2](D-532-endless-growth-12.md) | 확정 |
+| D-534 | [일시정지 버튼을 '?' 왼쪽에 다시 둔다](D-534-pause-button.md) | 확정 |
