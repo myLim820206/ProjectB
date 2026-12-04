@@ -73,8 +73,9 @@ void Flush()
 		if (!(WantBits & Bit) || (SentBits & Bit)) continue;
 		const char* Name = PD::AchApiName((PD::EPDAch)I);
 		bool bDone = false;
-		if (!S->GetAchievement(Name, &bDone)) UE_LOG(LogPDSteam, Verbose, TEXT("스팀에 없는 도전 과제 이름 %s (등록 전이거나 시험 앱 480)"), ANSI_TO_TCHAR(Name));
-		else if (!bDone && S->SetAchievement(Name)) bStoreDirty = true;
+		// UE_LOG 는 쉬핑에서 빈 블록 + ; 이 되어 if/else 를 깨므로 중괄호로 감싼다
+		if (!S->GetAchievement(Name, &bDone)) { UE_LOG(LogPDSteam, Verbose, TEXT("스팀에 없는 도전 과제 이름 %s (등록 전이거나 시험 앱 480)"), ANSI_TO_TCHAR(Name)); }
+		else if (!bDone && S->SetAchievement(Name)) { bStoreDirty = true; }
 		SentBits |= Bit; // 이름이 없어도 다시 묻지 않는다 (매 저장마다 27개를 되풀이하지 않게)
 	}
 }
