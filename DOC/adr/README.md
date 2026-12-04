@@ -63,7 +63,7 @@
 | D-515 | [같은 조커 합치기도 판 어디서나 (맞닿기 조건 없앰)](D-515-same-joker-merge-anywhere.md) | 일부 대체 (D-516) |
 | D-516 | [같은 조커 합치기 ×1.1 · 레벨 평균, 상위 일반 ×1.5 · ★ ×1.8 (★ 레벨 조건 없음)](D-516-merge-efficiency-rebalance.md) | 확정 |
 | D-517 | [★ 상위 조커 11종에 레벨 10 · 40 스킬](D-517-star-upper-level-skills.md) | 확정 |
-| D-518 | [판 어디서나 합치기 뒤 모드 체력 증가율 60 1.225 · 100 1.1425 · 무한 1.2275](D-518-mode-growth-after-merge-anywhere.md) | 확정 |
+| D-518 | [판 어디서나 합치기 뒤 모드 체력 증가율 60 1.225 · 100 1.1425 · 무한 1.2275](D-518-mode-growth-after-merge-anywhere.md) | 확정 (무한 값은 D-531 로 대체) |
 | D-519 | [덱에 문양을 더하는 칵테일 2종 (더블 샷 · 블렌드)](D-519-deck-suit-cocktails.md) | 확정 |
 | D-520 | [덱 칵테일 잔 그림 (더블 샷 = 지거, 블렌드 = 두 색 소용돌이)](D-520-deck-cocktail-glass-art.md) | 확정 |
 | D-522 | [★ 상위 조커 공통: 적 최대 체력 비례 추가 피해 (100 모드 게임체인저)](D-522-star-max-hp-damage.md) | 확정 |
@@ -75,3 +75,4 @@
 | D-528 | [조커 만들기 때 합성 타워 재료 칸에 기억한 족보 이름을 띄운다](D-528-craft-fused-hand-label.md) | 확정 |
 | D-529 | [쉬핑 패키지 폴더에서 언리얼 매니페스트 txt 를 지운다](D-529-shipping-no-manifest-txt.md) | 확정 |
 | D-530 | [스팀은 엔진에 든 Steamworks SDK 를 직접 부른다](D-530-steamworks-sdk-direct.md) | 확정 |
+| D-531 | [무한 모드 체력 증가율 1.2275 → 1.2](D-531-endless-growth-12.md) | 확정 |
