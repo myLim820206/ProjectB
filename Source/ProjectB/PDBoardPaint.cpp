@@ -3841,7 +3841,7 @@ void SPDBoardWidget::PaintLevelUp(FCanvas& C) const
 void SPDBoardWidget::PaintHint(FCanvas& C) const
 {
 	HintOkRect = HintOffRect = HintCardRect = FBox2f(FVector2f(-1.f, -1.f), FVector2f(-1.f, -1.f));
-	if (HintNow < 0 || bMenu || bSettings || bTree || bUpg || bCodex || bRanking || Game.Phase == EPDPhase::Title) return;
+	if (HintNow < 0 || bMenu || bSettings || bTree || bUpg || bCodex || bRecipe || bRanking || Game.Phase == EPDPhase::Title) return;
 	static const TCHAR* Title[(int32)EHint::Count] = {TEXT("카드 놓기"), TEXT("족보 만들기"), TEXT("족보 완성!"), TEXT("웨이브 시작"), TEXT("합성"), TEXT("연쇄"), TEXT("조커 만들기"), TEXT("먹이기"), TEXT("손패가 가득"), TEXT("자리바꿈"), TEXT("보스 웨이브"), TEXT("레벨 업"), TEXT("보상 고르기"), TEXT("상위 조커"), TEXT("타워 판매"), TEXT("상위 조커 조건"), TEXT("메뉴"), TEXT("타워 메뉴"), TEXT("도감")};
 	static const TCHAR* Body[(int32)EHint::Count][2] = {
 		{TEXT("손패 카드를 누르고 판의 빈 칸을 클릭하면"), TEXT("그 카드가 타워가 돼요")},
@@ -4217,11 +4217,11 @@ void SPDBoardWidget::PaintHandGuide(FCanvas& C) const
 			const float GY = HandMenuTop(HandMenuOrder[FirstSlot]) - 19.f; // 머리글 104 · 374 · 568 (Alice 시안 D-403)
 			const FString GN = Tr(GroupName[Gp]);
 			const bool bBtn = Gp == 2; // 조커/먹이 머리글 오른쪽에 [레시피] 단추 (D-535): 글자를 단추만큼 왼쪽으로
-			const float GW = FCanvas::Measure(GN, FCanvas::Font(13.f, false)).X, CX = LX + LW / 2.f + 1.f - (bBtn ? 40.f : 0.f);
-			C.TextCentered(GN, CX, GY, Hex(TEXT("dddbca")), 13.f, false, bBtn ? 120.f : 0.f); // 시안: 크림색 보통 굵기 (D-409)
+			const float GW = FCanvas::Measure(GN, FCanvas::Font(13.f, false)).X, CX = LX + LW / 2.f + 1.f - (bBtn ? 44.f : 0.f);
+			C.TextCentered(GN, CX, GY, Hex(TEXT("dddbca")), 13.f, false, bBtn ? 112.f : 0.f); // 시안: 크림색 보통 굵기 (D-409)
 			for (const float Sg : {-1.f, 1.f}) // 양옆 선 (D-460): 칙칙한 올리브 심 + 은은한 번짐
 			{
-				const float X1 = bBtn ? (Sg < 0.f ? LX + 20.f : LX + 150.f) : CX + Sg * 100.f;
+				const float X1 = bBtn ? (Sg < 0.f ? LX + 20.f : LX + 144.f) : CX + Sg * 100.f;
 				if ((X1 - CX) * Sg <= GW / 2.f + 16.f) continue;
 				const TArray<FVector2f> GL = {FVector2f(CX + Sg * (GW / 2.f + 10.f), GY), FVector2f(X1, GY)};
 				C.Glow(GL, Hex(TEXT("6a5f40")), 3.2f, 1.f);
