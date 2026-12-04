@@ -12,9 +12,9 @@ constexpr float RcX = 276.f, RcY = 96.f, RcW = 740.f, RcH = 466.f; // 판 위 (�
 constexpr float RcTabW = 104.f, RcTabH = 28.f, RcTabY = RcY + 20.f;
 inline float RcTabX(int32 I) { return RcX + RcW - 236.f + I * 112.f; }
 constexpr float RcRowY0 = RcY + 70.f, RcRowH = 36.5f;                         // 조커 탭 줄
-constexpr float RcUY0 = RcY + 72.f, RcURowH = 37.f, RcUColW = (RcW - 40.f) / 3.f; // 상위 조커 칸
-constexpr float RcBtnW = 74.f, RcBtnH = 20.f;
-inline float RcBtnX() { return PDDraw::LX + 156.f; }
+constexpr float RcUY0 = RcY + 70.f, RcURowH = 36.f, RcUColW = (RcW - 40.f) / 3.f; // 상위 조커 칸
+constexpr float RcBtnW = 80.f, RcBtnH = 20.f;
+inline float RcBtnX() { return PDDraw::LX + 150.f; }
 inline float RcBtnY() { return PDDraw::HandMenuTop(PDDraw::HandMenuOrder[10]) - 19.f - RcBtnH / 2.f; } // '조커/먹이' 머리글 줄 (GY) 가운데
 inline FVector2f RcUCell(int32 U) { return FVector2f(RcX + 20.f + (U / 10) * RcUColW, RcUY0 + (U % 10) * RcURowH); }
 }
@@ -128,9 +128,11 @@ void SPDBoardWidget::PaintRecipeButton(FCanvas& C) const
 	C.Glow(FCanvas::RoundRectPoints(X, Y, RcBtnW, RcBtnH, RcBtnH / 2.f), WithAlpha(JokerPink, bH ? 1.f : 0.8f), bH ? 1.5f : 1.2f, bH ? 0.6f : 0.35f);
 	const bool bPad = InputSrc == EPDInput::Pad;
 	const FString Key = bPad ? FString(TEXT("R3")) : FString(TEXT("Tab"));
-	const float KW = FCanvas::Measure(Key, FCanvas::Font(9.f, false)).X;
-	C.Text(TEXT("레시피"), X + 8.f, Y + 14.5f, bH ? FLinearColor::White : Hex(TEXT("f0e6f0")), 11.f, 0, true, RcBtnW - KW - 20.f);
-	C.Text(Key, X + RcBtnW - 8.f, Y + 14.f, Hex(TEXT("8a94a6")), 9.f, 2, false);
+	const float KW = FCanvas::Measure(Key, FCanvas::Font(9.f, false)).X, NW = FCanvas::Measure(TrS(TEXT("레시피")), FCanvas::Font(11.f, true)).X;
+	const bool bKey = NW + KW + 22.f <= RcBtnW; // 긴 번역(Recipes)은 키 글자를 빼고 이름을 다 보이게
+	const FLinearColor NC = bH ? FLinearColor::White : Hex(TEXT("f0e6f0"));
+	if (bKey) { C.Text(TEXT("레시피"), X + 8.f, Y + 14.5f, NC, 11.f, 0, true); C.Text(Key, X + RcBtnW - 8.f, Y + 14.f, Hex(TEXT("8a94a6")), 9.f, 2, false); }
+	else C.TextCentered(TEXT("레시피"), X + RcBtnW / 2.f, Y + RcBtnH / 2.f, NC, 11.f, true, RcBtnW - 12.f);
 }
 
 void SPDBoardWidget::PaintRecipe(FCanvas& C) const
@@ -176,8 +178,7 @@ void SPDBoardWidget::PaintRecipe(FCanvas& C) const
 			else if (bH) C.RoundFill(RcX + 14.f, Y - 2.f, RcW - 28.f, RcRowH - 2.f, RadSmall, WithAlpha(Fg, 0.05f));
 			if (bH) C.Glow(FCanvas::RoundRectPoints(RcX + 14.f, Y - 2.f, RcW - 28.f, RcRowH - 2.f, RadSmall), WithAlpha(bMake ? Mint : Lav, 0.8f), 1.1f, 0.3f);
 			C.JokerTower(K, RcX + 40.f, Y + 16.f, 11.f, bOpen ? 0.95f : 0.3f, 0.f);
-			C.Text(JokerName(K), RcX + 64.f, Y + 22.f, bOpen ? (bH ? FLinearColor::White : Fg) : Dim, 14.f, 0, true, 96.f);
-			C.Text(TrF(TEXT("재료 %d"), (int32)Rec.size()), RcX + 166.f, Y + 21.f, Dim, 10.f, 0, false, 44.f);
+			C.Text(JokerName(K), RcX + 64.f, Y + 22.f, bOpen ? (bH ? FLinearColor::White : Fg) : Dim, 14.f, 0, true, 140.f); // 재료 수 글은 뺌: 칩 수로 보인다 (영어가 너무 작아짐)
 			float X = RcX + 214.f;
 			for (int32 I = 0; I < (int32)Rec.size(); ++I)
 			{

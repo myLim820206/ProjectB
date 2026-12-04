@@ -196,7 +196,7 @@ void SPDBoardWidget::PadTargets(TArray<FVector2f>& Out) const
 	for (int32 I = 0; I < N; ++I) Rect(HandCardX(I, N), HandY, CardW, CardH);
 	if (InCraft()) for (int32 R = 0; R <= (int32)JokerList.size() && R < HandRowsN; ++R) Out.Add(FVector2f(LX + LW / 2.f, HandRowY0 + (R + 0.5f) * HandRowH));
 	else for (int32 R = 0; R < HandRowsN; ++R) Out.Add(FVector2f(LX + LW / 2.f, HandMenuTop(HandMenuOrder[R]) + HandMenuRowH / 2.f));
-	if (!InCraft()) Out.Add(FVector2f(LX + 156.f + 37.f, HandMenuTop(HandMenuOrder[10]) - 19.f)); // [레시피] 단추 (D-535, PDBoardRecipe.cpp RcBtn)
+	if (!InCraft()) Out.Add(FVector2f(LX + 150.f + 40.f, HandMenuTop(HandMenuOrder[10]) - 19.f)); // [레시피] 단추 (D-535, PDBoardRecipe.cpp RcBtn)
 	if (Game.Swaps > 0) Rect(SwapBtnX, SwapBtnY, SwapBtnW, SwapBtnH);
 	if (Game.Phase == EPDPhase::Build) Rect(RBtnX, StartBtnY, RBtnW, StartBtnH);
 	Rect(TreeBtnX, TreeBtnY, RBtnW, TreeBtnH); // 누르는 자리는 Click() 과 같게 (오른쪽 패널 폭)
