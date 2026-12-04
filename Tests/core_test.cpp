@@ -1084,6 +1084,15 @@ static void UnitTests()
 		Expect(bRecipes && bCaptainIn && Uniq.size() == 10, "조커 레시피 10개: 서로 다르고, 순서 무관, 자기 대장 족보가 들어 있음 (D-115, 광대 · 모자 장수 · 스타는 예외 D-523)");
 		Expect(bSize && bCheap && bOneStraight, "재료 수 = 대장 난이도 (흔함 4 · 중간 3 · 드묾 2), 짝 재료는 흔한 족보만 (D-523 셋 빼고), 스트레이트는 최대 하나 (D-487)");
 		Expect(bTier && JokerTier(EPDJoker::Comedy) == 1.6f && JokerTier(EPDJoker::Bell) == 2.5f && JokerTier(EPDJoker::Cheshire) == 3.5f && JokerTier(EPDJoker::Hatter) == 5.f && JokerTier(EPDJoker::Star) == 6.f, "조커 등급 배율: 재료 4개 ×1.6, 3개 ×2.5, 2개 ×3.5, 모자 장수 ×5 · 스타 ×6 (D-490)");
+		{ // 레시피 창 (D-535): 판에 있는 족보 수만큼만 ✓, 같은 족보가 둘이면 앞에서부터
+			int Av[(int)EPDHand::Count] = {};
+			Av[(int)H::Pair] = 1; Av[(int)H::Flush] = 3;
+			const std::vector<bool> A = RecipeHave(JokerRecipe(EPDJoker::Comedy), Av); // 원 페어 · 원 페어 · 플러시 · 플러시
+			const std::vector<bool> B = RecipeHave(JokerRecipe(EPDJoker::Harlequin), Av); // 플러시 셋 · 투 페어
+			const std::vector<bool> Z = RecipeHave(JokerRecipe(EPDJoker::Star), Av);
+			Expect(A == std::vector<bool>{true, false, true, true} && B == std::vector<bool>{true, true, true, false} && Z == std::vector<bool>{false, false} && Av[(int)H::Flush] == 3,
+				"레시피 창 재료 ✓: 있는 수만큼만, 같은 족보 둘은 앞에서부터, 원래 수는 그대로 (D-535)");
+		}
 		Expect(MatchJokerRecipe({H::Flush, H::Flush, H::Flush, H::TwoPair}) == EPDJoker::Harlequin && MatchJokerRecipe({H::Flush, H::Flush, H::Flush, H::Pair}) == EPDJoker::Count, "할리퀸: 플러시 셋 + 투 페어, 옛 레시피(플러시 셋 + 원 페어)는 안 됨 (D-490)");
 		Expect(MatchJokerRecipe({H::Pair, H::Pair, H::Flush}) == EPDJoker::Count && MatchJokerRecipe({H::Pair, H::Pair}) == EPDJoker::Count &&
 			MatchJokerRecipe({H::Straight, H::Straight, H::Straight}) == EPDJoker::Count && MatchJokerRecipe({H::Four, H::Straight}) == EPDJoker::Count &&

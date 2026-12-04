@@ -714,7 +714,7 @@ F: 배속 바꾸기	F: change speed	F: 倍速切替	F: 切换倍速	F: 切換倍
 오른쪽 클릭: 카드 버리기 · 고른 것 취소	Right-click: discard card · cancel selection	右クリック: カードを捨てる · 選択解除	右键: 弃牌 · 取消选择	右鍵: 棄牌 · 取消選擇	PDBoardPaint.cpp
 타워 클릭: 메뉴 (합성 · 조커 · 먹이기 · 판매) · 왼쪽 족보 목록으로도 합성	Click a tower: menu (fuse · joker · feed · sell) · you can also fuse from the hand list	タワークリック: メニュー (合成 · ジョーカー · 餌やり · 売却) · 左の役リストからも合成	点击塔: 菜单 (合成 · 小丑 · 喂食 · 出售) · 也可从左侧牌型列表合成	點擊塔: 選單 (合成 · 小丑 · 餵食 · 出售) · 也可從左側牌型列表合成	PDBoardPaint.cpp
 Space 웨이브 시작 · F 속도 · P 일시정지 · M 소리 · F3 프레임 표시	Space start wave · F speed · P pause · M sound · F3 frame stats	Space ウェーブ開始 · F 速度 · P 一時停止 · M 音 · F3 フレーム表示	Space 开始波次 · F 速度 · P 暂停 · M 声音 · F3 帧数显示	Space 開始波次 · F 速度 · P 暫停 · M 聲音 · F3 幀數顯示	PDBoardPaint.cpp
-K 스킬 트리 · U 영구 강화 · J 도감 · Esc 또는 ? 클릭: 메뉴	K skill tree · U upgrades · J codex · Esc or click ?: menu	K スキルツリー · U 永久強化 · J 図鑑 · Esc か ? クリック: メニュー	K 技能树 · U 永久强化 · J 图鉴 · Esc 或点击 ?: 菜单	K 技能樹 · U 永久強化 · J 圖鑑 · Esc 或點擊 ?: 選單	PDBoardPaint.cpp
+K 스킬 트리 · U 영구 강화 · J 도감 · Tab 레시피 · Esc 또는 ? 클릭: 메뉴	K skill tree · U upgrades · J codex · Tab recipes · Esc or click ?: menu	K スキルツリー · U 永久強化 · J 図鑑 · Tab レシピ · Esc か ? クリック: メニュー	K 技能树 · U 永久强化 · J 图鉴 · Tab 配方 · Esc 或点击 ?: 菜单	K 技能樹 · U 永久強化 · J 圖鑑 · Tab 配方 · Esc 或點擊 ?: 選單	PDBoardPaint.cpp
 덱 한 바퀴 %d장 · %d번째 덱	%d cards per deck · deck #%d	1巡 %d枚 · %d巡目	每轮 %d 张 · 第 %d 副	每輪 %d 張 · 第 %d 副	PDBoardPaint.cpp
 남은 카드 %d장	%d cards left	残り %d枚	剩余 %d 张	剩餘 %d 張	PDBoardPaint.cpp
 %s 남은 %d / 한 바퀴 %d장	%s %d left / %d per deck	%s 残り %d / 1巡 %d枚	%s 剩余 %d / 每轮 %d 张	%s 剩餘 %d / 每輪 %d 張	PDBoardPaint.cpp
@@ -906,6 +906,17 @@ S로 넘기세요. 칵테일 칸은 5개예요	or press S to skip. You have 5 co
 켜짐	On	オン	开	開	PDBoardPaint.cpp
 꺼짐	Off	オフ	关	關	PDBoardPaint.cpp
 처음부터 다시	Reset hints	最初から	重新开始	重新開始	PDBoardPaint.cpp
+레시피	Recipes	レシピ	配方	配方	PDBoardRecipe.cpp
+조커 레시피	Joker Recipes	ジョーカーレシピ	小丑配方	小丑配方	PDBoardRecipe.cpp
+= 지금 판에 있는 재료	= on the board now	= 今盤面にある材料	= 当前棋盘上的材料	= 目前棋盤上的材料	PDBoardRecipe.cpp
+조커  %d	Jokers  %d	ジョーカー  %d	小丑  %d	小丑  %d	PDBoardRecipe.cpp
+상위 조커  %d	Upper  %d	上位  %d	上位小丑  %d	上位小丑  %d	PDBoardRecipe.cpp
+만들 수 있음	Ready	作成可能	可制作	可製作	PDBoardRecipe.cpp
+1개 모자람	1 short	あと1つ	差1个	差1個	PDBoardRecipe.cpp
+잠금 해제 메뉴에서 연다	Unlock it from the Unlocks menu	解放メニューで解放	在解锁菜单中解锁	在解鎖選單中解鎖	PDBoardRecipe.cpp
+R3 · B: 닫기    LB · RB: 탭    A: 만들 수 있는 조커 누르기	R3 · B: close    LB · RB: tabs    A: make a ready joker	R3 · B: 閉じる    LB · RB: タブ    A: 作成可能なジョーカーを作る	R3 · B: 关闭    LB · RB: 标签    A: 制作可制作的小丑	R3 · B: 關閉    LB · RB: 分頁    A: 製作可製作的小丑	PDBoardRecipe.cpp
+Tab · Esc · 오른쪽 클릭: 닫기    ←→: 탭    만들 수 있는 조커 클릭: 만들기	Tab · Esc · right-click: close    ←→: tabs    Click a ready joker: make it	Tab · Esc · 右クリック: 閉じる    ←→: タブ    作成可能なジョーカーをクリック: 作成	Tab · Esc · 右键: 关闭    ←→: 标签    点击可制作的小丑: 制作	Tab · Esc · 右鍵: 關閉    ←→: 分頁    點擊可製作的小丑: 製作	PDBoardRecipe.cpp
+웨이브 멈춤 중	Wave paused	ウェーブ一時停止中	波次暂停中	波次暫停中	PDBoardRecipe.cpp
 남은 적 %d/%d	Enemies left %d/%d	残りの敵 %d/%d	剩余敌人 %d/%d	剩餘敵人 %d/%d	PDBoardTv.cpp
 웨이브 %d 준비	Wave %d ready	ウェーブ %d 準備	第%d波 准备	第%d波 準備	PDBoardTv.cpp
 처치 %d · 놓침 %d	Kills %d · Leak %d	撃破 %d · 突破 %d	击杀 %d · 漏掉 %d	擊殺 %d · 漏掉 %d	PDBoardTv.cpp

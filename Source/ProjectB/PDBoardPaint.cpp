@@ -385,13 +385,14 @@ void SPDBoardWidget::PaintAll(FCanvas& C, FCanvas& F) const
 	const FPDGame& G = Game;
 	const FLinearColor Cyan = Hex(TEXT("7fd6ff")), Red = Hex(TEXT("ff6a6a"));
 	if (FlashT > 0.f) C.Box(0.f, 0.f, DesignW, DesignH, WithAlpha(FlashCol, FlashT * 0.45f));
-	if (bPaused && !bMenu && !bSettings && !bTree && !bUpg && !bCodex) // 일시정지 (D-169): 판을 어둡게 + 큰 글자
+	if (bPaused && !bMenu && !bSettings && !bTree && !bUpg && !bCodex && !bRecipe) // 일시정지 (D-169): 판을 어둡게 + 큰 글자
 	{
 		const float Pulse2 = 0.5f + 0.5f * FMath::Sin(Clock * 3.f);
 		C.Box(FX, FY, Cols * CS, Rows * CS, Hex(TEXT("06060b"), 0.55f));
 		C.TextCentered(TEXT("일시정지"), FX + Cols * CS / 2.f, FY + Rows * CS / 2.f - 14.f, WithAlpha(UiTitle, 0.75f + 0.25f * Pulse2), 40.f, true, Cols * CS - 40.f);
 		C.TextCentered(TEXT("스페이스·P 또는 버튼: 계속 · 멈춘 동안에도 카드 놓기·합성은 된다"), FX + Cols * CS / 2.f, FY + Rows * CS / 2.f + 26.f, Hex(TEXT("cfd8e6")), 13.f, false, Cols * CS - 40.f);
 	}
+	PaintRecipe(C); // 조커 레시피 창 (D-535, PDBoardRecipe.cpp)
 	if (G.Phase == EPDPhase::Title && LoadT <= 0.f) { PaintTitle(C); if (bModeSel) PaintModeSel(C); if (bUpg) PaintUpgrades(C); if (bUnlock) PaintCodexBook(C); } // 잠금 해제도 책자 (D-356)
 	else if (G.Phase == EPDPhase::Clear) // 클리어 (D-229 → D-293): 'CHEERS!' 간판 + 잔 부딪치기 불꽃 + 영수증 + [시작 화면으로]
 	{
@@ -2494,7 +2495,7 @@ void SPDBoardWidget::PaintPanels(FCanvas& C) const
 		if (bHov)
 		{
 			static const TCHAR* Lines[] = {TEXT("카드 클릭(숫자키) → 칸 클릭: 설치 · Lv1 타워 위에 놓으면 교체 (원래 카드는 손으로)"), TEXT("오른쪽 클릭: 카드 버리기 · 고른 것 취소"),
-				TEXT("타워 클릭: 메뉴 (합성 · 조커 · 먹이기 · 판매) · 왼쪽 족보 목록으로도 합성"), TEXT("Space 웨이브 시작 · F 속도 · P 일시정지 · M 소리 · F3 프레임 표시"), TEXT("K 스킬 트리 · U 영구 강화 · J 도감 · Esc 또는 ? 클릭: 메뉴")};
+				TEXT("타워 클릭: 메뉴 (합성 · 조커 · 먹이기 · 판매) · 왼쪽 족보 목록으로도 합성"), TEXT("Space 웨이브 시작 · F 속도 · P 일시정지 · M 소리 · F3 프레임 표시"), TEXT("K 스킬 트리 · U 영구 강화 · J 도감 · Tab 레시피 · Esc 또는 ? 클릭: 메뉴")};
 			const float W = 400.f, Hh = 24.f + UE_ARRAY_COUNT(Lines) * 18.f, X = DesignW - 16.f - W, Y = HudBtnY + HudBtnS + 8.f;
 			C.Box(X, Y, W, Hh, Hex(TEXT("0a0b14"), 0.96f));
 			C.Glow(FCanvas::RoundRectPoints(X, Y, W, Hh, RadSmall), Cyan, 1.f, 0.4f);
@@ -4215,15 +4216,19 @@ void SPDBoardWidget::PaintHandGuide(FCanvas& C) const
 			const int32 FirstSlot = Gp == 0 ? 0 : Gp == 1 ? 6 : 10;
 			const float GY = HandMenuTop(HandMenuOrder[FirstSlot]) - 19.f; // 머리글 104 · 374 · 568 (Alice 시안 D-403)
 			const FString GN = Tr(GroupName[Gp]);
-			const float GW = FCanvas::Measure(GN, FCanvas::Font(13.f, false)).X, CX = LX + LW / 2.f + 1.f;
-			C.TextCentered(GN, CX, GY, Hex(TEXT("dddbca")), 13.f, false); // 시안: 크림색 보통 굵기 (D-409)
+			const bool bBtn = Gp == 2; // 조커/먹이 머리글 오른쪽에 [레시피] 단추 (D-535): 글자를 단추만큼 왼쪽으로
+			const float GW = FCanvas::Measure(GN, FCanvas::Font(13.f, false)).X, CX = LX + LW / 2.f + 1.f - (bBtn ? 40.f : 0.f);
+			C.TextCentered(GN, CX, GY, Hex(TEXT("dddbca")), 13.f, false, bBtn ? 120.f : 0.f); // 시안: 크림색 보통 굵기 (D-409)
 			for (const float Sg : {-1.f, 1.f}) // 양옆 선 (D-460): 칙칙한 올리브 심 + 은은한 번짐
 			{
-				const TArray<FVector2f> GL = {FVector2f(CX + Sg * (GW / 2.f + 10.f), GY), FVector2f(CX + Sg * 100.f, GY)};
+				const float X1 = bBtn ? (Sg < 0.f ? LX + 20.f : LX + 150.f) : CX + Sg * 100.f;
+				if ((X1 - CX) * Sg <= GW / 2.f + 16.f) continue;
+				const TArray<FVector2f> GL = {FVector2f(CX + Sg * (GW / 2.f + 10.f), GY), FVector2f(X1, GY)};
 				C.Glow(GL, Hex(TEXT("6a5f40")), 3.2f, 1.f);
 				C.Lines(GL, Hex(TEXT("534e3e")), 1.2f);
 			}
 		}
+		PaintRecipeButton(C);
 		for (int32 Slot = 0; Slot < HandRowsN; ++Slot)
 		{
 			const int32 Id = HandMenuOrder[Slot];
