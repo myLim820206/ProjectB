@@ -80,3 +80,4 @@
 | D-533 | [패드 조작은 마우스 포인터를 움직이는 스냅 커서로](D-533-pad-snap-cursor.md) | 확정 |
 | D-534 | [일시정지 버튼을 '?' 왼쪽에 다시 둔다](D-534-pause-button.md) | 확정 |
 | D-535 | [조커 레시피 창 (Tab · 패드 R3)](D-535-joker-recipe-window.md) | 확정 |
+| D-536 | [쉬핑 빌드는 PC 마다 스크립트 하나로 전 플랫폼](D-536-build-all-platforms.md) | 확정 |
