@@ -68,6 +68,8 @@ HD-2D는 언리얼 엔진으로 처음 만들어진 스타일입니다 (Octopath
 - `Binaries/`, `Intermediate/`, `Saved/`, `DerivedDataCache/`
 - `.vs/`, `.idea/`, `*.sln`, `*.xcworkspace` 등 IDE 생성물
 - 언리얼 프로젝트 골격을 만들 때 `.gitignore`와 `.gitattributes`를 함께 추가합니다.
+- **영상(mp4 · mov 등), 트레일러 음악, 임시 촬영 · 리뷰용 스크린샷은 올리지 않는다** (D-538). `tmp/` 같은 전달용 브랜치도 만들지 않는다. 다른 PC 나 스레드에 넘길 파일은 프로젝트 파일(`/mnt/project-files/`)이나 클라우드 드라이브로 넘긴다. 12/1 `tmp/` 브랜치 9개에 올린 영상이 저장소 804 MiB 중 약 670 MiB 를 차지했다.
+- 문서용 그림(`DOC/assets/`)은 1 MB 아래로 줄여 올리고, 확정되지 않은 시안 묶음은 프로젝트 파일에 둔다.
 
 ## 5. 프로젝트 구조 (예정)
 

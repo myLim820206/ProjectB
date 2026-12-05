@@ -34,3 +34,15 @@ Build/Mac/Resources/*
 
 # Claude Code 개인 설정
 .claude/settings.local.json
+
+# 영상 · 임시 촬영물은 저장소에 올리지 않는다 (D-538). 넘길 때는 프로젝트 파일로.
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.flac
+_store*/
+_trailer/
+_shots*/
+shots/
