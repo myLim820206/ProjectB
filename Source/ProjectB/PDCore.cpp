@@ -549,16 +549,27 @@ std::vector<FPDSynergy> ComputeSynergies(const FPDTowerMap& Towers)
 		}
 		std::stable_sort(Cands.begin(), Cands.end(), [](const FCand& A, const FCand& B) { return A.Value != B.Value ? A.Value > B.Value : A.N > B.N; });
 		// 카드 한 장이 여러 족보에 같이 들 수 있다 (D-097). 큰 족보부터 고르되
-		//  1) 아직 어느 족보에도 안 든 카드가 한 장 이상 있어야 한다 (트리플 안의 페어 같은 부분 족보는 따로 안 셈)
+		//  1) 아직 어느 족보에도 안 든 카드가 한 장 이상 있거나, 카드가 모두 이미 쓰였어도 이미 고른 족보 하나 안에
+		//     통째로 들어 있지 않으면 인정한다 (두 족보에 걸친 다리 족보, D-537). 트리플 안의 페어 같은 부분 족보는 따로 안 셈
 		//  2) 같은 종류 족보끼리는 카드를 나눠 쓰지 않는다
 		std::set<int> Used;
 		std::map<int, std::set<int>> UsedBy; // 족보 종류 → 쓰인 칸
+		auto InsidePicked = [&](const std::vector<int>& Cs) {
+			for (size_t P = PickedBefore; P < Picked.size(); ++P)
+			{
+				const std::vector<int>& Pc = Picked[P].Cells;
+				bool bAll = true;
+				for (int K : Cs) bAll = bAll && std::find(Pc.begin(), Pc.end(), K) != Pc.end();
+				if (bAll) return true;
+			}
+			return false;
+		};
 		for (const FCand& C : Cands)
 		{
 			bool bNew = false, bClash = false;
 			std::set<int>& Same = UsedBy[(int)C.Kind];
 			for (int K : C.Cells) { bNew = bNew || !Used.count(K); bClash = bClash || Same.count(K); }
-			if (!bNew || bClash) continue;
+			if (bClash || (!bNew && InsidePicked(C.Cells))) continue;
 			for (int K : C.Cells) { Used.insert(K); Same.insert(K); }
 			FPDSynergy S;
 			S.Kind = C.Kind;
