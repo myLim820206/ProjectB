@@ -378,6 +378,33 @@ static void UnitTests()
 		std::snprintf(Buf, sizeof Buf, "%.2fms, 족보 %d", Ms, (int)SA.size());
 		Expect(Ms < 3.0 && NoJokerCell(A, SA), std::string("조커 셋 맞닿은 판 (QA 26 부록 A) 족보 계산 3ms 아래, 조커 칸은 족보 밖: ") + Buf);
 	}
+	{ // 다리 족보 (D-537): 카드가 모두 쓰였어도 이미 고른 족보 하나 안에 통째로 들지 않으면 인정. 부분 족보는 그대로 안 셈
+		auto Count = [](const std::vector<FPDSynergy>& S, EPDHand H) { int N = 0; for (const FPDSynergy& X : S) N += X.Kind == H; return N; };
+		const EPDSuit Sp = EPDSuit::Spade;
+		FPDTowerMap Br, T7, FH;
+		// 4♥ K♥ J♥ / Q♠ A♠ J♠: J♥ · J♠ 가 위아래로 맞닿음 → 플러시 2 + J 원 페어, 연쇄 3
+		Put(Br, 0, 0, C(4, He)); Put(Br, 1, 0, C(13, He)); Put(Br, 2, 0, C(11, He));
+		Put(Br, 0, 1, C(12, Sp)); Put(Br, 1, 1, C(14, Sp)); Put(Br, 2, 1, C(11, Sp));
+		const std::vector<FPDSynergy> SB = ComputeSynergies(Br);
+		bool bBridge = false, bChain3 = true;
+		for (const FPDSynergy& X : SB)
+		{
+			bChain3 = bChain3 && X.Chain == 3;
+			if (X.Kind == EPDHand::Pair) { std::vector<int> Cs = X.Cells; std::sort(Cs.begin(), Cs.end()); bBridge = Cs == std::vector<int>{CellKey(2, 0), CellKey(2, 1)}; }
+		}
+		Expect(SB.size() == 3 && Count(SB, EPDHand::Flush) == 2 && bBridge && bChain3, "플러시 둘 사이 J♥-J♠ = 플러시 2 + 원 페어 다리 족보, 연쇄 3 (D-537)");
+		// 다리 원 페어도 효과를 받는다: J 칸 공격력 ×1.5 (플러시는 공격력 배율 없음)
+		FPDTowerMap BrE = Br;
+		ApplyEffects(BrE);
+		Expect(std::fabs(BrE.at(CellKey(2, 0)).Eff.Dmg / BrE.at(CellKey(1, 0)).Eff.Dmg - 1.5f) < 1e-3f, "다리 원 페어도 족보 효과 (J 칸 공격력 ×1.5, D-537)");
+		// 7 7 7 = 트리플만, 7 7 5 5 5 = 풀하우스만 (부분 족보는 안 셈)
+		Put(T7, 0, 0, C(7)); Put(T7, 1, 0, C(7, He)); Put(T7, 2, 0, C(7, EPDSuit::Club));
+		const std::vector<FPDSynergy> S7 = ComputeSynergies(T7);
+		Expect(S7.size() == 1 && S7[0].Kind == EPDHand::Triple, "7 7 7 = 트리플 하나 (트리플 안 원 페어는 안 셈, D-537)");
+		Put(FH, 0, 0, C(7)); Put(FH, 1, 0, C(7, He)); Put(FH, 2, 0, C(5)); Put(FH, 3, 0, C(5, He)); Put(FH, 4, 0, C(5, EPDSuit::Club));
+		const std::vector<FPDSynergy> SF = ComputeSynergies(FH);
+		Expect(SF.size() == 1 && SF[0].Kind == EPDHand::FullHouse, "7 7 5 5 5 = 풀하우스 하나 (안의 트리플 · 투 페어 · 원 페어는 안 셈, D-537)");
+	}
 	{ // 적: 방패, 관통탄, 분열, 재생, 보스
 		FPDGame G(4);
 		G.NewGame(true);
