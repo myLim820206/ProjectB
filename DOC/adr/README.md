@@ -81,3 +81,4 @@
 | D-534 | [일시정지 버튼을 '?' 왼쪽에 다시 둔다](D-534-pause-button.md) | 확정 |
 | D-535 | [조커 레시피 창 (Tab · 패드 R3)](D-535-joker-recipe-window.md) | 확정 |
 | D-536 | [쉬핑 빌드는 PC 마다 스크립트 하나로 전 플랫폼](D-536-build-all-platforms.md) | 확정 |
+| D-537 | [두 족보에 걸친 다리 족보도 인정한다](D-537-bridge-hands.md) | 확정 |
