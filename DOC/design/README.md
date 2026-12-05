@@ -40,6 +40,7 @@
 | [58-mac-release-prep.md](58-mac-release-prep.md) | 확정 (D-526): 맥 버전 2/18 같이 출시. 애플 개발자 $99/년 · Developer ID 서명 · 공증, 애플 실리콘 전용 · macOS 14+, 맥 디포 · 사양 · QA 목록, 임씨 할 일, 2월 일정에 넣기 |
 | [61-steam-deck-mobile-plan.md](61-steam-deck-mobile-plan.md) | 순서 확정 D-531 (덱 → 맥 → 아이폰 → 안드로이드): 스팀덱 Verified (패드 스냅 커서 · 글자 12px · 버튼 그림, 약 6주, 4월 신청) → 모바일 iOS · 안드로이드 (폰 전용 가로 배치 · 터치 · 성능 · 무료 체험 + 잠금 해제, iOS 8월 초 · 안드로이드 9월 중순), 남은 결정 6개 |
 | [63-joker-recipe-window.md](63-joker-recipe-window.md) | 확정 (D-535): 조커 레시피 창 (Tab · 패드 R3 · 메뉴판 [레시피] 단추, 웨이브 중 멈춤, 기본 10 · 상위 30, 판에 있는 재료 ✓). 목표 고정은 뺌 |
+| [65-overlap-hands.md](65-overlap-hands.md) | 시안: 겹치는 족보 인정 (D-097 새 카드 규칙). 다리 족보 C 추천 (임씨 장면 J♥-J♠ 원 페어 인정, 부분 족보는 그대로), 봇 875판 클리어율 · 조커 확률 잡음 안. 모두 인정 A 는 모자 장수 · 방울 · 할리퀸 붕괴 |
 | [56-deck-cocktail-instant-repeat.md](56-deck-cocktail-instant-repeat.md) | 확정 (D-524): 더블 샷 · 블렌드를 칸 안 쓰는 즉시 보상으로, 첫 창 보장 + 그 뒤 창마다 10%, 겹침 (더블 샷 3번 · 한 문양 3/4 상한), 덤 ×1.2 없앰, 족보 배수 대략 값 |
 | [27-joker-not-wild.md](27-joker-not-wild.md) | 조커는 족보에 안 들어간다 (만능 제거) + 시작 자리바꿈 2번 (확정, D-489) |
 | [28-hatter-star-harlequin.md](28-hatter-star-harlequin.md) | 모자 장수 · 스타 성능 상향 + 행운의 한 장(스트레이트 플러시 노림), 할리퀸 투 페어 (확정, D-490) |
