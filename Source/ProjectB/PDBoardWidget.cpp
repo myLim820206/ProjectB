@@ -721,6 +721,8 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 	{
 		static const bool bAutoStress = FParse::Param(FCommandLine::Get(), TEXT("pdstress"));
 		static float StressT = -1.f;
+		static bool bQaHold = false; // -pdqa= 장면: 웨이브를 돌리지 않고 그 화면에 머문다 (QA 66)
+		static FString QaScene;
 		if (bAutoStress)
 		{
 			if (StressT < 0.f && Clock > 2.f)
@@ -742,6 +744,43 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 				{ int32 RT = -1; if (FParse::Value(FCommandLine::Get(), TEXT("pdrank="), RT)) { bRanking = true; RankTab = RT; if (Ranking.Num() == 0) for (int32 I = 0; I < 13; ++I) { FRankEntry E; E.Wave = 40 - I * 2; E.Kills = 2000 - I * 97; E.Power = 900000.f / (I + 1); E.Time = FDateTime::Now().ToUnixTimestamp() - I * 86400; Ranking.Add(E); } LastRankPos = 2; } } // 시험용: 랭킹 창 (기록이 없으면 보기용 가짜, 저장 안 함)
 				GPDDebug.bShow = !FParse::Param(FCommandLine::Get(), TEXT("pdstore")); // -pdstore: 스팀 상품 이미지 촬영 (디버그 글자 없이)
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdnoworld"))) Settings.bWorldFx = false; // 비교용: 나이아가라 끔
+				// 시험용 QA 장면 (QA 66): -pdqa=bridge · toast · over · clear · reward, '+' 로 섞는다 (예: over+toast). 1초 · 4초에 PDQA_<장면> 스크린샷
+				if (FParse::Value(FCommandLine::Get(), TEXT("pdqa="), QaScene) && !QaScene.IsEmpty())
+				{
+					bQaHold = true;
+					GPDDebug.bShow = false;
+					if (QaScene.Contains(TEXT("bridge"))) // 다리 족보 (D-537): 4♥ K♥ J♥ / Q♠ A♠ J♠, J♥ · J♠ 맞닿음 → 플러시 2 + 원 페어, 연쇄 3
+					{
+						for (int32 Y = 0; Y + 1 < Rows; ++Y)
+						{
+							int32 OX = -1;
+							for (int32 X = 0; X + 2 < Cols && OX < 0; ++X)
+							{
+								bool bOk = true;
+								for (int32 DY = 0; DY < 2; ++DY) for (int32 DX = 0; DX < 3; ++DX) bOk = bOk && Game.Buildable(X + DX, Y + DY);
+								if (bOk) OX = X;
+							}
+							if (OX < 0) continue;
+							Game.Towers.clear();
+							const int32 Rk[6] = {4, 13, 11, 12, 14, 11};
+							for (int32 I = 0; I < 6; ++I)
+							{
+								FPDTower T; T.X = OX + I % 3; T.Y = Y + I / 3; T.Card = {Rk[I], I < 3 ? EPDSuit::Heart : EPDSuit::Spade}; T.Mult = 1.f;
+								Game.Towers[CellKey(T.X, T.Y)] = T;
+							}
+							Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
+							break;
+						}
+					}
+					if (QaScene.Contains(TEXT("toast"))) for (int32 I = 0; I < 5; ++I) AchToast.Add(I); // 도전 과제 알림 5장 (#222: 상한 없음, 셋 이상이면 한 장 2초). AchBits · 스팀은 건드리지 않는다
+					if (QaScene.Contains(TEXT("over"))) { Game.Enemies.clear(); Game.Phase = EPDPhase::Over; } // 판 끝 위 알림 (#220)
+					else if (QaScene.Contains(TEXT("clear"))) { Game.Enemies.clear(); Game.Phase = EPDPhase::Clear; }
+					else if (QaScene.Contains(TEXT("reward"))) // 덱 칵테일 즉시 보상 (D-524): 더블 샷 · 블렌드를 앞 두 자리에
+					{
+						Game.Enemies.clear(); Game.Phase = EPDPhase::Reward; Game.Rewards = Game.RollRewards();
+						if (Game.Rewards.size() >= 2) { Game.Rewards[0] = {true, (int32)EPDCharm::DoubleShot}; Game.Rewards[1] = {true, (int32)EPDCharm::Blend}; }
+					}
+				}
 				if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"))) V->Set(0.f, ECVF_SetByCode);
 				if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync"))) V->Set(0, ECVF_SetByCode);
 				StressT = 0.f;
@@ -750,11 +789,14 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 			{
 				StressT += InDeltaTime;
 				static const bool bStore = FParse::Param(FCommandLine::Get(), TEXT("pdstore")); // 스팀 상품 이미지 촬영: 2배속, 3초마다 한 장씩 (Saved/Screenshots/PDStore_NN)
-				Game.Speed = ForceHint >= 0 ? 1 : bStore ? 2 : 10; // 도움말 촬영(-pdhint)은 웨이브를 돌리지 않는다
+				Game.Speed = (ForceHint >= 0 || bQaHold) ? 1 : bStore ? 2 : 10; // 도움말 촬영(-pdhint) · QA 장면(-pdqa)은 웨이브를 돌리지 않는다
 				static const bool bSlowTest = FParse::Param(FCommandLine::Get(), TEXT("pdslow")); // 시험용: 모든 적 둔화
 				if (bSlowTest) for (FPDEnemy& E : Game.Enemies) { E.SlowT = FMath::Max(E.SlowT, 0.5f); E.SlowAmt = FMath::Max(E.SlowAmt, 0.3f); }
-				if (Game.Phase == EPDPhase::Build && ForceHint < 0) Game.StartWave();
-				if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);
+				if (Game.Phase == EPDPhase::Build && ForceHint < 0 && !bQaHold) Game.StartWave();
+				if (Game.Phase == EPDPhase::Reward && !bQaHold) Game.TakeReward(-1);
+				static int32 QaShot = 0;
+				if (bQaHold && QaShot < 2 && StressT >= (QaShot == 0 ? 1.f : 4.f)) { FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("PDQA_%s_%d"), *QaScene.Replace(TEXT("+"), TEXT("_")), QaShot), true, false); QaShot++; }
+				if (bQaHold && StressT > 8.f) FPlatformMisc::RequestExit(false);
 				static bool bShot = false; // 게임 안 스크린샷 (Saved/Screenshots): 부하 시험 화면 확인용
 				if (!bShot && StressT > 8.f && !bStore) { bShot = true; FScreenshotRequest::RequestScreenshot(TEXT("PDStress"), true, false); }
 				static int32 StoreShot = 0;
