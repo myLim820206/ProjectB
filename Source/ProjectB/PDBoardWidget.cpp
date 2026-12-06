@@ -30,7 +30,7 @@
 #include "Misc/CommandLine.h"
 #include "UnrealClient.h"
 
-#if !UE_BUILD_SHIPPING
+#if !UE_BUILD_SHIPPING || PD_PERFTEST
 static void PDDebugStress(PD::FPDGame& G);
 #endif
 
@@ -2202,8 +2202,8 @@ FReply SPDBoardWidget::OnMouseButtonDoubleClick(const FGeometry& MyGeometry, con
 	return OnMouseButtonDown(MyGeometry, MouseEvent);
 }
 
-#if !UE_BUILD_SHIPPING
-// 부하 시험 치트 (D-134, F4, 쉬핑 빌드에는 없음): 길 둘레 2칸 안 빈칸을 무작위 카드로 채우고(9칸마다 조커) 웨이브 20 직전으로.
+#if !UE_BUILD_SHIPPING || PD_PERFTEST
+// 부하 시험 치트 (D-134, F4, 쉬핑 빌드에는 없음, 성능 시험 빌드 BarAlicePerf 에는 있음 D-539): 길 둘레 2칸 안 빈칸을 무작위 카드로 채우고(9칸마다 조커) 웨이브 20 직전으로.
 // 타워 배율 ×6 (조커 ×6·레벨 5), 적 체력·마리 수 ×3, 목숨 999 · 골드 99,999: 적이 길을 따라 오래 맞으며 타격 이펙트를 많이 낸다
 static void PDDebugStress(FPDGame& G)
 {
@@ -2267,7 +2267,7 @@ FReply SPDBoardWidget::KeyAction(const FKey& K, bool bShift)
 #endif
 	if (K == EKeys::F8) { SaveAtlasAsset(); return FReply::Handled(); } // 아틀라스 에셋 만들기 (에디터)
 #endif
-#if !UE_BUILD_SHIPPING
+#if !UE_BUILD_SHIPPING || PD_PERFTEST
 	if (K == EKeys::F4 && (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave)) { PDDebugStress(Game); Sel = -1; PickCells.clear(); GPDDebug.bShow = true; return FReply::Handled(); }
 #endif
 	const FKey Nums[9] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine};

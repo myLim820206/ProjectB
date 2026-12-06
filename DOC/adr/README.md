@@ -83,3 +83,4 @@
 | D-536 | [쉬핑 빌드는 PC 마다 스크립트 하나로 전 플랫폼](D-536-build-all-platforms.md) | 확정 |
 | D-537 | [두 족보에 걸친 다리 족보도 인정한다](D-537-bridge-hands.md) | 확정 |
 | D-538 | [영상 · 임시 촬영물은 Git 에 올리지 않는다](D-538-no-media-in-git.md) | 확정 |
+| D-539 | [성능 시험 빌드 BarAlicePerf (쉬핑 + F3 · F4)](D-539-perf-test-build.md) | 확정 |
