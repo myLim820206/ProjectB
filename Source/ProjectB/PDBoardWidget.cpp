@@ -780,6 +780,19 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 						Game.Enemies.clear(); Game.Phase = EPDPhase::Reward; Game.Rewards = Game.RollRewards();
 						if (Game.Rewards.size() >= 2) { Game.Rewards[0] = {true, (int32)EPDCharm::DoubleShot}; Game.Rewards[1] = {true, (int32)EPDCharm::Blend}; }
 					}
+					if (QaScene.Contains(TEXT("craft"))) // 조커 만들기 안내 줄 (D-540): 목록 모드. craftpick = 만들 수 있는 첫 조커를 고르고 추천 재료 칸에 마우스 (툴팁 "클릭: 재료로 고르기")
+					{
+						ToggleCraft();
+						if (QaScene.Contains(TEXT("craftpick")))
+							for (int32 E = 0; E < (int32)JokerList.size(); ++E)
+								if (JokerList[E].bMake && JokerList[E].Upper < 0 && JokerList[E].Same < 0 && !JokerList[E].Best.empty() && !JokerList[E].Best[0].empty())
+								{
+									CraftSelect(E);
+									const int32 K = JokerList[E].Best[0][0];
+									Mouse = FVector2f(FX + (K % Cols) * CS + CS / 2.f, FY + (K / Cols) * CS + CS / 2.f);
+									break;
+								}
+					}
 				}
 				if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"))) V->Set(0.f, ECVF_SetByCode);
 				if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync"))) V->Set(0, ECVF_SetByCode);
