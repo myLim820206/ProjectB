@@ -2,7 +2,8 @@
 rem Bar Alice - one-shot shipping build for every platform this Windows PC builds (D-536, doc DOC/dev/64-build-all-platforms.md).
 rem   This PC : Windows (Win64 Shipping = Steam + Steam Deck through Proton) [+ Android once ENABLE_ANDROID=1]
 rem   MacBook : tools/build/build_all.sh (Mac [+ iOS])
-rem Usage : tools\build\build_all.bat [win] [android] [bake] ["<UE folder>"]
+rem Usage : tools\build\build_all.bat [win] [android] [perf] [bake] ["<UE folder>"]
+rem   perf = performance-test build only (D-539): target BarAlicePerf (Shipping + F4 stress cheat) -> Build\PerfTest\Windows\BarAlicePerf.exe, Build\Shipping untouched. Never upload it to Steam.
 rem   No platform word = every enabled platform. bake = re-bake the sprite atlas first (tools\bake_atlas.bat, D-367).
 rem   UE folder default: C:\Program Files\Epic Games\UE_5.8 (or set PB_UE).
 rem Output: Build\Shipping\<Platform>\ (replaced only when the new build succeeded) + Build\Shipping\<Platform>.build.txt
@@ -19,19 +20,23 @@ for %%I in ("%~dp0..\..") do set "ROOT=%%~fI"
 set "OUT=%ROOT%\Build\Shipping"
 set "WORK=%ROOT%\Build\_work"
 
-set "DO_WIN=0" & set "DO_ANDROID=0" & set "DO_BAKE=0" & set "PICKED=0"
+set "DO_WIN=0" & set "DO_ANDROID=0" & set "DO_BAKE=0" & set "PICKED=0" & set "DO_PERF=0"
 :args
 if "%~1"=="" goto argsdone
 if /i "%~1"=="win" (set "DO_WIN=1" & set "PICKED=1" & shift & goto args)
 if /i "%~1"=="windows" (set "DO_WIN=1" & set "PICKED=1" & shift & goto args)
 if /i "%~1"=="android" (set "DO_ANDROID=1" & set "PICKED=1" & shift & goto args)
 if /i "%~1"=="bake" (set "DO_BAKE=1" & shift & goto args)
+if /i "%~1"=="perf" (set "DO_PERF=1" & shift & goto args)
 if exist "%~1\Engine\Build\BatchFiles\RunUAT.bat" (set "UE=%~1" & shift & goto args)
 echo [error] unknown argument: %~1
-echo usage: tools\build\build_all.bat [win] [android] [bake] ["UE folder"]
+echo usage: tools\build\build_all.bat [win] [android] [perf] [bake] ["UE folder"]
 exit /b 2
 :argsdone
 if "%PICKED%"=="0" (set "DO_WIN=1" & set "DO_ANDROID=%ENABLE_ANDROID%")
+set "TARGET=BarAlice"
+rem perf (D-539): Windows only, own target and own output folder
+if "%DO_PERF%"=="1" (set "TARGET=BarAlicePerf" & set "OUT=%ROOT%\Build\PerfTest" & set "DO_WIN=1" & set "DO_ANDROID=0")
 
 set "UAT=%UE%\Engine\Build\BatchFiles\RunUAT.bat"
 if not exist "%UAT%" (
@@ -56,7 +61,7 @@ echo ============================================================
 echo  Bar Alice build-all   commit %COMMIT%  (%DIRTY%)
 if not "%BEHIND%"=="0" if not "%BEHIND%"=="?" echo  [warn] %BEHIND% commit(s) behind origin/main - pull first if you want the latest main
 echo  engine %UE%
-echo  windows=%DO_WIN%  android=%DO_ANDROID%  bake=%DO_BAKE%
+echo  windows=%DO_WIN%  android=%DO_ANDROID%  bake=%DO_BAKE%  target=%TARGET%
 echo ============================================================
 
 if "%DO_BAKE%"=="1" (
@@ -69,10 +74,10 @@ set "FAILED=0"
 
 rem ---- Windows (Steam + Steam Deck) ----------------------------------------------
 if "%DO_WIN%"=="1" (
-  call :uat Win64 Windows BarAlice.exe "-prereqs" "-applocaldirectory=%UE%\Engine\Binaries\ThirdParty\AppLocalDependencies"
+  call :uat Win64 Windows %TARGET%.exe "-prereqs" "-applocaldirectory=%UE%\Engine\Binaries\ThirdParty\AppLocalDependencies"
   if errorlevel 1 (set "RES_WIN=FAILED" & set "FAILED=1") else (
     call :clean_windows
-    if errorlevel 1 (set "RES_WIN=FAILED" & set "FAILED=1") else set "RES_WIN=ok  -> Build\Shipping\Windows\BarAlice.exe"
+    if errorlevel 1 (set "RES_WIN=FAILED" & set "FAILED=1") else set "RES_WIN=ok  -> !OUT!\Windows\%TARGET%.exe"
   )
 )
 
@@ -122,7 +127,7 @@ set "U_PLAT=%~1" & set "U_NAME=%~2" & set "U_MARK=%~3"
 set U_EXTRA=%4 %5
 set "U_ARC=%WORK%\%U_NAME%_pkg"
 if exist "%U_ARC%" rmdir /s /q "%U_ARC%"
-call "%UAT%" BuildCookRun -project="%ROOT%\ProjectB.uproject" -target=BarAlice -platform=%U_PLAT% -clientconfig=Shipping ^
+call "%UAT%" BuildCookRun -project="%ROOT%\ProjectB.uproject" -target=%TARGET% -platform=%U_PLAT% -clientconfig=Shipping ^
   -build -cook -stage -pak -archive -archivedirectory="%U_ARC%" -nodebuginfo -noP4 -unattended -utf8output %U_EXTRA%
 if errorlevel 1 exit /b 1
 set "U_SRC="
@@ -169,7 +174,7 @@ exit /b 0
 :clean_windows
 call :clean_common Windows
 rem D-527: give the launcher BarAlice.exe the game's version resource (product name Bar Alice)
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0copy_version_info.ps1" -From "%OUT%\Windows\ProjectB\Binaries\Win64\BarAlice-Win64-Shipping.exe" -To "%OUT%\Windows\BarAlice.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0copy_version_info.ps1" -From "%OUT%\Windows\ProjectB\Binaries\Win64\%TARGET%-Win64-Shipping.exe" -To "%OUT%\Windows\%TARGET%.exe"
 if errorlevel 1 (
   echo [error] launcher version info
   exit /b 1
@@ -180,7 +185,7 @@ rem :build_info <name> <UAT platform> - Build\Shipping\<name>.build.txt next to 
 :build_info
 set "I=%OUT%\%~1.build.txt"
 for /f "delims=" %%T in ('powershell -NoProfile -Command "Get-Date -Format 'yyyy-MM-dd HH:mm:ss'"') do set "NOW=%%T"
-> "%I%" echo Bar Alice %~1 (%~2 Shipping)
+> "%I%" echo Bar Alice %~1 (%~2 Shipping, target %TARGET%)
 >> "%I%" echo built   : %NOW% on %COMPUTERNAME%
 >> "%I%" echo engine  : %UE%
 >> "%I%" echo tree    : %DIRTY%

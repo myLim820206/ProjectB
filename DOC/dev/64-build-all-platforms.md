@@ -37,6 +37,7 @@ Build/Shipping/
 ## 옵션
 - 플랫폼만: `build_all.bat win` · `build_all.bat android` · `build_all.sh mac` · `build_all.sh ios`. 안 적으면 켜 둔 플랫폼 전부.
 - 아틀라스 다시 굽기 (윈도우): `build_all.bat bake` → 먼저 `tools\bake_atlas.bat` (D-367). 아틀라스(`Content/Sprites/T_PDAtlas_vN`)는 저장소에 들어 있어서 평소엔 필요 없다. 그림 코드를 고치고 아틀라스를 안 구웠을 때만.
+- 성능 시험 빌드 (윈도우, D-539): `build_all.bat perf` → 타깃 `BarAlicePerf`(쉬핑 + F4 부하 치트) → `Build\PerfTest\Windows\BarAlicePerf.exe`. `Build\Shipping` 은 그대로. 스팀에 올리지 않는다. F3 프레임 표시 · F4 부하 판.
 - 엔진 위치가 다르면 폴더를 인자로 (`build_all.bat "D:\Epic\UE_5.8"`) 또는 환경 변수 `PB_UE`.
 - 맥은 시작할 때 엔진 UBT 패치(D-347)가 빠져 있으면 `tools/mac/patch-ubt-stdin.sh` 를 다시 건다 (런처가 엔진을 확인 · 업데이트하면 풀린다).
 - 맥은 `-package` 를 넣는다. 빼면 데이터 없는 .app 이 나와 `libtbb` 없음으로 죽는다 (DOC/dev/12).
