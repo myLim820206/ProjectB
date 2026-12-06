@@ -48,6 +48,7 @@ inline float HandMenuTop(int Id) { int Slot = 0; for (int K = 0; K < HandRowsN; 
 inline int HandMenuAt(float X, float Y) { if (X < LX + 8.f || X > LX + LW - 8.f) return -1; for (int K = 0; K < HandRowsN; ++K) { const float T = HandMenuTop(HandMenuOrder[K]); if (Y >= T && Y < T + HandMenuRowH) return HandMenuOrder[K]; } return -1; }
 constexpr float HandMenuEndY = HandMenuY0 + 3.f * HandMenuGroupH + HandRowsN * HandMenuRowH;
 constexpr float HandY = 596.f; // Alice 시안 (D-403)
+constexpr float GuideY0 = FY + Rows * CS + 21.f, GuideY1 = GuideY0 + 20.f; // 판 안내 줄 (D-540): 판 아래 테두리(578)와 손패(596) 사이 띠 · 둘째 줄은 손패 윗머리. 예전엔 판 맨 윗줄(FY + 12) 위라 타워를 가렸다
 constexpr float SwapBtnX = FX + 14.f, SwapBtnY = HandY + 82.f, SwapBtnW = 84.f, SwapBtnH = 20.f; // Alice 시안 (D-403): 덱 글자 아래 작게. 예전 // 자리바꿈 버튼 (D-149, 덱 글자 아래)
 constexpr float CraftBtnX = FX, CraftBtnY = SwapBtnY + SwapBtnH + 6.f, CraftBtnW = 86.f, CraftBtnH = 28.f; // 조커 만들기 버튼 (D-195, 자리바꿈 아래)
 constexpr float CardW = 59.f, CardH = 97.f; // Alice 시안 (D-403): 10장이 판 폭에 63 간격으로

@@ -1441,6 +1441,9 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 	// 조커 목록 (D-210): 목록에서 마우스를 올린 조커는 게임이 고른 재료를 미리 보여 주고, 고른 조커는 재료(진하게)·바꿀 후보(흐리게)를 보여 준다.
 	// 아무것도 안 고르고 안 올렸으면 만들 수 있는 조커들의 재료를 옅게. 그 밖의 칸은 어둡게
 	bool bCraftHov = false; // 고른 재료 칸 위: 조커 전후 툴팁 (D-210)
+	// 고르기 모드에서 마우스 칸의 할 일 ("클릭: 재료로 고르기" · "클릭: 빼기") (D-540): 칸 아래 딱지는 옆 타워와 툴팁을 가려서 타워 툴팁의 "클릭: 메뉴" 줄 자리에 쓴다
+	FString PickHint;
+	FLinearColor PickHintCol = Fg;
 	if (InCraft() && !bPv && PickCells.empty() && G.Phase != EPDPhase::Reward)
 	{
 		const std::vector<FPDJokerNode> Ns = G.JokerNodes();
@@ -1525,7 +1528,7 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 					F.Box(C0.X + 2.f, C0.Y + 2.f, CS - 4.f, 13.f, Hex(TEXT("06060b"), 0.85f));
 					F.TextCentered(Nm, C0.X + CS / 2.f, C0.Y + 8.5f, Cc, 8.f, true, CS - 6.f);
 				}
-				if (bH && !bPreview) F.Badge(TEXT("클릭: 재료로 고르기"), C0.X + CS / 2.f, C0.Y + CS + 20.f, Cc, 1.f);
+				if (bH && !bPreview) { PickHint = TEXT("클릭: 재료로 고르기"); PickHintCol = Cc; }
 			}
 			if (MI >= 0) // 둘 다 고름: 금색(상위) / 분홍(같은 종류) 점선 + 판 위력 전후
 			{
@@ -1540,9 +1543,9 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 				{
 					F.Glow(FCanvas::RoundRectPoints(C0.X + 2.f, C0.Y + 2.f, CS - 4.f, CS - 4.f, RadSmall), WithAlpha(Hex(TEXT("5ff2ff")), 0.9f), 3.8f, (1.8f + Wv) * 0.9f);
 					F.Badge(bUpPair ? TEXT("여기에 상위 조커") : TEXT("여기에 합치기"), C0.X + CS / 2.f, C0.Y + CS + 20.f, MCol, 1.f);
+					BadgeRects.Add(FBox2f(FVector2f(C0.X - 20.f, C0.Y + CS + 11.f), FVector2f(C0.X + CS + 20.f, C0.Y + CS + 29.f)));
 				}
-				else F.Badge(TEXT("클릭: 빼기"), C0.X + CS / 2.f, C0.Y + CS + 20.f, Hex(TEXT("cfd8e6")), 1.f);
-				BadgeRects.Add(FBox2f(FVector2f(C0.X - 20.f, C0.Y + CS + 11.f), FVector2f(C0.X + CS + 20.f, C0.Y + CS + 29.f)));
+				else { PickHint = TEXT("클릭: 빼기"); PickHintCol = Fg; }
 			}
 		}
 		if (J < 0 && !bMergeV) // 목록만: 만들 수 있는 조커들의 재료를 옅은 분홍 덩어리로
@@ -1552,7 +1555,7 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 			const bool bH = std::find(Ns[N].Cells.begin(), Ns[N].Cells.end(), HKey) != Ns[N].Cells.end();
 			const FLinearColor Hc = HandColor(Ns[N].Kind);
 			Block(Ns[N].Cells, WithAlpha(Hc, bH ? 0.95f : 0.65f), bH ? 0.2f : 0.08f, bH ? 2.8f : 1.8f, bH ? 1.2f : 0.45f);
-			if (bH) { const FVector2f C0 = CellPx((float)HoverX, (float)HoverY); F.Badge(TEXT("클릭: 재료로 고르기"), C0.X + CS / 2.f, C0.Y + CS + 20.f, Hc, 1.f); }
+			if (bH) { PickHint = TEXT("클릭: 재료로 고르기"); PickHintCol = Hc; }
 		}
 		for (int32 Pi = 0; Pi < (int32)Show.size(); ++Pi) // 고른 재료: 분홍 덩어리(진한 채움 + 굵은 테두리) + 번호
 		{
@@ -1598,7 +1601,7 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 			for (const std::vector<int>& Pk : Show) bOnPick = bOnPick || std::find(Pk.begin(), Pk.end(), HKey) != Pk.end();
 			const std::vector<int> PIdx = CraftNodeIdx();
 			const bool bDone = PIdx.size() == Show.size() && G.JokerCraftResult(PIdx) == (EPDJoker)J;
-			if (bOnPick && !bDone) { const FVector2f C0 = CellPx((float)HoverX, (float)HoverY); F.Badge(TEXT("클릭: 빼기"), C0.X + CS / 2.f, C0.Y + CS + 20.f, Hex(TEXT("cfd8e6")), 1.f); }
+			if (bOnPick && !bDone) { PickHint = TEXT("클릭: 빼기"); PickHintCol = Fg; }
 			if (bOnPick && bDone)
 			{
 				bCraftHov = true;
@@ -1772,6 +1775,8 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 				F.Dashed({CellCenter(G.Synergies[FeedHovSyn].Cells[0]), CellCenter(KV.first)}, WithAlpha(JokerPink, 0.5f), 1.2f, 4.f, 5.f);
 		}
 	}
+	// 판 안내 줄 (D-540): 판 맨 윗줄 타워를 가리지 않게 판 아래 테두리와 손패 사이 띠로. 둘째 줄은 손패 윗머리 (고르기 모드엔 손패를 안 쓴다)
+	BadgeRects.Add(FBox2f(FVector2f(FX, GuideY0 - 9.f), FVector2f(FX + Cols * CS, GuideY1 + 9.f))); // 툴팁이 안내 줄을 덮지 않게
 	// 행운의 한 장 (D-490): 줄 끝 빈 칸에 기다리는 카드를 흐린 금빛으로. 마우스를 올리면 안내
 	if (!bSwapMode && (G.Phase == EPDPhase::Build || G.Phase == EPDPhase::Wave))
 	{
@@ -1786,7 +1791,7 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 			F.TextCentered(TrF(TEXT("%s %s"), *RankText(Lk.Want[I].Rank), SuitName(Lk.Want[I].Suit)), C0.X + CS / 2.f, C0.Y + CS / 2.f, WithAlpha(LuckyGold, 0.45f), 9.f, false, CS - 6.f);
 			if (Lk.Cell[I] == HoverKey && !G.Towers.count(HoverKey))
 				F.Badge(TrF(TEXT("행운의 한 장: %s %s 를 기다리는 중 · 웨이브를 막으면 %d%% 확률로 받는다"), *RankText(Lk.Want[I].Rank), SuitName(Lk.Want[I].Suit), FMath::RoundToInt(Lk.P() * 100.f)),
-					FX + Cols * CS / 2.f, FY + 12.f, LuckyGold, 1.f);
+					FX + Cols * CS / 2.f, GuideY0, LuckyGold, 1.f);
 		}
 	}
 	// 자리바꿈 모드 (D-149): 고른 타워는 민트색으로 반짝, 마우스가 올라간 칸에 바꿀 자리 표시
@@ -1817,7 +1822,7 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 		}
 		F.Badge(SwapFrom < 0 ? TrF(TEXT("자리바꿈 (%d번 남음): 옮길 타워 클릭 · 오른쪽 클릭 / Esc: 끄기"), G.Swaps)
 							 : FString(TEXT("바꿀 자리 클릭 (타워면 서로 바꾸고 빈 칸이면 옮김) · 같은 타워 다시: 다시 고르기")),
-			FX + Cols * CS / 2.f, FY + 12.f, SwC, 1.f);
+			FX + Cols * CS / 2.f, GuideY0, SwC, 1.f);
 	}
 	// 족보 필터 안내 (D-148)
 	if (HandFilter >= 0 && PickCells.empty() && !bSwapMode)
@@ -1826,7 +1831,7 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 		{
 			const bool bAny = !G.FeedTargets().empty();
 			F.Badge(bAny ? FString(TEXT("먹이기: 먹일 족보 칸 클릭 = 판 위 모든 조커가 경험치 · 오른쪽 클릭 / Esc: 끄기"))
-						 : FString(TEXT("먹일 족보가 없다 (판에 조커와 족보가 있어야 한다) · Esc: 끄기")), FX + Cols * CS / 2.f, FY + 12.f, JokerPink, 1.f);
+						 : FString(TEXT("먹일 족보가 없다 (판에 조커와 족보가 있어야 한다) · Esc: 끄기")), FX + Cols * CS / 2.f, GuideY0, JokerPink, 1.f);
 		}
 		else if (InCraft())
 		{
@@ -1837,7 +1842,7 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 				const FString Title = CraftUpper >= 0 ? TrF(TEXT("%s 만들기"), (G.UpperFound >> CraftUpper) & 1u ? UpperName(CraftUpper) : TEXT("???"))
 					: CraftSame >= 0 ? TrF(TEXT("%s 합치기"), JokerName(CraftSame)) : FString(Tr(TEXT("조커 합치기")));
 				const bool bUp = CraftUpper >= 0 || (MI >= 0 && Ms[MI].Upper >= 0);
-				if (MI < 0) F.Badge(TrF(TEXT("%s: 판 어디서나 조커 둘을 고르세요 (%d/2) · 고른 칸 다시 클릭 = 빼기 · 오른쪽 클릭 / Esc = 끄기"), *Title, (int32)CraftPicks.size()), FX + Cols * CS / 2.f, FY + 12.f, bUp ? Gold : JokerPink, 1.f);
+				if (MI < 0) F.Badge(TrF(TEXT("%s: 판 어디서나 조커 둘을 고르세요 (%d/2) · 고른 칸 다시 클릭 = 빼기 · 오른쪽 클릭 / Esc = 끄기"), *Title, (int32)CraftPicks.size()), FX + Cols * CS / 2.f, GuideY0, bUp ? Gold : JokerPink, 1.f);
 				else
 				{
 					const FPDJokerMerge& M = Ms[MI];
@@ -1845,18 +1850,18 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 					const FString Pv = M.Upper >= 0
 						? TrF(TEXT("%s + %s → %s (위력 ×%s)"), JokerName(JA), JokerName(JB), (G.UpperFound >> M.Upper) & 1u ? UpperName(M.Upper) : TEXT("???"), *FString::SanitizeFloat(G.Mods.Key(EPDKeystone::Crown) ? UpperCrownBonus : UpperStar(M.Upper) ? UpperBonus : UpperBonusPlain))
 						: TrF(TEXT("%s ×2 → %s Lv%d (위력 ×%s, Lv 평균, 경험치 0)"), JokerName(JA), JokerName(JA), JokerMergeLevel(G.Towers.at(P0).Mult, G.Towers.at(P0).JLevel, G.Towers.at(P1).Mult, G.Towers.at(P1).JLevel), *FString::SanitizeFloat(JokerMergeBonus));
-					F.Badge(Pv, FX + Cols * CS / 2.f, FY + 12.f, bUp ? Gold : JokerPink, 1.f);
-					F.Badge(TEXT("고른 두 칸 중 하나를 클릭 = 그 칸에 합침 (Enter · G = 나중에 고른 칸) · 오른쪽 클릭 / Esc = 끄기"), FX + Cols * CS / 2.f, FY + 32.f, Hex(TEXT("5ff2ff")), 1.f);
+					F.Badge(Pv, FX + Cols * CS / 2.f, GuideY0, bUp ? Gold : JokerPink, 1.f);
+					F.Badge(TEXT("고른 두 칸 중 하나를 클릭 = 그 칸에 합침 (Enter · G = 나중에 고른 칸) · 오른쪽 클릭 / Esc = 끄기"), FX + Cols * CS / 2.f, GuideY1, Hex(TEXT("5ff2ff")), 1.f);
 				}
 			}
-			else if (CraftJoker < 0) F.Badge(TEXT("조커 만들기: 왼쪽 목록에서 조커를 고르세요 (마우스를 올리면 재료가 보인다) · Esc: 끄기"), FX + Cols * CS / 2.f, FY + 12.f, JokerPink, 1.f);
+			else if (CraftJoker < 0) F.Badge(TEXT("조커 만들기: 왼쪽 목록에서 조커를 고르세요 (마우스를 올리면 재료가 보인다) · Esc: 끄기"), FX + Cols * CS / 2.f, GuideY0, JokerPink, 1.f);
 			else
 			{
 				const std::vector<int> PIdx = CraftNodeIdx();
 				const bool bDone = PIdx.size() == CraftPicks.size() && G.JokerCraftResult(PIdx) == (EPDJoker)CraftJoker;
-				F.Badge(TrF(TEXT("%s 만들기: 재료 %d개 고름 · 후보 칸 클릭 = 재료로 (추천 = 게임이 고른 재료)"), (G.Discovered >> CraftJoker) & 1u ? JokerName(CraftJoker) : TEXT("???"), (int32)CraftPicks.size()), FX + Cols * CS / 2.f, FY + 12.f, JokerPink, 1.f);
+				F.Badge(TrF(TEXT("%s 만들기: 재료 %d개 고름 · 후보 칸 클릭 = 재료로 (추천 = 게임이 고른 재료)"), (G.Discovered >> CraftJoker) & 1u ? JokerName(CraftJoker) : TEXT("???"), (int32)CraftPicks.size()), FX + Cols * CS / 2.f, GuideY0, JokerPink, 1.f);
 				F.Badge(bDone ? FString(TEXT("레시피 완성: 고른 재료 칸 클릭 = 그 칸에 조커 · 오른쪽 클릭 = 재료 빼기 · Esc = 목록으로"))
-							  : FString(TEXT("고른 재료 클릭 = 빼기 · 다른 곳 오른쪽 클릭 / Esc = 목록으로")), FX + Cols * CS / 2.f, FY + 32.f, bDone ? Hex(TEXT("5ff2ff")) : Hex(TEXT("cfd8e6")), 1.f);
+							  : FString(TEXT("고른 재료 클릭 = 빼기 · 다른 곳 오른쪽 클릭 / Esc = 목록으로")), FX + Cols * CS / 2.f, GuideY1, bDone ? Hex(TEXT("5ff2ff")) : Hex(TEXT("cfd8e6")), 1.f);
 			}
 		}
 		else
@@ -1865,7 +1870,7 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 			for (int32 I = 0; I < (int32)G.Synergies.size(); ++I) bCan = bCan || ((int32)G.Synergies[I].Kind == HandFilter && G.CanFuse(I));
 			if (!bCan) // 합성할 수 있을 땐 판 위 안내 꼬리표를 띄우지 않는다 (D-374): 빛나는 칸과 커서 꼬리표로 충분
 				F.Badge(TrF(TEXT("%s: 합성할 수 있는 족보가 없다 (최대 레벨) · Esc: 끄기"), HandName((EPDHand)HandFilter)),
-					FX + Cols * CS / 2.f, FY + 12.f, HandColor((EPDHand)HandFilter), 1.f);
+					FX + Cols * CS / 2.f, GuideY0, HandColor((EPDHand)HandFilter), 1.f);
 		}
 	}
 	// 조커를 만들 수 있는 재료 칸 반짝임 (먹이기·만들기 모드에선 숨김). 버튼은 없애고 [조커 만들기]로 (D-195)
@@ -2110,7 +2115,8 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 				F.Text(TrF(TEXT("사거리 %.1f%s%s"), St.Range, St.Splash > 0.f ? *TrF(TEXT(" · 범위 %.1f"), St.Splash) : TEXT(""), St.Slow > 0.f ? Tr(TEXT(" · 둔화")) : TEXT("")), JX + 10.f, JY + 70.f, Grey, 11.f, 0, false, 226.f);
 				F.Text(JokerAbility(T.Joker), JX + 10.f, JY + 86.f, Fg, 10.f, 0, false, 226.f);
 				F.Text(JokerCommand(T.Joker), JX + 10.f, JY + 102.f, Gold, 10.f, 0, false, 226.f);
-				F.Text(TrF(TEXT("클릭: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)"), JokerKillXp, JokerBossXp), JX + 10.f, JY + 118.f, Grey, 10.f, 0, false, 226.f);
+				if (!PickHint.IsEmpty()) F.Text(PickHint, JX + 10.f, JY + 118.f, PickHintCol, 10.f, 0, true, 226.f); // 고르기 모드 (D-540)
+				else F.Text(TrF(TEXT("클릭: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)"), JokerKillXp, JokerBossXp), JX + 10.f, JY + 118.f, Grey, 10.f, 0, false, 226.f);
 				F.Text(T.JLevel >= JokerMaxLevel ? TrF(TEXT("조커 레벨 %d (최대) · 위력 +%d%%"), T.JLevel, FMath::RoundToInt((T.JLevel - 1) * JokerLevelDmg * 100.f))
 					: TrF(TEXT("조커 레벨 %d · 경험치 %.0f/%.0f · 위력 +%d%%%s"), T.JLevel, T.JXp, JokerXpNeed(T.JLevel), FMath::RoundToInt((T.JLevel - 1) * JokerLevelDmg * 100.f), T.JLevel >= JokerUpLevel ? Tr(TEXT(" · 강화")) : TEXT("")),
 					JX + 10.f, JY + 134.f, JokerPink, 10.f, 0, false, 226.f);
@@ -2135,7 +2141,8 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 			F.Text(TrF(TEXT("사거리 %.1f%s%s"), St.Range, St.Splash > 0.f ? *TrF(TEXT(" · 범위 %.1f"), St.Splash) : TEXT(""), St.Slow > 0.f ? Tr(TEXT(" · 둔화")) : TEXT("")), BX + 10.f, BYp + 70.f, Grey, 11.f, 0, false, 220.f);
 			if (T.Level >= 2) F.Text(TrF(TEXT("특성 공격 ×%.1f 연사 ×%.1f"), T.TDmg, T.TRate), BX + 10.f, BYp + 86.f, Gold, 10.f, 0, false, 220.f);
 			{ int32 NF = 0; for (int32 Si = 0; Si < (int32)G.Synergies.size(); ++Si) if (G.CanFuse(Si)) { const std::vector<int> FC = G.Synergies[Si].Cells; NF += std::find(FC.begin(), FC.end(), It->first) != FC.end(); } // 합성 줄 수만 (메뉴 전체를 만들면 비싸다)
-				F.Text(TrF(TEXT("클릭: 메뉴 (합성 %d · 판매 +%d 경험치)"), NF, G.SellPrice(It->first)), BX + 10.f, BYp + BH0 - 6.f, Hex(TEXT("8a94a6")), 9.f, 0, false, 220.f); } // D-312 ⑤
+				if (!PickHint.IsEmpty()) F.Text(PickHint, BX + 10.f, BYp + BH0 - 6.f, PickHintCol, 10.f, 0, true, 220.f); // 고르기 모드 (D-540)
+				else F.Text(TrF(TEXT("클릭: 메뉴 (합성 %d · 판매 +%d 경험치)"), NF, G.SellPrice(It->first)), BX + 10.f, BYp + BH0 - 6.f, Hex(TEXT("8a94a6")), 9.f, 0, false, 220.f); } // D-312 ⑤
 			SynLines(true, BX + 10.f, BYp + BH0 + 10.f, 220.f);
 			}
 		}
