@@ -277,6 +277,7 @@ public:
 	bool IsAltDown() const { return false; }
 	bool IsCommandDown() const { return false; }
 	uint32 GetUserIndex() const { return 0; }
+	uint32 GetPointerIndex() const { return 0; } // 터치 손가락 번호 (D-543)
 };
 class FKeyEvent : public FInputEvent
 {
@@ -362,6 +363,9 @@ public:
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) { (void)MyGeometry; (void)MouseEvent; return FReply::Unhandled(); }
 	virtual FReply OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) { (void)MyGeometry; (void)MouseEvent; return FReply::Unhandled(); }
 	virtual FReply OnTouchGesture(const FGeometry& MyGeometry, const FPointerEvent& GestureEvent) { (void)MyGeometry; (void)GestureEvent; return FReply::Unhandled(); }
+	virtual FReply OnTouchStarted(const FGeometry& MyGeometry, const FPointerEvent& TouchEvent) { (void)MyGeometry; (void)TouchEvent; return FReply::Unhandled(); }
+	virtual FReply OnTouchMoved(const FGeometry& MyGeometry, const FPointerEvent& TouchEvent) { (void)MyGeometry; (void)TouchEvent; return FReply::Unhandled(); }
+	virtual FReply OnTouchEnded(const FGeometry& MyGeometry, const FPointerEvent& TouchEvent) { (void)MyGeometry; (void)TouchEvent; return FReply::Unhandled(); }
 	virtual FReply OnAnalogValueChanged(const FGeometry& MyGeometry, const FAnalogInputEvent& InAnalogInputEvent) { (void)MyGeometry; (void)InAnalogInputEvent; return FReply::Unhandled(); }
 	virtual void OnMouseEnter(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) { (void)MyGeometry; (void)MouseEvent; }
 	virtual void OnMouseLeave(const FPointerEvent& MouseEvent) { (void)MouseEvent; }

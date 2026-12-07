@@ -345,6 +345,7 @@ void SPDBoardWidget::LoadUserData()
 	{
 		GConfig->GetBool(PDSetSection, TEXT("WorldFx"), Settings.bWorldFx, GGameUserSettingsIni);
 		GConfig->GetBool(PDSetSection, TEXT("Shake"), Settings.bShake, GGameUserSettingsIni);
+		if (!GConfig->GetBool(PDSetSection, TEXT("BigText"), Settings.bBigText, GGameUserSettingsIni)) Settings.bBigText = PDSteam::OnSteamDeck(); // 큰 글자 (D-542): 저장값이 없으면(처음) 덱에서만 켬
 		GConfig->GetBool(PDSetSection, TEXT("Sound"), Settings.bSound, GGameUserSettingsIni);
 		GConfig->GetFloat(PDSetSection, TEXT("Volume"), Settings.Volume, GGameUserSettingsIni);
 		GConfig->GetFloat(PDSetSection, TEXT("MusicVolume"), Settings.MusicVolume, GGameUserSettingsIni);
@@ -370,10 +371,14 @@ void SPDBoardWidget::LoadUserData()
 		const int32 SteamLang = PDSteam::GameLang();
 		Settings.Lang = SteamLang >= 0 ? SteamLang : LangFromSystem();
 	}
+	GPDPadKind = PDSteam::OnSteamDeck() ? 1 : 0; // 패드 버튼 그림 (D-541): 덱이면 스팀덱 그림 (쉬핑에서도)
 #if !UE_BUILD_SHIPPING
+	if (FParse::Param(FCommandLine::Get(), TEXT("pdbigtext"))) Settings.bBigText = true; // 시험용: 큰 글자 켠 채 시작
+	{ FString PK; if (FParse::Value(FCommandLine::Get(), TEXT("pdpad="), PK)) GPDPadKind = PK == TEXT("deck") ? 1 : 0; } // 시험용: -pdpad=deck · xbox
 	{ int32 L = -1; if (FParse::Value(FCommandLine::Get(), TEXT("pdlang="), L)) Settings.Lang = FMath::Clamp(L, 0, (int32)EPDLang::Count - 1); } // 시험용: -pdlang=1 (영어) 등
 #endif
 	GPDLang = Settings.Lang;
+	GPDMinTextPx = Settings.bBigText ? BigTextPx : 0.f; // 큰 글자 (D-542)
 	ApplyFrameSettings();
 	Settings.Volume = FMath::Clamp(Settings.Volume, 0.f, 1.f);
 	Settings.MusicVolume = FMath::Clamp(Settings.MusicVolume, 0.f, 1.f);
@@ -451,6 +456,7 @@ void SPDBoardWidget::SaveSettings() const
 {
 	if (!GConfig) return;
 	GConfig->SetBool(PDSetSection, TEXT("WorldFx"), Settings.bWorldFx, GGameUserSettingsIni);
+	GConfig->SetBool(PDSetSection, TEXT("BigText"), Settings.bBigText, GGameUserSettingsIni);
 	GConfig->SetBool(PDSetSection, TEXT("Shake"), Settings.bShake, GGameUserSettingsIni);
 	GConfig->SetBool(PDSetSection, TEXT("Sound"), Settings.bSound, GGameUserSettingsIni);
 	GConfig->SetFloat(PDSetSection, TEXT("Volume"), Settings.Volume, GGameUserSettingsIni);
@@ -537,6 +543,7 @@ void SPDBoardWidget::SettingsChange(int32 Row, int32 Delta)
 	case ESetRow::VSync: Settings.bVSync = !Settings.bVSync; SaveSettings(); ApplyFrameSettings(); break;
 	case ESetRow::WorldFx: Settings.bWorldFx = !Settings.bWorldFx; SaveSettings(); break;
 	case ESetRow::Shake: Settings.bShake = !Settings.bShake; SaveSettings(); break;
+	case ESetRow::BigText: Settings.bBigText = !Settings.bBigText; GPDMinTextPx = Settings.bBigText ? BigTextPx : 0.f; SaveSettings(); break;
 	case ESetRow::Cine: Settings.Cine = ((Settings.Cine + (Delta == 0 ? 1 : Delta)) % 3 + 3) % 3; SaveSettings(); break;
 	case ESetRow::Track: JukeStep(Delta == 0 ? 1 : Delta); return; // JukeStep 이 소리 · 저장
 	case ESetRow::Sound: SetSound(!Settings.bSound); break;
@@ -732,6 +739,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 				LoadT = -1.f;
 				PDDebugStress(Game);
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdpause"))) bPaused = true; // 시험용: 일시정지 화면
+				if (FParse::Param(FCommandLine::Get(), TEXT("pdpadui"))) InputSrc = EPDInput::Pad; // 시험용: 패드 안내 글 · 버튼 그림 (D-541, -pdpad=deck 과 같이)
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdwalk"))) { Game.Towers.clear(); Game.RebuildMods(); } // 시험용: 타워 없이 적이 걷는 모습
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdhandtip")) && Game.Hand.size() > 0) Mouse = FVector2f(HandCardX(0, (int32)Game.Hand.size()) + CardW / 2.f, HandY + CardH / 2.f); // 시험용: 첫 손패 카드에 마우스
 				{ FString HV; if (FParse::Value(FCommandLine::Get(), TEXT("pdhint="), HV)) { bForceHintAll = HV == TEXT("all"); ForceHint = bForceHintAll ? 0 : FMath::Clamp(FCString::Atoi(*HV), 0, (int32)EHint::Count - 1); GPDDebug.bShow = false; } } // 시험용: 도움말 카드 강제 (촬영)

@@ -136,7 +136,22 @@ void SPDBoardWidget::PaintTv(FCanvas& C) const
 			C.CardSoldier(SoldierShape(M.T), FVector2f(CX0 + 10.f, Y + 8.f), bBoss ? 9.f : 7.f, FMath::Frac(Clock * 1.5f), MonoA(bBoss ? 1.f : 0.85f));
 			C.Text(EnemyName(M.T), CX0 + 26.f, Y + 4.f, MonoA(bBoss ? 1.f : 0.88f), 10.f, 0, bBoss, CW * 0.6f);
 			C.Text(FString::Printf(TEXT("×%d"), M.N), CX0 + CW, Y + 4.f, MonoA(0.9f), 10.f, 2, true);
-			if (bBoss) { C.Text(BossSkillText(M.T), CX0 + 26.f, Y + 17.f, MonoA(0.65f), 8.5f, 0, false, CW - 30.f); Y += 13.f; }
+			if (bBoss)
+			{
+				// 큰 글자 (D-542): 한 줄에 안 들어가면 가운데 가까운 띄어쓰기에서 두 줄로 (TV 화면이 작아 '…' 로 잘렸다)
+				const FString Sk = TrS(BossSkillText(M.T));
+				int32 Cut = -1;
+				if (GPDMinTextPx > 0.f && FCanvas::Measure(Sk, FCanvas::Font(8.5f, false)).X > CW - 30.f)
+					for (int32 Ci = 0; Ci < Sk.Len(); ++Ci) if (Sk[Ci] == TEXT(' ') && (Cut < 0 || FMath::Abs(Ci - Sk.Len() / 2) < FMath::Abs(Cut - Sk.Len() / 2))) Cut = Ci;
+				if (Cut > 0)
+				{
+					C.Text(Sk.Left(Cut), CX0 + 26.f, Y + 17.f, MonoA(0.65f), 8.5f, 0, false, CW - 30.f);
+					C.Text(Sk.Mid(Cut + 1), CX0 + 26.f, Y + 31.f, MonoA(0.65f), 8.5f, 0, false, CW - 30.f);
+					Y += 14.f;
+				}
+				else C.Text(Sk, CX0 + 26.f, Y + 17.f, MonoA(0.65f), 8.5f, 0, false, CW - 30.f);
+				Y += 13.f;
+			}
 			Y += 18.f;
 		}
 		Ticker();

@@ -13,6 +13,7 @@ HERE = os.path.dirname(__file__)
 TSV = os.path.join(HERE, 'strings.tsv')
 OUT = os.path.join(HERE, '..', '..', 'Source', 'ProjectB', 'PDLangTable.inl')
 SPEC = re.compile(r'%[-+ #0]*\d*(?:\.\d+)?[sdifuxXc%]')
+KEYTOK = re.compile(r'\{[A-Z0-9]+\}')  # 패드 버튼 그림 토큰 {A} {LB} … (D-541): 번역에도 같은 것이 같은 수만큼
 
 
 def esc(s, i):
@@ -32,6 +33,8 @@ def main():
         for i in range(1, 5):
             if cols[i] and SPEC.findall(cols[i]) != want:
                 print('형식 다름:', cols[0], '|', cols[i]); bad += 1; cols[i] = ''
+            if cols[i] and sorted(KEYTOK.findall(cols[i])) != sorted(KEYTOK.findall(cols[0])):
+                print('버튼 토큰 다름:', cols[0], '|', cols[i]); bad += 1; cols[i] = ''
         rows.append(cols)
     with open(OUT, 'w', encoding='utf-8', newline='\r\n') as f:
         f.write('// 자동 생성: tools/lang/gen_lang.py (tools/lang/strings.tsv). 직접 고치지 않는다\n')

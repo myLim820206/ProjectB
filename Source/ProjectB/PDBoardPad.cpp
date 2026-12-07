@@ -304,3 +304,59 @@ void SPDBoardWidget::PaintPadCursor(FCanvas& C) const
 	C.Glow(FCanvas::CirclePoints(Mouse, 11.f, 24), Cc, 1.8f, 0.75f);
 	C.FillPoly(FCanvas::CirclePoints(Mouse, 2.6f, 12), FLinearColor::White);
 }
+
+// ---- 터치 (D-543, 스팀덱 화면 · 나중 폰의 바탕): 패드와 같은 포인터(Mouse) · 누르기(Click) 길을 쓴다.
+// 손가락을 대면 그 자리에 '마우스 올리기' (툴팁 · 합성 꼬리표 · 놓기 미리보기)가 뜨고, 떼면 사라진다. 그래서 길게 누르기 = 툴팁.
+// 누르기(Click)는 손을 뗄 때, 조금만 움직였고(TouchSlop) 짧게(TouchTapT) 눌렀을 때만 → 툴팁을 보려고 길게 누르거나 끌어 본 것은 누르기가 아니다.
+// 스킬 트리 빈 곳은 마우스처럼 끌어서 옮긴다 (D-376). 첫 손가락만 본다 (두 손가락 확대 · 쓸어 넘기기는 폰 M3).
+namespace
+{
+constexpr float TouchSlop = 14.f;  // 설계 px: 이보다 움직이면 끌기
+constexpr double TouchTapT = 0.45; // 초: 이보다 길면 길게 누르기 (툴팁만)
+}
+
+FReply SPDBoardWidget::OnTouchStarted(const FGeometry& MyGeometry, const FPointerEvent& TouchEvent)
+{
+	if (TouchId >= 0 && TouchId != (int32)TouchEvent.GetPointerIndex()) return FReply::Handled(); // 둘째 손가락은 무시
+	TouchId = (int32)TouchEvent.GetPointerIndex();
+	const FVector2f P = ToDesign(MyGeometry, TouchEvent);
+	TouchFrom = P;
+	TouchT0 = FPlatformTime::Seconds();
+	bTouchMoved = false;
+	SetPointer(P, EPDInput::Touch);
+	if (bTree && TreeHoverAt(P) < 0) { bTreeDrag = true; TreeDragFrom = P; TreePanFrom = TreePan; } // 트리 빈 곳: 끌어서 옮기기
+	return FReply::Handled().CaptureMouse(SharedThis(this)).SetUserFocus(SharedThis(this), EFocusCause::Mouse);
+}
+
+FReply SPDBoardWidget::OnTouchMoved(const FGeometry& MyGeometry, const FPointerEvent& TouchEvent)
+{
+	if ((int32)TouchEvent.GetPointerIndex() != TouchId) return FReply::Handled();
+	const FVector2f P = ToDesign(MyGeometry, TouchEvent);
+	if (FVector2f::Distance(P, TouchFrom) > TouchSlop) bTouchMoved = true;
+	if (bTreeDrag && bTree) { InputSrc = EPDInput::Touch; Mouse = P; TreePan = TreePanFrom + (P - TreeDragFrom); ClampTreePan(); return FReply::Handled(); }
+	SetPointer(P, EPDInput::Touch); // 누른 채 끌면 올린 자리가 따라간다 (툴팁을 옮겨 보기)
+	return FReply::Handled();
+}
+
+FReply SPDBoardWidget::OnTouchEnded(const FGeometry& MyGeometry, const FPointerEvent& TouchEvent)
+{
+	if ((int32)TouchEvent.GetPointerIndex() != TouchId) return FReply::Handled();
+	TouchId = -1;
+	const FVector2f P = ToDesign(MyGeometry, TouchEvent);
+	const bool bWasDrag = bTreeDrag;
+	bTreeDrag = false;
+	const bool bTap = !bTouchMoved && FPlatformTime::Seconds() - TouchT0 < TouchTapT;
+	if (bTap)
+	{
+		InputSrc = EPDInput::Touch;
+		Mouse = P;
+		PointerMoved();
+		Click(P, false);
+		if (bWasDrag || bTree) bTreeDrag = false; // 트리 빈 곳 탭: Click 이 켠 끌기를 바로 끈다
+	}
+	// 손을 떼면 올리기를 끈다 (툴팁 · 미리보기가 손가락 자리에 남지 않게). 화면 밖으로 보낸다
+	InputSrc = EPDInput::Touch;
+	Mouse = FVector2f(-100.f, -100.f);
+	HoverX = HoverY = -1;
+	return FReply::Handled().ReleaseMouseCapture();
+}
