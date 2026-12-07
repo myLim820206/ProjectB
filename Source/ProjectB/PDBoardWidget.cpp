@@ -371,6 +371,8 @@ void SPDBoardWidget::LoadUserData()
 		Settings.Lang = SteamLang >= 0 ? SteamLang : LangFromSystem();
 	}
 #if !UE_BUILD_SHIPPING
+	GPDPadKind = PDSteam::OnSteamDeck() ? 1 : 0; // 패드 버튼 그림 (D-541): 덱이면 스팀덱 그림
+	{ FString PK; if (FParse::Value(FCommandLine::Get(), TEXT("pdpad="), PK)) GPDPadKind = PK == TEXT("deck") ? 1 : 0; } // 시험용: -pdpad=deck · xbox
 	{ int32 L = -1; if (FParse::Value(FCommandLine::Get(), TEXT("pdlang="), L)) Settings.Lang = FMath::Clamp(L, 0, (int32)EPDLang::Count - 1); } // 시험용: -pdlang=1 (영어) 등
 #endif
 	GPDLang = Settings.Lang;
@@ -731,6 +733,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 				LoadT = -1.f;
 				PDDebugStress(Game);
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdpause"))) bPaused = true; // 시험용: 일시정지 화면
+				if (FParse::Param(FCommandLine::Get(), TEXT("pdpadui"))) InputSrc = EPDInput::Pad; // 시험용: 패드 안내 글 · 버튼 그림 (D-541, -pdpad=deck 과 같이)
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdwalk"))) { Game.Towers.clear(); Game.RebuildMods(); } // 시험용: 타워 없이 적이 걷는 모습
 				if (FParse::Param(FCommandLine::Get(), TEXT("pdhandtip")) && Game.Hand.size() > 0) Mouse = FVector2f(HandCardX(0, (int32)Game.Hand.size()) + CardW / 2.f, HandY + CardH / 2.f); // 시험용: 첫 손패 카드에 마우스
 				{ FString HV; if (FParse::Value(FCommandLine::Get(), TEXT("pdhint="), HV)) { bForceHintAll = HV == TEXT("all"); ForceHint = bForceHintAll ? 0 : FMath::Clamp(FCString::Atoi(*HV), 0, (int32)EHint::Count - 1); GPDDebug.bShow = false; } } // 시험용: 도움말 카드 강제 (촬영)

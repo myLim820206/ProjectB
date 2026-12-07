@@ -209,6 +209,7 @@ void SyncAchievements(uint32 Bits)
 }
 
 bool IsAvailable() { return bInit; }
+bool SteamSaysDeck() { return bInit && SteamUtils() && SteamUtils()->IsSteamRunningOnSteamDeck(); }
 
 int32 GameLang()
 {
@@ -243,6 +244,7 @@ void Shutdown() {}
 void UnlockAchievement(const char* ApiName) { (void)ApiName; }
 void SyncAchievements(uint32 Bits) { (void)Bits; }
 bool IsAvailable() { return false; }
+bool SteamSaysDeck() { return false; }
 int32 GameLang() { return -1; }
 void OpenFullGameStore()
 {
@@ -252,3 +254,13 @@ void OpenFullGameStore()
 }
 
 #endif
+
+namespace PDSteam
+{
+// 스팀덱인가 (D-541 버튼 그림): 스팀이 덱에서 게임을 켜면 환경 변수 SteamDeck=1 을 넣어 준다 (App ID 가 아직 없어 스팀 API 가 꺼진 쉬핑에서도 보인다).
+// 스팀 API 가 켜져 있으면 ISteamUtils::IsSteamRunningOnSteamDeck 도 본다
+bool OnSteamDeck()
+{
+	return FPlatformMisc::GetEnvironmentVariable(TEXT("SteamDeck")) == TEXT("1") || SteamSaysDeck();
+}
+}

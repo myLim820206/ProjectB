@@ -251,7 +251,7 @@ void SPDBoardWidget::HandleEvents()
 			PushWorldFx(EWorldFx::JokerFuse, P, JokerPink, 1.f);
 			Burst(P, 40, FLinearColor::White, 60.f, 240.f, 0.9f, 2.4f, false, 60.f);
 			Floats.Add({TrF(TEXT("조커: %s!"), JokerName(E.A)), P - FVector2f(0.f, 36.f), 0.f, 2.f, 30.f, JokerPink});
-			if (E.B) Floats.Add({TEXT("새로 발견! (J: 도감)"), P + FVector2f(0.f, 2.f), 0.f, 2.f, 16.f, FLinearColor::White});
+			if (E.B) Floats.Add({KeyT(TEXT("새로 발견! (J: 도감)"), TEXT("새로 발견! ({MENU} 메뉴 → 도감)")), P + FVector2f(0.f, 2.f), 0.f, 2.f, 16.f, FLinearColor::White});
 			FlashT = 0.45f;
 			FlashCol = JokerPink;
 			Shake = FMath::Max(Shake, 0.55f);

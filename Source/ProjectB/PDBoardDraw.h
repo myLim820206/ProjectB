@@ -1,4 +1,4 @@
-// 포커 디펜스 화면의 그리기 도우미 (PDBoardWidget·PDBoardFx·PDBoardPaint 가 같이 쓴다)
+﻿// 포커 디펜스 화면의 그리기 도우미 (PDBoardWidget·PDBoardFx·PDBoardPaint 가 같이 쓴다)
 // - PDDraw: 1280 x 720 설계 좌표의 배치 상수, 색, 글자 표, 버튼 위치
 // - SPDBoardWidget::FCanvas: Slate 그리기 요소를 만드는 붓 (네온 선, 글자, 무늬·카드·조커 그림)
 // 화풍은 DOC/art/15-art-style.md (거의 검은 바탕, 채우지 않은 한 색 가는 선, 넓고 부드러운 번짐)
@@ -1100,6 +1100,7 @@ struct FPDLayoutCheck
 	}
 };
 inline FPDLayoutCheck GPDLayout;
+inline int32 GPDPadKind = 0; // 패드 버튼 그림 (D-541): 0 엑스박스, 1 스팀덱. 덱에서 켜면 1 (PDSteam::OnSteamDeck), 시험용 -pdpad=deck · xbox
 // 스프라이트 아틀라스 (D-140): 칸 하나 = 설계 좌표 AtlasCell px, 텍스처엔 AtlasK 배로 굽는다 (화면 확대에도 또렷하게)
 // 타워 카드: 카드 53종(2~A × 무늬 4 + 와일드) × 레벨 4 × 족보 듦 2 = 424, 조커 10 → 434칸 (23 × 19줄 = 3344px)
 constexpr float AtlasCell = 88.f, AtlasK = 2.f;
@@ -1723,6 +1724,7 @@ struct SPDBoardWidget::FCanvas
 	void Text(const FString& InS, float X, float Y, const FLinearColor& Col, float Px = 13.f, int32 Align = 0, bool bBold = false, float MaxW = 0.f)
 	{
 		FString S = TrS(InS); // 언어팩 (D-159): 그릴 때 번역
+		if (HasKeys(S)) { KeyLine(S, X, Y, Col, Px, Align, bBold, MaxW); return; } // 패드 버튼 그림이 든 글 (D-541)
 		FSlateFontInfo F = Font(Px, bBold);
 		FVector2f Sz = Measure(S, F);
 		FitText(S, F, Sz, Px, bBold, MaxW);
@@ -1731,6 +1733,188 @@ struct SPDBoardWidget::FCanvas
 		if (Rec()) GPDLayout.AddText(S, Left, Top, Sz.X, Sz.Y, S.EndsWith(TEXT("…")) && !InS.EndsWith(TEXT("…")), Col.A * FadeK);
 		FSlateDrawElement::MakeText(Out, NextLayer(), PG(Left, Top, Sz.X, Sz.Y), S, F, ESlateDrawEffect::None, FadeC(Col));
 		NextLayer();
+	}
+	// ---- 패드 버튼 그림 (D-541, 스팀덱 D2) ----
+	// 안내 글에 {A} {B} {X} {Y} {LB} {RB} {LT} {RT} {L3} {R3} {MENU} {VIEW} {DPAD} {LSTICK} {RSTICK} 을 쓰면 그 자리에 버튼 그림을 끼운다.
+	// 그림은 두 벌: 엑스박스 (A 초록 · B 빨강 · X 파랑 · Y 노랑, LB · LT · LS) / 스팀덱 (흰 글자, L1 · L2 · L3). GPDPadKind 로 고른다.
+	// 화풍 (D-146): 채우지 않은 한 색 가는 네온 선 + 빛번짐, 선은 Glow (아틀라스 선 스프라이트). 키보드 · 마우스 글은 지금 그대로 (토큰 없음)
+	enum class EKeyG : uint8 { A, B, X, Y, LB, RB, LT, RT, L3, R3, Menu, View, DPad, LStick, RStick, Count };
+	static bool HasKeys(const FString& S) { return S.Contains(TEXT("{")); }
+	static int32 KeyId(const FString& Tok)
+	{
+		static const TCHAR* Names[(int32)EKeyG::Count] = {TEXT("A"), TEXT("B"), TEXT("X"), TEXT("Y"), TEXT("LB"), TEXT("RB"), TEXT("LT"), TEXT("RT"), TEXT("L3"), TEXT("R3"), TEXT("MENU"), TEXT("VIEW"), TEXT("DPAD"), TEXT("LSTICK"), TEXT("RSTICK")};
+		for (int32 I = 0; I < (int32)EKeyG::Count; ++I) if (Tok == Names[I]) return I;
+		return -1;
+	}
+	static const TCHAR* KeyLabel(int32 Id) // 그림 안 글자
+	{
+		const bool bDeck = GPDPadKind == 1;
+		switch ((EKeyG)Id)
+		{
+		case EKeyG::A: return TEXT("A");
+		case EKeyG::B: return TEXT("B");
+		case EKeyG::X: return TEXT("X");
+		case EKeyG::Y: return TEXT("Y");
+		case EKeyG::LB: return bDeck ? TEXT("L1") : TEXT("LB");
+		case EKeyG::RB: return bDeck ? TEXT("R1") : TEXT("RB");
+		case EKeyG::LT: return bDeck ? TEXT("L2") : TEXT("LT");
+		case EKeyG::RT: return bDeck ? TEXT("R2") : TEXT("RT");
+		case EKeyG::L3: return bDeck ? TEXT("L3") : TEXT("LS");
+		case EKeyG::R3: return bDeck ? TEXT("R3") : TEXT("RS");
+		case EKeyG::LStick: return TEXT("L");
+		case EKeyG::RStick: return TEXT("R");
+		default: return TEXT("");
+		}
+	}
+	static FLinearColor KeyColor(int32 Id, const FLinearColor& Text) // 엑스박스 얼굴 버튼만 제 색, 나머지 (스팀덱 전부) 는 글 색에 가까운 흰색
+	{
+		if (GPDPadKind != 1)
+		{
+			if (Id == (int32)EKeyG::A) return Hex(TEXT("7ee08a"), Text.A);
+			if (Id == (int32)EKeyG::B) return Hex(TEXT("ff7a7a"), Text.A);
+			if (Id == (int32)EKeyG::X) return Hex(TEXT("6cb6ff"), Text.A);
+			if (Id == (int32)EKeyG::Y) return Hex(TEXT("ffd24a"), Text.A);
+		}
+		return Hex(TEXT("eef3ff"), FMath::Max(Text.A, 0.6f));
+	}
+	static float KeyW(int32 Id, float H) // 그림 너비 (높이 H)
+	{
+		switch ((EKeyG)Id)
+		{
+		case EKeyG::LB: case EKeyG::RB: case EKeyG::LT: case EKeyG::RT: return H * 1.75f;
+		case EKeyG::Menu: case EKeyG::View: return GPDPadKind == 1 ? H * 1.3f : H;
+		default: return H;
+		}
+	}
+	static float KeyH(float Px) { return FMath::Max(12.f, Px * 1.25f); }
+	// 버튼 그림 하나: 왼쪽 X, 가운데 높이 CY, 높이 H
+	void KeyGlyph(int32 Id, float X, float CY, float H, const FLinearColor& TextCol, bool bBold)
+	{
+		const FLinearColor Kc = KeyColor(Id, TextCol);
+		const float W = KeyW(Id, H), R = H / 2.f, Th = 1.1f, Gs = 0.5f * TextCol.A;
+		const FVector2f O(X + W / 2.f, CY);
+		const FString Lb = KeyLabel(Id);
+		auto Label = [&](float Px) { if (!Lb.IsEmpty()) { const FSlateFontInfo F = Font(Px, true); const FVector2f Sz = Measure(Lb, F); FSlateDrawElement::MakeText(Out, NextLayer(), PG(O.X - Sz.X / 2.f, O.Y - Sz.Y / 2.f, Sz.X, Sz.Y), Lb, F, ESlateDrawEffect::None, FadeC(Kc)); NextLayer(); } };
+		switch ((EKeyG)Id)
+		{
+		case EKeyG::A: case EKeyG::B: case EKeyG::X: case EKeyG::Y: // 동그라미 + 글자
+			Glow(CirclePoints(O, R - 0.5f, 20), Kc, Th, Gs);
+			Label(H * 0.62f);
+			break;
+		case EKeyG::LB: case EKeyG::RB: // 어깨 버튼: 모서리 작은 사각 (스팀덱 L1 · R1 도 같은 모양)
+			Glow(RoundRectPoints(X + 0.5f, CY - R * 0.82f, W - 1.f, H * 0.82f, H * 0.22f), Kc, Th, Gs);
+			Label(H * 0.5f);
+			break;
+		case EKeyG::LT: case EKeyG::RT: // 방아쇠: 위가 둥근 모양 (알약)
+			Glow(RoundRectPoints(X + 0.5f, CY - R + 0.5f, W - 1.f, H - 1.f, R - 0.5f), Kc, Th, Gs);
+			Label(H * 0.5f);
+			break;
+		case EKeyG::L3: case EKeyG::R3: // 스틱 누르기: 겹 동그라미
+			Glow(CirclePoints(O, R - 0.5f, 20), Kc, Th, Gs);
+			Lines(CirclePoints(O, R * 0.72f, 18), WithAlpha(Kc, 0.45f), 0.8f);
+			Label(H * 0.42f);
+			break;
+		case EKeyG::LStick: case EKeyG::RStick: // 스틱 움직이기: 동그라미 + 네 방향 작은 꺾쇠
+		{
+			Glow(CirclePoints(O, R * 0.62f, 18), Kc, Th, Gs);
+			Label(H * 0.42f);
+			const float A = R * 0.86f, B = R * 0.16f;
+			for (int32 K = 0; K < 4; ++K)
+			{
+				const FVector2f D = K == 0 ? FVector2f(0.f, -1.f) : K == 1 ? FVector2f(1.f, 0.f) : K == 2 ? FVector2f(0.f, 1.f) : FVector2f(-1.f, 0.f), Pp(-D.Y, D.X);
+				Lines({O + D * (A - B) + Pp * B, O + D * A, O + D * (A - B) - Pp * B}, Kc, 1.f);
+			}
+			break;
+		}
+		case EKeyG::Menu: // ≡ 세 줄 (엑스박스 동그라미, 스팀덱 둥근 사각)
+		{
+			if (GPDPadKind == 1) Glow(RoundRectPoints(X + 0.5f, CY - R * 0.8f, W - 1.f, H * 0.8f, H * 0.2f), Kc, Th, Gs);
+			else Glow(CirclePoints(O, R - 0.5f, 20), Kc, Th, Gs);
+			const float Lw = H * 0.22f;
+			for (int32 K = -1; K <= 1; ++K) Lines({O + FVector2f(-Lw, K * H * 0.14f), O + FVector2f(Lw, K * H * 0.14f)}, Kc, 1.f);
+			break;
+		}
+		case EKeyG::View: // ⧉ 겹친 네모 둘
+		{
+			if (GPDPadKind == 1) Glow(RoundRectPoints(X + 0.5f, CY - R * 0.8f, W - 1.f, H * 0.8f, H * 0.2f), Kc, Th, Gs);
+			else Glow(CirclePoints(O, R - 0.5f, 20), Kc, Th, Gs);
+			const float S = H * 0.24f, D = H * 0.08f;
+			Lines(RectPoints(O.X - S / 2.f - D, O.Y - S / 2.f - D, S, S), Kc, 1.f);
+			Lines(RectPoints(O.X - S / 2.f + D, O.Y - S / 2.f + D, S, S), Kc, 1.f);
+			break;
+		}
+		case EKeyG::DPad: // 십자
+		{
+			const float A = R - 0.5f, B = H * 0.17f;
+			Glow({O + FVector2f(-B, -A), O + FVector2f(B, -A), O + FVector2f(B, -B), O + FVector2f(A, -B), O + FVector2f(A, B), O + FVector2f(B, B), O + FVector2f(B, A),
+				O + FVector2f(-B, A), O + FVector2f(-B, B), O + FVector2f(-A, B), O + FVector2f(-A, -B), O + FVector2f(-B, -B), O + FVector2f(-B, -A)}, Kc, Th, Gs);
+			break;
+		}
+		default: break;
+		}
+	}
+	// 토큰이 든 글 → 조각 (글자 또는 그림). 모르는 {..} 는 글자 그대로
+	struct FKeyPiece { FString S; int32 Id = -1; };
+	static void KeySplit(const FString& S, TArray<FKeyPiece>& Out)
+	{
+		FString Cur;
+		for (int32 I = 0; I < S.Len(); ++I)
+		{
+			if (S[I] == TEXT('{'))
+			{
+				int32 E = I + 1;
+				while (E < S.Len() && S[E] != TEXT('}')) ++E;
+				if (E >= S.Len()) E = -1;
+				const int32 Id = E > I ? KeyId(S.Mid(I + 1, E - I - 1)) : -1;
+				if (Id >= 0)
+				{
+					if (!Cur.IsEmpty()) { Out.Add({Cur, -1}); Cur.Reset(); }
+					Out.Add({FString(), Id});
+					I = E;
+					continue;
+				}
+			}
+			Cur.AppendChar(S[I]);
+		}
+		if (!Cur.IsEmpty()) Out.Add({Cur, -1});
+	}
+	static float KeyGap(float Px) { return FMath::Max(2.f, Px * 0.18f); } // 그림 양옆 틈
+	// 토큰을 그림 너비로 쳐서 잰 글 너비 (줄 바꿈 · 칸 맞추기용). 토큰이 없으면 Measure 와 같다
+	static float MeasureKeys(const FString& S, float Px, bool bBold)
+	{
+		const FSlateFontInfo F = Font(Px, bBold);
+		if (!HasKeys(S)) return Measure(S, F).X;
+		TArray<FKeyPiece> Ps;
+		KeySplit(S, Ps);
+		float W = 0.f;
+		for (const FKeyPiece& P : Ps) W += P.Id >= 0 ? KeyW(P.Id, KeyH(Px)) + KeyGap(Px) * 2.f : Measure(P.S, F).X;
+		return W;
+	}
+	// 버튼 그림이 낀 한 줄 (이미 번역된 글). Y 는 Text 처럼 기준선. 칸 MaxW 를 넘으면 글씨 · 그림을 함께 줄인다 (70%까지, 자르지 않음)
+	void KeyLine(const FString& S, float X, float Y, const FLinearColor& Col, float Px, int32 Align, bool bBold, float MaxW)
+	{
+		float W = MeasureKeys(S, Px, bBold);
+		if (MaxW > 0.f && W > MaxW) { Px = FMath::Max(Px * 0.7f, Px * MaxW / W); W = MeasureKeys(S, Px, bBold); }
+		const FSlateFontInfo F = Font(Px, bBold);
+		const float Hh = Measure(TEXT("A"), F).Y, Top = Y - Hh * 0.8f, CY = Top + Hh * 0.5f, KH = KeyH(Px);
+		float Cx = Align == 1 ? X - W / 2.f : Align == 2 ? X - W : X;
+		if (Rec()) GPDLayout.AddText(S, Cx, Top, W, Hh, false, Col.A * FadeK);
+		TArray<FKeyPiece> Ps;
+		KeySplit(S, Ps);
+		for (const FKeyPiece& P : Ps)
+		{
+			if (P.Id >= 0)
+			{
+				const float Kw = KeyW(P.Id, KH);
+				KeyGlyph(P.Id, Cx + KeyGap(Px), CY, KH, Col, bBold);
+				Cx += Kw + KeyGap(Px) * 2.f;
+				continue;
+			}
+			const FVector2f Sz = Measure(P.S, F);
+			FSlateDrawElement::MakeText(Out, NextLayer(), PG(Cx, Top, Sz.X, Sz.Y), P.S, F, ESlateDrawEffect::None, FadeC(Col));
+			NextLayer();
+			Cx += Sz.X;
+		}
 	}
 	// 돌리고 키운 글자 (D-385 회사 로고): 가운데 (CX, CY), Angle 라디안 (화면 시계 방향), Scale 배. 언어팩을 거치지 않는다 (로고 글자)
 	void TextRot(const FString& S, float CX, float CY, const FLinearColor& Col, float Px, bool bBold, float Angle, float Scale = 1.f)
@@ -1767,6 +1951,7 @@ struct SPDBoardWidget::FCanvas
 	void TextCentered(const FString& InS, float CX, float CY, const FLinearColor& Col, float Px, bool bBold, float MaxW = 0.f)
 	{
 		FString S = TrS(InS);
+		if (HasKeys(S)) { KeyLine(S, CX, CY + Measure(TEXT("A"), Font(Px, bBold)).Y * 0.3f, Col, Px, 1, bBold, MaxW); return; } // 가운데 = 기준선 + 글자 높이 0.3 (Text 의 Top = Y - 0.8H 와 맞춤)
 		FSlateFontInfo F = Font(Px, bBold);
 		FVector2f Sz = Measure(S, F);
 		FitText(S, F, Sz, Px, bBold, MaxW);
@@ -2372,9 +2557,7 @@ struct SPDBoardWidget::FCanvas
 	void Badge(const FString& InS, float CX, float CY, const FLinearColor& Col, float Alpha)
 	{
 		const FString S = TrS(InS);
-		const FSlateFontInfo F = Font(11.f, true);
-		const FVector2f Sz = Measure(S, F);
-		const float W = Sz.X + 10.f, H = 16.f;
+		const float W = MeasureKeys(S, 11.f, true) + 10.f, H = 16.f; // 버튼 그림 토큰 너비까지 (D-541)
 		Box(CX - W / 2.f, CY - H / 2.f, W, H, Hex(TEXT("06060b"), 0.88f * Alpha));
 		Lines(RectPoints(CX - W / 2.f, CY - H / 2.f, W, H), WithAlpha(Col, Alpha), 1.f);
 		TextCentered(S, CX, CY, WithAlpha(Col, Alpha), 11.f, true);

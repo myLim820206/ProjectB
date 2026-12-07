@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "Brushes/SlateColorBrush.h"
@@ -484,7 +484,10 @@ private:
 	// ---- 입력 계층 (D-533, PDBoardPad.cpp): 마우스 · 패드 · (나중에) 터치가 같은 포인터(Mouse)와 같은 누르기(Click)를 쓴다.
 	// 패드는 Mouse 를 움직이는 '스냅 커서'라서 툴팁 · 칸 메뉴 · 미리보기 같은 마우스 올리기 코드가 그대로 돈다
 	enum class EPDInput : uint8 { Mouse, Pad, Touch };
-	EPDInput InputSrc = EPDInput::Mouse;     // 마지막으로 쓴 입력 (커서 그림 · 나중에 버튼 그림 D2)
+	EPDInput InputSrc = EPDInput::Mouse;     // 마지막으로 쓴 입력 (커서 그림 · 버튼 그림 D-541)
+	// 안내 글 두 벌 (D-541): 패드를 쓰는 중이면 패드 글 ({A} 같은 버튼 그림 토큰, FCanvas::KeyLine), 아니면 키보드 · 마우스 글. 둘 다 언어팩을 거친다
+	const TCHAR* KeyT(const TCHAR* Kbd, const TCHAR* Pad) const { return InputSrc == EPDInput::Pad ? Pad : Kbd; }
+	bool PadUi() const { return InputSrc == EPDInput::Pad; }
 	FVector2D LastMouseScreen = FVector2D(-1.0, -1.0); // 진짜 마우스 위치 (Slate 가 합성해 보내는 제자리 마우스 이동은 패드 커서를 빼앗지 않게)
 	FVector2f PadL = FVector2f(0.f, 0.f), PadR = FVector2f(0.f, 0.f); // 왼쪽 · 오른쪽 스틱 (-1 ~ 1, 위 = +Y)
 	float PadStickT = 0.f;                   // 왼쪽 스틱을 민 시간 (가속)

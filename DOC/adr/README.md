@@ -84,3 +84,5 @@
 | D-537 | [두 족보에 걸친 다리 족보도 인정한다](D-537-bridge-hands.md) | 확정 |
 | D-538 | [영상 · 임시 촬영물은 Git 에 올리지 않는다](D-538-no-media-in-git.md) | 확정 |
 | D-539 | [성능 시험 빌드 BarAlicePerf (쉬핑 + F3 · F4)](D-539-perf-test-build.md) | 확정 |
+| D-540 | [판 안내 줄은 판 아래 띠로, 고르기 칸 딱지는 툴팁 안으로](D-540-board-guide-below.md) | 확정 |
+| D-541 | [패드 버튼 그림 두 벌 (엑스박스 · 스팀덱) + 안내 글 패드판](D-541-pad-button-glyphs.md) | 확정 |

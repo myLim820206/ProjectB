@@ -245,7 +245,7 @@ void SPDBoardWidget::PaintCdxPage(FCanvas& C, int32 Side, const FCdxView& V) con
 		C.Glow(FCanvas::RoundRectPoints(CdxBuyX, CdxBuyY, CdxBuyW, CdxBuyH, CdxBuyH / 2.f), WithAlpha(Bc, 0.9f), bH ? 1.8f : 1.3f, bCan ? 0.6f : 0.25f);
 		const FString Top = It.bOpen ? FString(Tr(TEXT("열림"))) : It.bGoal ? FString(Tr(TEXT("목표"))) : !It.bMat ? FString(Tr(TEXT("재료 조커 먼저"))) : TrF(TEXT("%d칩"), It.Price);
 		C.TextCentered(Top, CdxBuyX + CdxBuyW / 2.f, CdxBuyY + 15.f, bH ? HotCol(Bc) : Bc, 15.f, true, CdxBuyW - 16.f);
-		if (!It.bOpen && It.bMat && !It.bGoal) C.TextCentered(bCan ? FString(Tr(TEXT("클릭해서 열기"))) : FString(Tr(TEXT("칩이 모자란다"))), CdxBuyX + CdxBuyW / 2.f, CdxBuyY + 31.f, bCan ? Pink : Dim, 10.f, true);
+		if (!It.bOpen && It.bMat && !It.bGoal) C.TextCentered(bCan ? FString(Tr(KeyT(TEXT("클릭해서 열기"), TEXT("{A}: 열기")))) : FString(Tr(TEXT("칩이 모자란다"))), CdxBuyX + CdxBuyW / 2.f, CdxBuyY + 31.f, bCan ? Pink : Dim, 10.f, true);
 	};
 	if (V.Tab == CdxAchTab) // 도전 과제 (D-504): 아이콘 크게 · 이름 · 보상 칵테일 · 설명 · 달성 / 진행 알약
 	{
@@ -467,7 +467,7 @@ void SPDBoardWidget::PaintCodexBook(FCanvas& C) const
 		C.Glow(FCanvas::RoundRectPoints(X, CdxNavY, CdxNavW, CdxNavH, CdxNavH / 2.f), WithAlpha(bH ? Pink : Cyan, bOk ? 0.85f : 0.2f), bH ? 1.6f : 1.2f, bOk ? 0.4f : 0.f);
 		C.TextCentered(Dir < 0 ? TEXT("‹") : TEXT("›"), X + CdxNavW / 2.f, CdxNavY + CdxNavH / 2.f, bOk ? Fg : Dim, 18.f, true);
 	}
-	C.Text(CdxShop() ? TEXT("Tab: 다음 판 · ←→: 쪽 · Esc · 오른쪽 클릭: 닫기") : TEXT("Tab: 다음 판 · ←→: 쪽 · J / Esc · 오른쪽 클릭: 닫기"), DesignW - 16.f, DesignH - 10.f, Dim, 10.f, 2);
+	C.Text(PadUi() ? TEXT("{LT} {RT}: 판 바꾸기 · {LB} {RB}: 쪽 · {B}: 닫기") : CdxShop() ? TEXT("Tab: 다음 판 · ←→: 쪽 · Esc · 오른쪽 클릭: 닫기") : TEXT("Tab: 다음 판 · ←→: 쪽 · J / Esc · 오른쪽 클릭: 닫기"), DesignW - 16.f, DesignH - 10.f, Dim, 10.f, 2);
 	if (CdxShop()) // 잠금 해제: 가진 칩 (닫기 왼쪽)
 	{
 		const FLinearColor Gold = Hex(TEXT("ffd26e"));

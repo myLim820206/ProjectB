@@ -14,7 +14,7 @@ public:
 	virtual bool SetAchievement(const char* pchName) = 0;
 	virtual bool StoreStats() = 0;
 };
-class ISteamUtils { public: virtual uint32_t GetAppID() = 0; virtual bool IsOverlayEnabled() = 0; };
+class ISteamUtils { public: virtual uint32_t GetAppID() = 0; virtual bool IsOverlayEnabled() = 0; virtual bool IsSteamRunningOnSteamDeck() = 0; };
 class ISteamApps { public: virtual const char* GetCurrentGameLanguage() = 0; };
 class ISteamFriends { public: virtual void ActivateGameOverlayToStore(AppId_t nAppID, EOverlayToStoreFlag eFlag) = 0; };
 inline ISteamUserStats* SteamUserStats() { return nullptr; }

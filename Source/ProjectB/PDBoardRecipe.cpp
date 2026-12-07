@@ -127,8 +127,8 @@ void SPDBoardWidget::PaintRecipeButton(FCanvas& C) const
 	C.BtnFill(X, Y, RcBtnW, RcBtnH, RadPill(RcBtnH), JokerPink, bH);
 	C.Glow(FCanvas::RoundRectPoints(X, Y, RcBtnW, RcBtnH, RcBtnH / 2.f), WithAlpha(JokerPink, bH ? 1.f : 0.8f), bH ? 1.5f : 1.2f, bH ? 0.6f : 0.35f);
 	const bool bPad = InputSrc == EPDInput::Pad;
-	const FString Key = bPad ? FString(TEXT("R3")) : FString(TEXT("Tab"));
-	const float KW = FCanvas::Measure(Key, FCanvas::Font(9.f, false)).X, NW = FCanvas::Measure(TrS(TEXT("레시피")), FCanvas::Font(11.f, true)).X;
+	const FString Key = bPad ? FString(TEXT("{R3}")) : FString(TEXT("Tab")); // 패드: 버튼 그림 (D-541)
+	const float KW = FCanvas::MeasureKeys(Key, 9.f, false), NW = FCanvas::Measure(TrS(TEXT("레시피")), FCanvas::Font(11.f, true)).X;
 	const bool bKey = NW + KW + 22.f <= RcBtnW; // 긴 번역(Recipes)은 키 글자를 빼고 이름을 다 보이게
 	const FLinearColor NC = bH ? FLinearColor::White : Hex(TEXT("f0e6f0"));
 	if (bKey) { C.Text(TEXT("레시피"), X + 8.f, Y + 14.5f, NC, 11.f, 0, true); C.Text(Key, X + RcBtnW - 8.f, Y + 14.f, Hex(TEXT("8a94a6")), 9.f, 2, false); }
@@ -236,7 +236,7 @@ void SPDBoardWidget::PaintRecipe(FCanvas& C) const
 	const bool bWave = Game.Phase == EPDPhase::Wave;
 	const float InfoW = RcW - 48.f - (bWave ? 170.f : 0.f);
 	if (!Info.IsEmpty()) C.Text(Info, RcX + 24.f, RcY + RcH - 16.f, Fg, 11.f, 0, false, InfoW);
-	else C.Text(bPad ? TEXT("R3 · B: 닫기    LB · RB: 탭    A: 만들 수 있는 조커 누르기") : TEXT("Tab · Esc · 오른쪽 클릭: 닫기    ←→: 탭    만들 수 있는 조커 클릭: 만들기"), RcX + 24.f, RcY + RcH - 16.f, Sub, 11.f, 0, false, InfoW);
+	else C.Text(bPad ? TEXT("{R3} {B}: 닫기    {LB} {RB}: 탭    {A}: 만들 수 있는 조커 누르기") : TEXT("Tab · Esc · 오른쪽 클릭: 닫기    ←→: 탭    만들 수 있는 조커 클릭: 만들기"), RcX + 24.f, RcY + RcH - 16.f, Sub, 11.f, 0, false, InfoW);
 	if (bWave)
 	{
 		const float BX = RcX + RcW - 168.f, BY = RcY + RcH - 34.f;
