@@ -45,7 +45,7 @@ ko	en	ja	zh-Hans	zh-Hant	file
 재료 %d	Ingredients %d	材料 %d	材料 %d	材料 %d	PDBoardCodex.cpp
 같은 무늬로 이어진 줄을 지켜 두면, 다음 카드가 가끔 그 줄로 온다	Keep a same-suit run on the board and the next card sometimes extends it	同じスートの連なりを残しておくと、次のカードがときどきその列に来る	保留同花色的连续牌，下一张牌有时会补上这一列	保留同花色的連續牌，下一張牌有時會補上這一列	PDBoardCodex.cpp
 레시피의 족보를 모두 골라 맞으면 조커 · 조커는 족보에 들어가지 않는다	Pick every hand in a recipe to make a Joker · Jokers don't count in hands	レシピの役をすべて選ぶとジョーカー · ジョーカーは役に入らない	选齐配方中的牌型即可得到小丑 · 小丑不计入牌型	選齊配方中的牌型即可得到小丑 · 小丑不計入牌型	PDBoardCodex.cpp
-서로 다른 조커 둘이 판에 있으면 상위 조커 (일반 ×1.5 · ★ 대표 11종 ×1.8)	Two different jokers anywhere on the board make an upper joker (normal ×1.5 · ★ 11 signatures ×1.8)	異なるジョーカー2枚が盤上にあれば上位ジョーカー (通常 ×1.5 · ★代表11種 ×1.8)	盘面上有两张不同的小丑即成高级小丑 (普通 ×1.5 · ★代表11种 ×1.8)	盤面上有兩張不同的小丑即成高級小丑 (普通 ×1.5 · ★代表11種 ×1.8)	PDBoardCodex.cpp
+서로 다른 조커 둘이 판에 있으면 상위 조커 (일반 ×1.5 · ★ 대표 11종 ×1.8)	Any 2 different jokers on the board make an upper joker (×1.5 · ★ 11 signatures ×1.8)	異なるジョーカー2枚が盤上にあれば上位ジョーカー (通常 ×1.5 · ★代表11種 ×1.8)	盘面上有两张不同的小丑即成高级小丑 (普通 ×1.5 · ★代表11种 ×1.8)	盤面上有兩張不同的小丑即成高級小丑 (普通 ×1.5 · ★代表11種 ×1.8)	PDBoardCodex.cpp
 30 · 60 · 100 모드는 보스 차례가 늘 같다. 무한 모드는 100웨이브 뒤 판마다 다르다	30 · 60 · 100 modes always have the same bosses. Endless changes every run after wave 100	30 · 60 · 100モードのボス順はいつも同じ。無限モードは100ウェーブ以降プレイごとに変わる	30 · 60 · 100模式的首领顺序固定。无尽模式在第100波后每局不同	30 · 60 · 100模式的首領順序固定。無盡模式在第100波後每局不同	PDBoardCodex.cpp
 {LT} {RT}: 판 바꾸기 · {LB} {RB}: 쪽 · {B}: 닫기	{LT} {RT}: switch board · {LB} {RB}: page · {B}: close	{LT} {RT}: ボード切替 · {LB} {RB}: ページ · {B}: 閉じる	{LT} {RT}: 切换 · {LB} {RB}: 翻页 · {B}: 关闭	{LT} {RT}: 切換 · {LB} {RB}: 翻頁 · {B}: 關閉	PDBoardCodex.cpp
 Tab: 다음 판 · ←→: 쪽 · Esc · 오른쪽 클릭: 닫기	Tab: next board · ←→: page · Esc · Right-click: close	Tab: 次のボード · ←→: ページ · Esc · 右クリック: 閉じる	Tab: 下一块 · ←→: 翻页 · Esc · 右键: 关闭	Tab: 下一塊 · ←→: 翻頁 · Esc · 右鍵: 關閉	PDBoardCodex.cpp
@@ -712,8 +712,8 @@ J 타워 공격력 +80%	J tower damage +80%	J タワー攻撃力 +80%	J 塔攻�
 만들면: %s · 재료 %d장	If made: %s · %d material cards	作ると: %s · 素材 %d 枚	制作后: %s · 素材 %d 张	製作後: %s · 素材 %d 張	PDBoardPaint.cpp
 위력 %s/초 → %s/초 (%s%.0f%%)	Power %s/s → %s/s (%s%.0f%%)	威力 %s/秒 → %s/秒 (%s%.0f%%)	威力 %s/秒 → %s/秒 (%s%.0f%%)	威力 %s/秒 → %s/秒 (%s%.0f%%)	PDBoardPaint.cpp
 재료 %d장의 위력 합 → 조커 하나	Total of %d material cards → one Joker	素材 %d 枚の威力合計 → ジョーカー1体	%d 张素材的威力总和 → 一个小丑	%d 張素材的威力總和 → 一個小丑	PDBoardPaint.cpp
-{A}: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)	{A}: menu · all Jokers share XP (kill +%.1f · boss +%.0f · feeding)	{A}: メニュー · 経験値は全ジョーカー共通 (撃破 +%.1f · ボス +%.0f · 餌やり)	{A}: 菜单 · 经验由所有小丑共享 (击杀 +%.1f · 首领 +%.0f · 喂食)	{A}: 選單 · 經驗由所有小丑共享 (擊殺 +%.1f · 首領 +%.0f · 餵食)	PDBoardPaint.cpp
-클릭: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)	Click: menu · all Jokers share XP (kill +%.1f · boss +%.0f · feeding)	クリック: メニュー · 経験値は全ジョーカー共通 (撃破 +%.1f · ボス +%.0f · 餌やり)	点击: 菜单 · 经验由所有小丑共享 (击杀 +%.1f · 首领 +%.0f · 喂食)	點擊: 選單 · 經驗由所有小丑共享 (擊殺 +%.1f · 首領 +%.0f · 餵食)	PDBoardPaint.cpp
+{A}: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)	{A}: menu · all Jokers share XP (kill +%.1f · boss +%.0f · feeding)	{A}: メニュー · 経験値は共有 (撃破 +%.1f · ボス +%.0f · 餌やり)	{A}: 菜单 · 经验由所有小丑共享 (击杀 +%.1f · 首领 +%.0f · 喂食)	{A}: 選單 · 經驗由所有小丑共享 (擊殺 +%.1f · 首領 +%.0f · 餵食)	PDBoardPaint.cpp
+클릭: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)	Click: menu · all Jokers share XP (kill +%.1f · boss +%.0f · feeding)	クリック: メニュー · 経験値は共有 (撃破 +%.1f · ボス +%.0f · 餌やり)	点击: 菜单 · 经验由所有小丑共享 (击杀 +%.1f · 首领 +%.0f · 喂食)	點擊: 選單 · 經驗由所有小丑共享 (擊殺 +%.1f · 首領 +%.0f · 餵食)	PDBoardPaint.cpp
 조커 레벨 %d (최대) · 위력 +%d%%	Joker Lv %d (max) · Power +%d%%	ジョーカーレベル %d (最大) · 威力 +%d%%	小丑等级 %d (最高) · 威力 +%d%%	小丑等級 %d (最高) · 威力 +%d%%	PDBoardPaint.cpp
 조커 레벨 %d · 경험치 %.0f/%.0f · 위력 +%d%%%s	Joker Lv %d · XP %.0f/%.0f · Power +%d%%%s	ジョーカーレベル %d · 経験値 %.0f/%.0f · 威力 +%d%%%s	小丑等级 %d · 经验 %.0f/%.0f · 威力 +%d%%%s	小丑等級 %d · 經驗 %.0f/%.0f · 威力 +%d%%%s	PDBoardPaint.cpp
  · 강화	 · upgraded	 · 強化	 · 强化	 · 強化	PDBoardPaint.cpp
