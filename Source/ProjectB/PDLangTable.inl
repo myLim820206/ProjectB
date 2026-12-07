@@ -941,6 +941,7 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("수직 동기화"), TEXT("VSync"), TEXT("垂直同期"), TEXT("垂直同步"), TEXT("垂直同步")},
 	{TEXT("월드 이펙트"), TEXT("World Effects"), TEXT("ワールドエフェクト"), TEXT("世界特效"), TEXT("世界特效")},
 	{TEXT("화면 흔들림·번쩍임"), TEXT("Screen Shake · Flash"), TEXT("画面の揺れ・フラッシュ"), TEXT("画面震动·闪光"), TEXT("畫面震動·閃光")},
+	{TEXT("큰 글자"), TEXT("Large text"), TEXT("大きな文字"), TEXT("大字体"), TEXT("大字體")},
 	{TEXT("완성 연출"), TEXT("Completion cutscenes"), TEXT("完成演出"), TEXT("完成演出"), TEXT("完成演出")},
 	{TEXT("소리"), TEXT("Sound"), TEXT("サウンド"), TEXT("声音"), TEXT("聲音")},
 	{TEXT("효과음 볼륨"), TEXT("SFX Volume"), TEXT("効果音の音量"), TEXT("音效音量"), TEXT("音效音量")},
@@ -1265,4 +1266,4 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("스팀 초기화 실패 (스팀이 꺼져 있거나 앱이 없음), 스팀 없이 진행"), TEXT(""), TEXT(""), TEXT(""), TEXT("")},
 	{TEXT("스팀 연결: App %u, 언어 %s"), TEXT(""), TEXT(""), TEXT(""), TEXT("")},
 };
-static const int32 PDLangRowCount = 1264;
+static const int32 PDLangRowCount = 1265;

@@ -86,3 +86,5 @@
 | D-539 | [성능 시험 빌드 BarAlicePerf (쉬핑 + F3 · F4)](D-539-perf-test-build.md) | 확정 |
 | D-540 | [판 안내 줄은 판 아래 띠로, 고르기 칸 딱지는 툴팁 안으로](D-540-board-guide-below.md) | 확정 |
 | D-541 | [패드 버튼 그림 두 벌 (엑스박스 · 스팀덱) + 안내 글 패드판](D-541-pad-button-glyphs.md) | 확정 |
+| D-542 | [큰 글자: 모든 글 12px 이상 (설정, 덱 기본 켬)](D-542-big-text-floor.md) | 확정 |
+| D-543 | [터치: 탭 = 누르기, 누르고 있는 동안 = 올리기 (툴팁)](D-543-touch-input.md) | 확정 |

@@ -4398,7 +4398,7 @@ void SPDBoardWidget::PaintSettings(FCanvas& C) const
 		// 닫기 ⓧ (D-384): 맨 아래 '닫기' 줄 대신. 동그라미 안 X, 마우스 올림 = 같은 색 밝게
 		C.CloseX(FVector2f(SetCloseCX, SetCloseCY), SetCloseR, FVector2f::Distance(Mouse, FVector2f(SetCloseCX, SetCloseCY)) <= SetCloseR + 4.f); // 공통 ⓧ (D-388)
 	}
-	static const TCHAR* Labels[] = {TEXT("언어"), TEXT("화면"), TEXT("카드 색"), TEXT("프레임 제한"), TEXT("수직 동기화"), TEXT("월드 이펙트"), TEXT("화면 흔들림·번쩍임"), TEXT("완성 연출"), TEXT("소리"), TEXT("효과음 볼륨"), TEXT("음악 볼륨"), TEXT("곡 (주크박스)"), TEXT("도움말")};
+	static const TCHAR* Labels[] = {TEXT("언어"), TEXT("화면"), TEXT("카드 색"), TEXT("프레임 제한"), TEXT("수직 동기화"), TEXT("월드 이펙트"), TEXT("화면 흔들림·번쩍임"), TEXT("큰 글자"), TEXT("완성 연출"), TEXT("소리"), TEXT("효과음 볼륨"), TEXT("음악 볼륨"), TEXT("곡 (주크박스)"), TEXT("도움말")};
 	auto Button = [&](float X, float Y, float W, const FString& S, const FLinearColor& Col, bool bOn, bool bRowSel) {
 		const FLinearColor Cc = bOn ? BtnColDefault() : LavS; // 알약 튜브 (D-293). 켜진 · 고른 것은 기본 하늘색, 꺼진 것은 연보라 (D-382: 분홍은 나가기 · 위험 색이라 바꿈, D-328 ③)
 		(void)Col; // 색은 이제 켜짐/꺼짐으로만 (D-328 ③). 카드 색 줄은 아래에서 색 점을 따로 찍는다
@@ -4448,9 +4448,10 @@ void SPDBoardWidget::PaintSettings(FCanvas& C) const
 		case ESetRow::VSync:
 		case ESetRow::WorldFx:
 		case ESetRow::Shake:
+		case ESetRow::BigText:
 		case ESetRow::Sound:
 		{
-			const bool bOn = Row == (int32)ESetRow::VSync ? Settings.bVSync : Row == (int32)ESetRow::WorldFx ? Settings.bWorldFx : Row == (int32)ESetRow::Shake ? Settings.bShake : Settings.bSound;
+			const bool bOn = Row == (int32)ESetRow::VSync ? Settings.bVSync : Row == (int32)ESetRow::WorldFx ? Settings.bWorldFx : Row == (int32)ESetRow::Shake ? Settings.bShake : Row == (int32)ESetRow::BigText ? Settings.bBigText : Settings.bSound;
 			const FVector2f B = SetBtnPos(Row, 0);
 			Button(B.X, B.Y, SetBtnW(Row, 0), bOn ? TEXT("켜짐") : TEXT("꺼짐"), bOn ? Good : Grey, bOn, bRowSel);
 			break;

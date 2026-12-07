@@ -839,10 +839,10 @@ inline const TCHAR* MenuItemName(int I)
 	return Tr(N[I]);
 }
 // 설정 창 (D-110): 줄마다 이름 + 버튼
-enum class ESetRow : uint8_t { Lang, Window, CardTheme, Frame, VSync, WorldFx, Shake, Cine, Sound, Volume, Music, Track, Help, Count }; // 닫기 줄은 뺐다 → 오른쪽 위 ⓧ 버튼 (D-384) // Track: 주크박스 곡 ◀ 이름 ▶ (D-319) // Cine: 완성 연출 전부/조커만/끔 (D-314) // Help: 도움말 켜기·처음부터 (D-217)
-constexpr float SetW = 560.f, SetRowH = 33.f, SetRowGap = 2.f, SetLabelW = 200.f, SetBtnH = 30.f;
+enum class ESetRow : uint8_t { Lang, Window, CardTheme, Frame, VSync, WorldFx, Shake, BigText, Cine, Sound, Volume, Music, Track, Help, Count }; // 닫기 줄은 뺐다 → 오른쪽 위 ⓧ 버튼 (D-384) // Track: 주크박스 곡 ◀ 이름 ▶ (D-319) // Cine: 완성 연출 전부/조커만/끔 (D-314) // Help: 도움말 켜기·처음부터 (D-217) // BigText: 큰 글자 (D-542, 스팀덱 D3)
+constexpr float SetW = 560.f, SetRowH = 32.f, SetRowGap = 1.f, /* D-542: 큰 글자 줄을 넣으며 33+2 → 32+1 (창이 화면 안에) */ SetLabelW = 200.f, SetBtnH = 30.f;
 // D-395: 제목 아래 · 맨 아래에 여백 (38 → 33 → 23씩). D-396: 전구 가로대 윗변 ~ 칠판 아랫변(높이 673)이 화면 위아래 가운데 (23 ~ 696)
-constexpr float SetX = DesignW / 2.f - SetW / 2.f, SetY0 = 174.f; // 첫 줄 (D-159 140 → D-394 150 → D-395 159 → D-396 174)
+constexpr float SetX = DesignW / 2.f - SetW / 2.f, SetY0 = 167.f; /* D-542 174 → 167: 14줄이 되어도 창 아랫변 696 그대로 */ // 첫 줄 (D-159 140 → D-394 150 → D-395 159 → D-396 174)
 constexpr float SetBoxX = SetX - 40.f, SetBoxY = SetY0 - 124.f, SetBoxW = SetW + 80.f; // 창 윗변 35 (D-392 · D-394 49 에서 14 올림), 양옆 10씩 넓힘 (D-395)
 constexpr float SetBoxH = (int)ESetRow::Count * (SetRowH + SetRowGap) + 191.f;
 inline float SetRowY(int Row) { return SetY0 + Row * (SetRowH + SetRowGap); }
@@ -1100,6 +1100,8 @@ struct FPDLayoutCheck
 	}
 };
 inline FPDLayoutCheck GPDLayout;
+inline float GPDMinTextPx = 0.f; // 큰 글자 하한 (D-542, 스팀덱 D3): 0 = 끔, 켜면 BigTextPx
+constexpr float BigTextPx = 12.f; // 덱 1280×800 에서 설계 px ≈ 화면 px. 밸브 권장 '모든 글자 12px 이상' (기획서 61 3.4)
 inline int32 GPDPadKind = 0; // 패드 버튼 그림 (D-541): 0 엑스박스, 1 스팀덱. 덱에서 켜면 1 (PDSteam::OnSteamDeck), 시험용 -pdpad=deck · xbox
 // 스프라이트 아틀라스 (D-140): 칸 하나 = 설계 좌표 AtlasCell px, 텍스처엔 AtlasK 배로 굽는다 (화면 확대에도 또렷하게)
 // 타워 카드: 카드 53종(2~A × 무늬 4 + 와일드) × 레벨 4 × 족보 듦 2 = 424, 조커 10 → 434칸 (23 × 19줄 = 3344px)
@@ -1697,6 +1699,7 @@ struct SPDBoardWidget::FCanvas
 	}
 	static FSlateFontInfo Font(float Px, bool bBold)
 	{
+		Px = FMath::Max(Px, GPDMinTextPx); // 큰 글자 (D-542): 켜면 모든 글이 이 크기 이상. 재기 · 그리기가 같은 Font 를 쓰므로 칸 맞추기(MaxW)도 같이 따라온다
 		// Slate 글자 크기는 포인트(96 DPI) 단위. 웹 캔버스 px 크기 x 0.75
 		return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", FMath::Max(1, FMath::RoundToInt(Px * 0.75f)));
 	}

@@ -940,6 +940,7 @@ S로 넘기세요. 칵테일 칸은 5개예요	or press S to skip. You have 5 co
 수직 동기화	VSync	垂直同期	垂直同步	垂直同步	PDBoardPaint.cpp
 월드 이펙트	World Effects	ワールドエフェクト	世界特效	世界特效	PDBoardPaint.cpp
 화면 흔들림·번쩍임	Screen Shake · Flash	画面の揺れ・フラッシュ	画面震动·闪光	畫面震動·閃光	PDBoardPaint.cpp
+큰 글자	Large text	大きな文字	大字体	大字體	PDBoardPaint.cpp
 완성 연출	Completion cutscenes	完成演出	完成演出	完成演出	PDBoardPaint.cpp
 소리	Sound	サウンド	声音	聲音	PDBoardPaint.cpp
 효과음 볼륨	SFX Volume	効果音の音量	音效音量	音效音量	PDBoardPaint.cpp
@@ -1256,10 +1257,10 @@ P 또는 버튼: 계속 · 멈춘 동안에도 카드 놓기·합성은 된다	P
 조커 공방	Joker Workshop	ジョーカー工房	小丑工坊	小丑工坊	PDLangTable.inl
 다과회 초대장	Tea Party Invitation	お茶会の招待状	茶会请柬	茶會請柬	PDLangTable.inl
 연쇄 폭발	Chain Blast	連鎖爆発	连锁爆炸	連鎖爆炸	PDLangTable.inl
-스팀 통계 받기 실패 (%d), 다시 시도					PDSteam.cpp
-스팀에 없는 도전 과제 이름 %s (등록 전이거나 시험 앱 480)					PDSteam.cpp
-스팀 라이브러리: %s					PDSteam.cpp
-스팀 라이브러리 없음, 스팀 없이 진행					PDSteam.cpp
-스팀으로 다시 켭니다					PDSteam.cpp
-스팀 초기화 실패 (스팀이 꺼져 있거나 앱이 없음), 스팀 없이 진행					PDSteam.cpp
-스팀 연결: App %u, 언어 %s					PDSteam.cpp
+스팀 통계 받기 실패 (%d), 다시 시도					PDLangTable.inl
+스팀에 없는 도전 과제 이름 %s (등록 전이거나 시험 앱 480)					PDLangTable.inl
+스팀 라이브러리: %s					PDLangTable.inl
+스팀 라이브러리 없음, 스팀 없이 진행					PDLangTable.inl
+스팀으로 다시 켭니다					PDLangTable.inl
+스팀 초기화 실패 (스팀이 꺼져 있거나 앱이 없음), 스팀 없이 진행					PDLangTable.inl
+스팀 연결: App %u, 언어 %s					PDLangTable.inl

@@ -30,6 +30,10 @@ public:
 	virtual FReply OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override; // 잠금 해제 쪽 넘기기 (D-261), 트리 확대 (D-376)
 	virtual FReply OnTouchGesture(const FGeometry& MyGeometry, const FPointerEvent& GestureEvent) override; // 트랙패드 두 손가락 스크롤 (#195): 쪽 넘기기는 모아서 한 쪽씩, 확대는 움직인 만큼
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override; // 트리 끌기 끝 (D-376)
+	// 터치 (D-543, 스팀덱 화면): 탭 = 왼쪽 클릭 (손을 뗄 때), 누르고 있는 동안 = 마우스 올리기 (툴팁), 끌기 = 올린 채 옮기기 · 트리 옮기기. 손을 떼면 올리기를 끈다
+	virtual FReply OnTouchStarted(const FGeometry& MyGeometry, const FPointerEvent& TouchEvent) override;
+	virtual FReply OnTouchMoved(const FGeometry& MyGeometry, const FPointerEvent& TouchEvent) override;
+	virtual FReply OnTouchEnded(const FGeometry& MyGeometry, const FPointerEvent& TouchEvent) override;
 	virtual FReply OnAnalogValueChanged(const FGeometry& MyGeometry, const FAnalogInputEvent& InAnalogInputEvent) override; // 패드 스틱 · 트리거 (D-533, PDBoardPad.cpp)
 	virtual FCursorReply OnCursorQuery(const FGeometry& MyGeometry, const FPointerEvent& CursorEvent) const override; // 패드로 조작하는 동안은 윈도우 마우스 커서를 숨긴다 (D-533)
 
@@ -283,6 +287,7 @@ private:
 		int32 WindowMode = 2; // 0 창, 1 전체화면, 2 테두리 없는 전체화면 (기본, D-158)
 		bool bWorldFx = true; // 나이아가라 월드 이펙트
 		bool bShake = true;   // 화면 흔들림·번쩍임
+		bool bBigText = false; // 큰 글자 (D-542): 모든 글 12px 이상. 스팀덱에서 처음 켜면 켜짐
 		int32 Cine = 0;       // 완성 연출 (D-314): 0 전부 · 1 조커만 · 2 끔
 		bool bSound = true;
 		float Volume = 0.8f;
@@ -491,6 +496,10 @@ private:
 	FVector2D LastMouseScreen = FVector2D(-1.0, -1.0); // 진짜 마우스 위치 (Slate 가 합성해 보내는 제자리 마우스 이동은 패드 커서를 빼앗지 않게)
 	FVector2f PadL = FVector2f(0.f, 0.f), PadR = FVector2f(0.f, 0.f); // 왼쪽 · 오른쪽 스틱 (-1 ~ 1, 위 = +Y)
 	float PadStickT = 0.f;                   // 왼쪽 스틱을 민 시간 (가속)
+	FVector2f TouchFrom = FVector2f(0.f, 0.f); // 터치 (D-543): 누른 자리 · 시각 · 끌었나 · 손가락 번호
+	double TouchT0 = 0.0;
+	bool bTouchMoved = false;
+	int32 TouchId = -1;
 	bool bPadSnapping = false;               // 스틱을 놓은 뒤 칸 · 카드 가운데로 끌리는 중
 	void PointerMoved();                     // Mouse 가 바뀐 뒤: 메뉴 · 시작 화면 고른 줄, 판 HoverX/Y (마우스 · 패드 같이)
 	void SetPointer(FVector2f P, EPDInput Src);
