@@ -930,7 +930,7 @@ S로 넘기세요. 칵테일 칸은 5개예요	or press S to skip. You have 5 co
 조커/먹이	Jokers / Feed	ジョーカー/餌やり	小丑/喂食	小丑/餵食	PDBoardPaint.cpp
 합성 ×%d	Fuse ×%d	合成 ×%d	合成 ×%d	合成 ×%d	PDBoardPaint.cpp
 먹이 ×%d	Feed ×%d	餌 ×%d	可喂 ×%d	可餵 ×%d	PDBoardPaint.cpp
-족보끼리 맞닿을 경우, 개당 +%d%%	+%d%% per touching hand	役同士が隣接すると1つにつき +%d%%	牌型相邻时每个 +%d%%	牌型相鄰時每個 +%d%%	PDBoardPaint.cpp
+족보끼리 맞닿을 경우, 개당 +%d%%	+%d%% per touching hand	隣接する役1つにつき +%d%%	牌型相邻时每个 +%d%%	牌型相鄰時每個 +%d%%	PDBoardPaint.cpp
 잠깐 쉬어 가자 · 판은 그대로 멈춰 있다	Take a break · the board is paused	ひと休み · 盤面は止まっている	休息一下 · 棋盘已暂停	休息一下 · 棋盤已暫停	PDBoardPaint.cpp
 ↑↓ · Enter 또는 클릭   Esc: 닫기   (여는 동안 게임은 멈춘다)	↑↓ · Enter or click   Esc: close   (game is paused while open)	↑↓ · Enter かクリック   Esc: 閉じる   (開いている間ゲームは止まる)	↑↓ · Enter 或点击   Esc: 关闭   (打开期间游戏暂停)	↑↓ · Enter 或點擊   Esc: 關閉   (打開期間遊戲暫停)	PDBoardPaint.cpp
 언어	Language	言語	语言	語言	PDBoardPaint.cpp
@@ -983,7 +983,7 @@ Tab · Esc · 오른쪽 클릭: 닫기    ←→: 탭    만들 수 있는 조�
 한국어	한국어	한국어	한국어	한국어	PDLang.cpp
 R3 · B: 닫기    LB · RB: 탭    A: 만들 수 있는 조커 누르기	R3 · B: close    LB · RB: tabs    A: make a ready joker	R3 · B: 閉じる    LB · RB: タブ    A: 作成可能なジョーカーを作る	R3 · B: 关闭    LB · RB: 标签    A: 制作可制作的小丑	R3 · B: 關閉    LB · RB: 分頁    A: 製作可製作的小丑	PDLangTable.inl
 칵테일 60종을 모두 연다	Unlock all 60 cocktails	カクテル60種をすべて解放する	解锁全部60种鸡尾酒	解鎖全部60種雞尾酒	PDLangTable.inl
-서로 다른 조커 둘이 판에 있으면 상위 조커 (★ 대표 11종은 둘 다 조커 레벨 10)	Two different jokers anywhere on the board make an upper joker (★ 11 signatures need both at joker level 10)	異なるジョーカー2枚が盤上にあれば上位ジョーカー (★代表11種は両方ジョーカーレベル10)	盘面上有两张不同的小丑即成高级小丑 (★代表11种需两张都到小丑等级10)	盤面上有兩張不同的小丑即成高級小丑 (★代表11種需兩張都到小丑等級10)	PDLangTable.inl
+서로 다른 조커 둘이 판에 있으면 상위 조커 (★ 대표 11종은 둘 다 조커 레벨 10)	Two different jokers on the board make an upper joker (★ 11 signatures: both at Lv10)	異なるジョーカー2枚が盤上にあれば上位ジョーカー (★代表11種は両方ジョーカーレベル10)	盘面上有两张不同的小丑即成高级小丑 (★代表11种需两张都到小丑等级10)	盤面上有兩張不同的小丑即成高級小丑 (★代表11種需兩張都到小丑等級10)	PDLangTable.inl
 상위 조커 위력 배율 ×1.5 → ×2.2 / 기본 조커 지휘 없음	Upper Joker power multiplier ×1.5 → ×2.2 / basic jokers lose their command	上位ジョーカー威力倍率 ×1.5 → ×2.2 / 基本ジョーカーの指揮なし	上位小丑威力倍率 ×1.5 → ×2.2 / 基本小丑没有指挥	上位小丑威力倍率 ×1.5 → ×2.2 / 基本小丑沒有指揮	PDLangTable.inl
 상위 조커 위력 +%d%%, 조건 조커 레벨 10 → 7	Upper Joker power +%d%%, required Joker Level 10 → 7	上位ジョーカー威力 +%d%%、条件ジョーカーレベル 10 → 7	上位小丑威力 +%d%%，所需小丑等级 10 → 7	上位小丑威力 +%d%%，所需小丑等級 10 → 7	PDLangTable.inl
 %s ×2 → %s (위력 ×%s, Lv 높은 쪽, 경험치 0)	%s ×2 → %s (power ×%s, higher Lv, XP 0)	%s ×2 → %s (威力 ×%s, 高い方のLv, 経験値 0)	%s ×2 → %s (威力 ×%s, 取较高等级, 经验 0)	%s ×2 → %s (威力 ×%s, 取較高等級, 經驗 0)	PDLangTable.inl

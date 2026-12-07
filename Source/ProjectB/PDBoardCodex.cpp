@@ -427,7 +427,38 @@ void SPDBoardWidget::PaintCodexBook(FCanvas& C) const
 		if (bOn) C.Box(X - 2.f, Y0 + 3.f, W - 6.f, H - 6.f, Hex(TEXT("06060b"), 1.f)); // 고른 탭은 책 테와 이어진 듯 (경계선 가림)
 		C.Glow({FVector2f(X, Y0), FVector2f(X + W - 10.f, Y0), FVector2f(X + W, Y0 + 10.f), FVector2f(X + W, Y0 + H - 10.f), FVector2f(X + W - 10.f, Y0 + H), FVector2f(X, Y0 + H)}, WithAlpha(Col, bOn ? 1.f : 0.6f), bOn ? 1.8f : 1.2f, bOn ? 0.8f : 0.25f);
 		const float TabFs = CdxTabName[Tb][3] ? 12.f : 14.f, TabTw = FCanvas::Measure(TrS(CdxTabName[Tb]), FCanvas::Font(TabFs, true)).X; // 긴 번역(Achievements)은 줄여서 다 보이게
-		C.TextCentered(CdxTabName[Tb], X + W / 2.f + 2.f, Y0 + H / 2.f, bOn ? FLinearColor::White : Fg, TabTw > W - 10.f ? FMath::Max(8.f, TabFs * (W - 10.f) / TabTw) : TabFs, true, W - 6.f);
+		const FString TabS = TrS(CdxTabName[Tb]);
+		const FLinearColor TabC = bOn ? FLinearColor::White : Fg;
+		if (GPDMinTextPx > 0.f && FCanvas::Measure(TabS, FCanvas::Font(GPDMinTextPx, true)).X > W - 6.f && TabS.Len() > 3)
+		{ // 큰 글자 (#267): 탭이 좁아 한 줄에 안 들어가면 두 줄. 띄어쓰기에서, 없으면 가운데서 (라틴 글은 '-')
+			int32 Cut = INDEX_NONE;
+			for (int32 Ci = 1; Ci < TabS.Len() - 1; ++Ci)
+				if (TabS[Ci] == TEXT(' ') && (Cut == INDEX_NONE || FMath::Abs(Ci * 2 - TabS.Len()) < FMath::Abs(Cut * 2 - TabS.Len()))) Cut = Ci;
+			FString La, Lb;
+			if (Cut != INDEX_NONE) { La = TabS.Left(Cut); Lb = TabS.Mid(Cut + 1); }
+			else
+			{ // 가운데 ±3 안에서 고른다. 라틴: 모음 뒤 · 자음 앞 (Achieve-ments). 일·중: 한자 → 가나 경계 (上位/ジョーカー). 줄머리 금칙 (ー · 작은 가나 · 문장부호)
+				auto IsKana = [](TCHAR Ch) { return Ch >= 0x3040 && Ch <= 0x30FF; };
+				auto NoHead = [](TCHAR Ch) { return FString(TEXT("ーァィゥェォッャュョヮぁぃぅぇぉっゃゅょゎ、。・」』）!?.,")).Contains(FString(1, &Ch)); };
+				auto IsVowel = [](TCHAR Ch) { return FString(TEXT("aeiouyAEIOUY")).Contains(FString(1, &Ch)); };
+				const bool bLatin = TabS[0] < 128;
+				const int32 Mid = TabS.Len() / 2;
+				int32 BestScore = MAX_int32;
+				for (int32 Ci = FMath::Max(1, Mid - 3); Ci <= FMath::Min(TabS.Len() - 1, Mid + 3); ++Ci)
+				{
+					if (NoHead(TabS[Ci])) continue;
+					int32 Score = FMath::Abs(Ci * 2 - TabS.Len());
+					if (bLatin && !(IsVowel(TabS[Ci - 1]) && !IsVowel(TabS[Ci]))) Score += 20;
+					if (!bLatin && !(!IsKana(TabS[Ci - 1]) && IsKana(TabS[Ci]))) Score += 20;
+					if (Score <= BestScore) { BestScore = Score; Cut = Ci; } // 같으면 뒤쪽 (Achieve-ments)
+				}
+				if (Cut == INDEX_NONE) Cut = (TabS.Len() + 1) / 2;
+				La = TabS.Left(Cut); Lb = TabS.Mid(Cut); if (bLatin) La += TEXT("-");
+			}
+			C.TextCentered(La, X + W / 2.f + 2.f, Y0 + H / 2.f - 8.f, TabC, TabFs, true, W - 6.f);
+			C.TextCentered(Lb, X + W / 2.f + 2.f, Y0 + H / 2.f + 8.f, TabC, TabFs, true, W - 6.f);
+		}
+		else C.TextCentered(CdxTabName[Tb], X + W / 2.f + 2.f, Y0 + H / 2.f, TabC, TabTw > W - 10.f ? FMath::Max(8.f, TabFs * (W - 10.f) / TabTw) : TabFs, true, W - 6.f);
 	}
 	// 책등
 	const float Land = FMath::Clamp(1.f - (Clock - CdxLandT) / 0.15f, 0.f, 1.f); // 장이 내려앉으면 한 번 빛남

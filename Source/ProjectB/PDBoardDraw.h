@@ -1700,7 +1700,10 @@ struct SPDBoardWidget::FCanvas
 	}
 	static FSlateFontInfo Font(float Px, bool bBold)
 	{
-		Px = FMath::Max(Px, GPDMinTextPx); // 큰 글자 (D-542): 켜면 모든 글이 이 크기 이상. 재기 · 그리기가 같은 Font 를 쓰므로 칸 맞추기(MaxW)도 같이 따라온다
+		return FontRaw(FMath::Max(Px, GPDMinTextPx), bBold); // 큰 글자 (D-542): 켜면 모든 글이 이 크기 이상. 재기 · 그리기가 같은 Font 를 쓰므로 칸 맞추기(MaxW)도 같이 따라온다
+	}
+	static FSlateFontInfo FontRaw(float Px, bool bBold)
+	{
 		// Slate 글자 크기는 포인트(96 DPI) 단위. 웹 캔버스 px 크기 x 0.75
 		return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", FMath::Max(1, FMath::RoundToInt(Px * 0.75f)));
 	}
@@ -1716,6 +1719,8 @@ struct SPDBoardWidget::FCanvas
 		if (MaxW <= 0.f || Sz.X <= MaxW) return;
 		F = Font(FMath::Max(Px * 0.7f, Px * MaxW / Sz.X), bBold);
 		Sz = Measure(S, F);
+		// 큰 글자 (#267): 하한 크기로도 넘치면 자르기 전에 한 단계(12 → 약 10.7px)만 더 줄인다. 잘린 글보다 조금 작은 글이 낫다
+		if (Sz.X > MaxW && GPDMinTextPx > 0.f) { F = FontRaw(GPDMinTextPx * 0.875f, bBold); Sz = Measure(S, F); }
 		FString Base = S;
 		while (Sz.X > MaxW && Base.Len() > 1)
 		{
