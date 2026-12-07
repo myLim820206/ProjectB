@@ -113,6 +113,7 @@ void SPDBoardWidget::LayoutCheckEnd(FCanvas& C) const
 		}
 	}
 	if (!GPDLayout.bOn) { bFresh = true; return; }
+	if (GPDLayout.bQuiet) return; // 로그만 (촬영용)
 	// 찾은 곳: 빨간 테두리 (둘이 부딪히면 둘 다, 사이를 잇는 선)
 	const FLinearColor Red(1.f, 0.15f, 0.2f, 0.95f);
 	for (const FPDLayoutCheck::FHit& H : GPDLayout.Hits)

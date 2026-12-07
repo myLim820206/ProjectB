@@ -355,7 +355,7 @@ static const TCHAR* const PDLangRows[][5] = {
 	{TEXT("고른 문양 13장을 덱에 더한다 · 칸을 안 씀 (판에 3번까지)"), TEXT("Add 13 cards of a chosen suit to the deck · uses no slot (up to 3 per run)"), TEXT("選んだスート13枚をデッキに加える · 枠を使わない (1回のランで3回まで)"), TEXT("向牌库加入所选花色13张 · 不占栏位 (每局最多3次)"), TEXT("向牌庫加入所選花色13張 · 不佔欄位 (每局最多3次)")},
 	{TEXT("다른 문양 13장을 고른 문양으로 · 칸을 안 씀"), TEXT("Turn 13 other-suit cards into a chosen suit · uses no slot"), TEXT("他のスート13枚を選んだスートに · 枠を使わない"), TEXT("将其他花色13张变为所选花色 · 不占栏位"), TEXT("將其他花色13張變為所選花色 · 不佔欄位")},
 	{TEXT("장미 칠하는 정원사"), TEXT("The Rose Painters"), TEXT("バラを塗る庭師"), TEXT("涂玫瑰的园丁"), TEXT("塗玫瑰的園丁")},
-	{TEXT("트위들덤과 트위들디"), TEXT("Tweedledum and Tweedledee"), TEXT("トゥイードルダムとトゥイードルディー"), TEXT("叮当兄和叮当弟"), TEXT("叮噹兄和叮噹弟")},
+	{TEXT("트위들덤과 트위들디"), TEXT("Tweedledum and Tweedledee"), TEXT("トゥイードル兄弟"), TEXT("叮当兄和叮当弟"), TEXT("叮噹兄和叮噹弟")},
 	{TEXT("도도새"), TEXT("The Dodo"), TEXT("ドードー"), TEXT("渡渡鸟"), TEXT("渡渡鳥")},
 	{TEXT("애벌레"), TEXT("The Caterpillar"), TEXT("イモムシ"), TEXT("毛毛虫"), TEXT("毛毛蟲")},
 	{TEXT("공작부인"), TEXT("The Duchess"), TEXT("公爵夫人"), TEXT("公爵夫人"), TEXT("公爵夫人")},
