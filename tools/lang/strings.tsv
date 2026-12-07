@@ -357,7 +357,7 @@ J 타워 공격력 +80%	J tower damage +80%	J タワー攻撃力 +80%	J 塔攻�
 고른 문양 13장을 덱에 더한다 · 칸을 안 씀 (판에 3번까지)	Add 13 cards of a chosen suit to the deck · uses no slot (up to 3 per run)	選んだスート13枚をデッキに加える · 枠を使わない (1回のランで3回まで)	向牌库加入所选花色13张 · 不占栏位 (每局最多3次)	向牌庫加入所選花色13張 · 不佔欄位 (每局最多3次)	PDBoardDraw.h
 다른 문양 13장을 고른 문양으로 · 칸을 안 씀	Turn 13 other-suit cards into a chosen suit · uses no slot	他のスート13枚を選んだスートに · 枠を使わない	将其他花色13张变为所选花色 · 不占栏位	將其他花色13張變為所選花色 · 不佔欄位	PDBoardDraw.h
 장미 칠하는 정원사	The Rose Painters	バラを塗る庭師	涂玫瑰的园丁	塗玫瑰的園丁	PDBoardDraw.h
-트위들덤과 트위들디	Tweedledum and Tweedledee	トゥイードルダムとトゥイードルディー	叮当兄和叮当弟	叮噹兄和叮噹弟	PDBoardDraw.h
+트위들덤과 트위들디	Tweedledum and Tweedledee	トゥイードル兄弟	叮当兄和叮当弟	叮噹兄和叮噹弟	PDBoardDraw.h
 도도새	The Dodo	ドードー	渡渡鸟	渡渡鳥	PDBoardDraw.h
 애벌레	The Caterpillar	イモムシ	毛毛虫	毛毛蟲	PDBoardDraw.h
 공작부인	The Duchess	公爵夫人	公爵夫人	公爵夫人	PDBoardDraw.h

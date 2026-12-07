@@ -935,6 +935,7 @@ struct FPDLayoutCheck
 	struct FSeg { FVector2f A, B; };
 	struct FHit { FR A, B; bool bTwo = false; };
 	bool bOn = false, bCap = false;
+	bool bQuiet = false; // -pdlayoutquiet: 로그만 쓰고 빨간 테두리 · 안내 띠는 안 그린다 (언어별 촬영본을 깨끗하게)
 	double NextAt = 0.0;
 	TArray<FTxt> Texts;
 	TArray<FPanel> Panels;

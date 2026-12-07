@@ -446,7 +446,8 @@ void SPDBoardWidget::LoadUserData()
 	if (FParse::Param(FCommandLine::Get(), TEXT("pdunlock")) && !PD::DemoBuild) DevModesOpen = 0xF; // 시험용: 모드 모두 열기 (데모에서는 안 됨). 진짜 ModesCleared 는 그대로라 클리어 업적 · 목표 칵테일이 생기지 않는다 (#222)
 #if !UE_BUILD_SHIPPING
 	if (FParse::Param(FCommandLine::Get(), TEXT("pdsettings"))) bSettings = true; // 시험용: 환경 설정 창을 연 채 시작 (화면 찍어 보기, D-393)
-	if (FParse::Param(FCommandLine::Get(), TEXT("pdlayout"))) GPDLayout.bOn = true; // 시험용: 레이아웃 검사 (F2, D-365)를 켠 채 시작 → Saved/Logs/PDLayout.log (언어별 자동 촬영과 같이)
+	if (FParse::Param(FCommandLine::Get(), TEXT("pdlayout"))) GPDLayout.bOn = true;
+	if (FParse::Param(FCommandLine::Get(), TEXT("pdlayoutquiet"))) GPDLayout.bOn = GPDLayout.bQuiet = true; // 시험용: 레이아웃 검사 로그만, 화면에는 안 그림 (언어별 촬영) // 시험용: 레이아웃 검사 (F2, D-365)를 켠 채 시작 → Saved/Logs/PDLayout.log (언어별 자동 촬영과 같이)
 #endif
 #endif
 }
@@ -787,6 +788,19 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 					{
 						Game.Enemies.clear(); Game.Phase = EPDPhase::Reward; Game.Rewards = Game.RollRewards();
 						if (Game.Rewards.size() >= 2) { Game.Rewards[0] = {true, (int32)EPDCharm::DoubleShot}; Game.Rewards[1] = {true, (int32)EPDCharm::Blend}; }
+					}
+					// 창 장면 (언어별 글자 확인, 12/7): title · modesel · upg · unlockN · codexN · tree · menu. 숫자 = 탭, 뒤에 pN = 쪽 (예: unlock2p1)
+					{
+						auto Num = [](const TCHAR* Key, int32& Out) { const int32 KL = FCString::Strlen(Key); int32 I = QaScene.Len() - KL; while (I >= 0 && QaScene.Mid(I, KL) != Key) --I; if (I < 0) return false; Out = FCString::Atoi(*QaScene.Mid(I + FCString::Strlen(Key))); return true; };
+						int32 T = 0, Pg = 0;
+						const bool bPg = Num(TEXT("p"), Pg);
+						if (QaScene.Contains(TEXT("title")) || QaScene.Contains(TEXT("modesel")) || QaScene.Contains(TEXT("upg")) || QaScene.Contains(TEXT("unlock"))) { Game.Enemies.clear(); Game.Phase = EPDPhase::Title; }
+						if (QaScene.Contains(TEXT("modesel"))) bModeSel = true;
+						if (QaScene.Contains(TEXT("upg"))) bUpg = true;
+						if (Num(TEXT("unlock"), T)) { CdxOpen(FMath::Clamp(T, 0, 2), true); if (bPg) UnlockPage = FMath::Max(0, Pg); }
+						if (Num(TEXT("codex"), T)) { CdxOpen(FMath::Clamp(T, 0, 3)); if (bPg) UnlockPage = FMath::Max(0, Pg); }
+						if (QaScene.Contains(TEXT("tree"))) bTree = true;
+						if (QaScene.Contains(TEXT("menu"))) { bMenu = true; MenuSel = 0; }
 					}
 					if (QaScene.Contains(TEXT("craft"))) // 조커 만들기 안내 줄 (D-540): 목록 모드. craftpick = 만들 수 있는 첫 조커를 고르고 추천 재료 칸에 마우스 (툴팁 "클릭: 재료로 고르기")
 					{
