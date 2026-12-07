@@ -1960,6 +1960,7 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 			for (const auto& KV : PowerList) if (KV.first == It->first) Pw = KV.second;
 			const FString PowLine = TrF(TEXT("위력 %s/초 (판의 %d%%)"), *ShortNum(Pw), PowerSum > 0.f ? FMath::RoundToInt(Pw / PowerSum * 100.f) : 0);
 			const FLinearColor PowCol = Hex(TEXT("9cffb0"));
+			const float TipK = GPDMinTextPx > 0.f ? 1.36f : 1.f; // 큰 글자면 타워 툴팁을 넓힌다 (#267)
 			// 툴팁 자리 (D-150): 칸의 오른쪽·왼쪽·위·아래·대각선 중 판 안에서 이름표·버튼·그 칸을 가장 덜 가리는 곳
 			auto PlaceTip = [&](float TW, float TH) {
 				const FVector2f C0 = CellPx((float)HoverX, (float)HoverY);
@@ -2096,55 +2097,55 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 			{
 				const bool bStar = HasStarSkill(T.Joker); // ★ 레벨 스킬 두 줄 (D-517)
 				const float SkH = bStar ? 2.f * 28.f + 28.f : 0.f; // + 여왕의 낙인 (D-522)
-				const float SynH = SynLines(false, 0.f, 0.f, 226.f) * 16.f + SkH;
-				const FVector2f Pj = PlaceTip(246.f, 140.f + SynH);
+				const float SynH = SynLines(false, 0.f, 0.f, (226.f * TipK)) * 16.f + SkH;
+				const FVector2f Pj = PlaceTip((246.f * TipK), 140.f + SynH);
 				const float JX = Pj.X, JY = Pj.Y;
-				F.Box(JX, JY, 246.f, 140.f + SynH, Hex(TEXT("06060b"), 0.94f));
-				F.Glow(FCanvas::RoundRectPoints(JX, JY, 246.f, 140.f + SynH, RadSmall), JokerPink, 1.2f, 0.4f);
-				SynLines(true, JX + 10.f, JY + 150.f + SkH, 226.f);
+				F.Box(JX, JY, (246.f * TipK), 140.f + SynH, Hex(TEXT("06060b"), 0.94f));
+				F.Glow(FCanvas::RoundRectPoints(JX, JY, (246.f * TipK), 140.f + SynH, RadSmall), JokerPink, 1.2f, 0.4f);
+				SynLines(true, JX + 10.f, JY + 150.f + SkH, (226.f * TipK));
 				if (bStar)
 				{
 					const int32 Tier = StarSkillTier(T, &G.Mods);
-					F.Text(StarBrandLine(G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 150.f, JokerPink, 10.f, 0, true, 226.f);
+					F.Text(StarBrandLine(G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 150.f, JokerPink, 10.f, 0, true, (226.f * TipK));
 					for (int32 K = 1; K <= 2; ++K)
-						F.Text(StarSkillLine(T.Joker - UpperBase, K, Tier >= K, G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 178.f + (K - 1) * 28.f, Tier >= K ? Hex(TEXT("ffd96a")) : Hex(TEXT("6a7286")), 10.f, 0, Tier >= K, 226.f);
+						F.Text(StarSkillLine(T.Joker - UpperBase, K, Tier >= K, G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 178.f + (K - 1) * 28.f, Tier >= K ? Hex(TEXT("ffd96a")) : Hex(TEXT("6a7286")), 10.f, 0, Tier >= K, (226.f * TipK));
 				}
-				F.Text(JokerTitle(T.Joker), JX + 10.f, JY + 18.f, IsUpperJoker(T.Joker) ? Gold : JokerPink, 12.f, 0, true, 226.f);
-				F.Text(PowLine, JX + 10.f, JY + 36.f, PowCol, 11.f, 0, true, 226.f);
+				F.Text(JokerTitle(T.Joker), JX + 10.f, JY + 18.f, IsUpperJoker(T.Joker) ? Gold : JokerPink, 12.f, 0, true, (226.f * TipK));
+				F.Text(PowLine, JX + 10.f, JY + 36.f, PowCol, 11.f, 0, true, (226.f * TipK));
 				// 조커도 공격력·연사·치명·사거리 (D-187): 일반 타워 툴팁과 같은 두 줄
-				F.Text(TrF(TEXT("공격력 %.0f · 초당 %.1f발 · 치명 %.0f%% ×%.2f"), St.Dmg, St.Rate, St.Crit * 100.f, St.CritMult), JX + 10.f, JY + 54.f, Fg, 11.f, 0, false, 226.f);
-				F.Text(TrF(TEXT("사거리 %.1f%s%s"), St.Range, St.Splash > 0.f ? *TrF(TEXT(" · 범위 %.1f"), St.Splash) : TEXT(""), St.Slow > 0.f ? Tr(TEXT(" · 둔화")) : TEXT("")), JX + 10.f, JY + 70.f, Grey, 11.f, 0, false, 226.f);
-				F.Text(JokerAbility(T.Joker), JX + 10.f, JY + 86.f, Fg, 10.f, 0, false, 226.f);
-				F.Text(JokerCommand(T.Joker), JX + 10.f, JY + 102.f, Gold, 10.f, 0, false, 226.f);
-				if (!PickHint.IsEmpty()) F.Text(PickHint, JX + 10.f, JY + 118.f, PickHintCol, 10.f, 0, true, 226.f); // 고르기 모드 (D-540)
-				else F.Text(PadUi() ? TrF(TEXT("{A}: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)"), JokerKillXp, JokerBossXp) : TrF(TEXT("클릭: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)"), JokerKillXp, JokerBossXp), JX + 10.f, JY + 118.f, Grey, 10.f, 0, false, 226.f);
+				F.Text(TrF(TEXT("공격력 %.0f · 초당 %.1f발 · 치명 %.0f%% ×%.2f"), St.Dmg, St.Rate, St.Crit * 100.f, St.CritMult), JX + 10.f, JY + 54.f, Fg, 11.f, 0, false, (226.f * TipK));
+				F.Text(TrF(TEXT("사거리 %.1f%s%s"), St.Range, St.Splash > 0.f ? *TrF(TEXT(" · 범위 %.1f"), St.Splash) : TEXT(""), St.Slow > 0.f ? Tr(TEXT(" · 둔화")) : TEXT("")), JX + 10.f, JY + 70.f, Grey, 11.f, 0, false, (226.f * TipK));
+				F.Text(JokerAbility(T.Joker), JX + 10.f, JY + 86.f, Fg, 10.f, 0, false, (226.f * TipK));
+				F.Text(JokerCommand(T.Joker), JX + 10.f, JY + 102.f, Gold, 10.f, 0, false, (226.f * TipK));
+				if (!PickHint.IsEmpty()) F.Text(PickHint, JX + 10.f, JY + 118.f, PickHintCol, 10.f, 0, true, (226.f * TipK)); // 고르기 모드 (D-540)
+				else F.Text(PadUi() ? TrF(TEXT("{A}: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)"), JokerKillXp, JokerBossXp) : TrF(TEXT("클릭: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)"), JokerKillXp, JokerBossXp), JX + 10.f, JY + 118.f, Grey, 10.f, 0, false, (226.f * TipK));
 				F.Text(T.JLevel >= JokerMaxLevel ? TrF(TEXT("조커 레벨 %d (최대) · 위력 +%d%%"), T.JLevel, FMath::RoundToInt((T.JLevel - 1) * JokerLevelDmg * 100.f))
 					: TrF(TEXT("조커 레벨 %d · 경험치 %.0f/%.0f · 위력 +%d%%%s"), T.JLevel, T.JXp, JokerXpNeed(T.JLevel), FMath::RoundToInt((T.JLevel - 1) * JokerLevelDmg * 100.f), T.JLevel >= JokerUpLevel ? Tr(TEXT(" · 강화")) : TEXT("")),
-					JX + 10.f, JY + 134.f, JokerPink, 10.f, 0, false, 226.f);
+					JX + 10.f, JY + 134.f, JokerPink, 10.f, 0, false, (226.f * TipK));
 			}
 			else
 			{
 			const float BH0 = (T.Level >= 2 ? 92.f : 76.f) + 16.f; // + 판매 안내 줄 (D-221)
-			const float BH = BH0 + SynLines(false, 0.f, 0.f, 220.f) * 16.f;
-			const FVector2f P = PlaceTip(240.f, BH);
+			const float BH = BH0 + SynLines(false, 0.f, 0.f, (220.f * TipK)) * 16.f;
+			const FVector2f P = PlaceTip((240.f * TipK), BH);
 			const float BX = P.X, BYp = P.Y;
-			F.Box(BX, BYp, 240.f, BH, Hex(TEXT("06060b"), 0.94f));
-			F.Glow(FCanvas::RoundRectPoints(BX, BYp, 240.f, BH, RadSmall), SuitColor(T.Card.Suit), 1.2f, 0.4f);
+			F.Box(BX, BYp, (240.f * TipK), BH, Hex(TEXT("06060b"), 0.94f));
+			F.Glow(FCanvas::RoundRectPoints(BX, BYp, (240.f * TipK), BH, RadSmall), SuitColor(T.Card.Suit), 1.2f, 0.4f);
 			{ // 합성 타워는 어떤 족보로 만들었는지 (D-172): "6 폭발 · 원 페어 Lv2"
 				const FString CardName = T.Card.IsWild() ? FString(Tr(TEXT("와일드"))) : RankText(T.Card.Rank);
 				const FString Title = T.Level >= 2 && T.FuseHand >= 0 && T.FuseHand < (int32)EPDHand::Count
 					? TrF(TEXT("%s %s · %s Lv%d"), *CardName, SuitName(T.Card.Suit), HandName((EPDHand)T.FuseHand), T.Level)
 					: TrF(TEXT("%s %s · 합성 레벨 %d"), *CardName, SuitName(T.Card.Suit), T.Level);
-				F.Text(Title, BX + 10.f, BYp + 18.f, SuitColor(T.Card.Suit), 12.f, 0, true, 220.f);
+				F.Text(Title, BX + 10.f, BYp + 18.f, SuitColor(T.Card.Suit), 12.f, 0, true, (220.f * TipK));
 			}
-			F.Text(PowLine, BX + 10.f, BYp + 36.f, PowCol, 11.f, 0, true, 220.f);
-			F.Text(TrF(TEXT("공격력 %.0f · 초당 %.1f발 · 치명 %.0f%% ×%.2f"), St.Dmg, St.Rate, St.Crit * 100.f, St.CritMult), BX + 10.f, BYp + 54.f, Fg, 11.f, 0, false, 220.f);
-			F.Text(TrF(TEXT("사거리 %.1f%s%s"), St.Range, St.Splash > 0.f ? *TrF(TEXT(" · 범위 %.1f"), St.Splash) : TEXT(""), St.Slow > 0.f ? Tr(TEXT(" · 둔화")) : TEXT("")), BX + 10.f, BYp + 70.f, Grey, 11.f, 0, false, 220.f);
-			if (T.Level >= 2) F.Text(TrF(TEXT("특성 공격 ×%.1f 연사 ×%.1f"), T.TDmg, T.TRate), BX + 10.f, BYp + 86.f, Gold, 10.f, 0, false, 220.f);
+			F.Text(PowLine, BX + 10.f, BYp + 36.f, PowCol, 11.f, 0, true, (220.f * TipK));
+			F.Text(TrF(TEXT("공격력 %.0f · 초당 %.1f발 · 치명 %.0f%% ×%.2f"), St.Dmg, St.Rate, St.Crit * 100.f, St.CritMult), BX + 10.f, BYp + 54.f, Fg, 11.f, 0, false, (220.f * TipK));
+			F.Text(TrF(TEXT("사거리 %.1f%s%s"), St.Range, St.Splash > 0.f ? *TrF(TEXT(" · 범위 %.1f"), St.Splash) : TEXT(""), St.Slow > 0.f ? Tr(TEXT(" · 둔화")) : TEXT("")), BX + 10.f, BYp + 70.f, Grey, 11.f, 0, false, (220.f * TipK));
+			if (T.Level >= 2) F.Text(TrF(TEXT("특성 공격 ×%.1f 연사 ×%.1f"), T.TDmg, T.TRate), BX + 10.f, BYp + 86.f, Gold, 10.f, 0, false, (220.f * TipK));
 			{ int32 NF = 0; for (int32 Si = 0; Si < (int32)G.Synergies.size(); ++Si) if (G.CanFuse(Si)) { const std::vector<int> FC = G.Synergies[Si].Cells; NF += std::find(FC.begin(), FC.end(), It->first) != FC.end(); } // 합성 줄 수만 (메뉴 전체를 만들면 비싸다)
-				if (!PickHint.IsEmpty()) F.Text(PickHint, BX + 10.f, BYp + BH0 - 6.f, PickHintCol, 10.f, 0, true, 220.f); // 고르기 모드 (D-540)
-				else F.Text(PadUi() ? TrF(TEXT("{A}: 메뉴 (합성 %d · 판매 +%d 경험치)"), NF, G.SellPrice(It->first)) : TrF(TEXT("클릭: 메뉴 (합성 %d · 판매 +%d 경험치)"), NF, G.SellPrice(It->first)), BX + 10.f, BYp + BH0 - 6.f, Hex(TEXT("8a94a6")), 9.f, 0, false, 220.f); } // D-312 ⑤
-			SynLines(true, BX + 10.f, BYp + BH0 + 10.f, 220.f);
+				if (!PickHint.IsEmpty()) F.Text(PickHint, BX + 10.f, BYp + BH0 - 6.f, PickHintCol, 10.f, 0, true, (220.f * TipK)); // 고르기 모드 (D-540)
+				else F.Text(PadUi() ? TrF(TEXT("{A}: 메뉴 (합성 %d · 판매 +%d 경험치)"), NF, G.SellPrice(It->first)) : TrF(TEXT("클릭: 메뉴 (합성 %d · 판매 +%d 경험치)"), NF, G.SellPrice(It->first)), BX + 10.f, BYp + BH0 - 6.f, Hex(TEXT("8a94a6")), 9.f, 0, false, (220.f * TipK)); } // D-312 ⑤
+			SynLines(true, BX + 10.f, BYp + BH0 + 10.f, (220.f * TipK));
 			}
 		}
 	}
@@ -2696,7 +2697,9 @@ void SPDBoardWidget::PaintScreens(FCanvas& C) const
 				if (bOver)
 				{
 					DescLs.Reset();
-					const bool bWords = DescS.Contains(TEXT(" "));
+					bool bHan = false; // 일·중(가나·한자)은 띄어쓰기가 있어도 글자 단위 (#267: 일본어 한 낱말이 한 줄보다 길다)
+					for (const TCHAR Ch : DescS) bHan = bHan || (Ch >= 0x3040 && Ch <= 0x30FF) || (Ch >= 0x4E00 && Ch <= 0x9FFF);
+					const bool bWords = DescS.Contains(TEXT(" ")) && !bHan;
 					FString Line;
 					for (int32 Ci = 0; Ci < DescS.Len();)
 					{
