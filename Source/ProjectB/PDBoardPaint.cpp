@@ -2013,9 +2013,18 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 				if (It != G.Towers.end())
 				{
 					const FPDEffects& E = It->second.Eff;
-					if (bDraw) F.Text(TrF(TEXT("이 타워에 적용: 공격 ×%.2f · 연사 ×%.2f · 사거리 ×%.2f%s"), E.Dmg, E.Rate, E.Range, E.Splash > 0.f ? *TrF(TEXT(" · 범위 %.1f"), E.Splash) : TEXT("")),
-						X0, Y0 + Lines * 16.f, Gold, 10.f, 0, true, W);
-					++Lines;
+					const FString Ap = TrF(TEXT("이 타워에 적용: 공격 ×%.2f · 연사 ×%.2f · 사거리 ×%.2f%s"), E.Dmg, E.Rate, E.Range, E.Splash > 0.f ? *TrF(TEXT(" · 범위 %.1f"), E.Splash) : TEXT(""));
+					// 큰 글자 (#267): 한 줄에 안 들어가면 가운데 가까운 ' · ' 에서 두 줄 (점은 뺌)
+					int32 ApCut = INDEX_NONE;
+					if (FCanvas::Measure(Ap, FCanvas::Font(10.f, true)).X > W)
+						for (int32 Ci = 1; Ci + 3 < Ap.Len(); ++Ci)
+							if (Ap.Mid(Ci, 3) == TEXT(" · ") && (ApCut == INDEX_NONE || FMath::Abs(Ci * 2 - Ap.Len()) < FMath::Abs(ApCut * 2 - Ap.Len()))) ApCut = Ci;
+					if (ApCut == INDEX_NONE) { if (bDraw) F.Text(Ap, X0, Y0 + Lines * 16.f, Gold, 10.f, 0, true, W); ++Lines; }
+					else
+					{
+						if (bDraw) { F.Text(Ap.Left(ApCut), X0, Y0 + Lines * 16.f, Gold, 10.f, 0, true, W); F.Text(Ap.Mid(ApCut + 3), X0 + 10.f, Y0 + (Lines + 1) * 16.f, Gold, 10.f, 0, true, W - 10.f); }
+						Lines += 2;
+					}
 				}
 				return Lines;
 			};
@@ -2700,8 +2709,34 @@ void SPDBoardWidget::PaintScreens(FCanvas& C) const
 					bool bHan = false; // 일·중(가나·한자)은 띄어쓰기가 있어도 글자 단위 (#267: 일본어 한 낱말이 한 줄보다 길다)
 					for (const TCHAR Ch : DescS) bHan = bHan || (Ch >= 0x3040 && Ch <= 0x30FF) || (Ch >= 0x4E00 && Ch <= 0x9FFF);
 					const bool bWords = DescS.Contains(TEXT(" ")) && !bHan;
+					if (bHan)
+					{ // 일·중: 글자씩 채우다 넘치면 줄 안에서 끊을 자리를 고른다. ' · ' 구분(점은 빼고) > 、，。 뒤 > 그 글자 (줄머리 금칙: ー · 작은 가나 · 문장부호, 띄어쓰기 · '+숫자' 앞은 피함)
+						auto NoHead = [](TCHAR Ch) { return FString(TEXT("ーァィゥェォッャュョヮぁぃぅぇぉっゃゅょゎ、。，．・」』）)%!")).Contains(FString(1, &Ch)); };
+						FString Rest = DescS.TrimStartAndEnd();
+						while (!Rest.IsEmpty())
+						{
+							if (DescLs.Num() >= 2 || FCanvas::Measure(Rest, Df).X <= DW) { DescLs.Add(Rest); break; }
+							int32 K = 1; // Rest.Left(K) 가 들어가는 가장 긴 K
+							while (K < Rest.Len() && FCanvas::Measure(Rest.Left(K + 1), Df).X <= DW) ++K;
+							int32 Cut = INDEX_NONE, Skip = 0;
+							for (int32 Ci = K; Ci >= K * 2 / 5 && Cut == INDEX_NONE; --Ci) if (Ci + 2 <= Rest.Len() && Rest.Mid(Ci, 2) == TEXT(" ·")) { Cut = Ci; Skip = 2; } // ' · ' 앞에서 끊고 점은 버림
+							for (int32 Ci = K; Ci >= K / 2 && Cut == INDEX_NONE; --Ci) if (Ci > 0 && FString(TEXT("、，。")).Contains(FString(1, &Rest[Ci - 1]))) Cut = Ci;
+							auto Hira = [](TCHAR Ch) { return Ch >= 0x3041 && Ch <= 0x309F; };
+							for (int32 Ci = K; Ci >= K / 2 && Cut == INDEX_NONE; --Ci) if (Ci > 0 && Hira(Rest[Ci - 1]) && !Hira(Rest[Ci]) && Rest[Ci] != TEXT(' ') && !NoHead(Rest[Ci])) Cut = Ci; // 히라가나 → 한자·가타카나 경계 (デッキに/加える)
+							if (Cut == INDEX_NONE)
+							{
+								Cut = K;
+								auto Glued = [&](int32 Ci) { const TCHAR Nx = Ci + 1 < Rest.Len() ? Rest[Ci + 1] : TEXT(' '); return (Rest[Ci] == TEXT(' ') && (Nx == TEXT('+') || FChar::IsDigit(Nx))) || ((Rest[Ci] == TEXT('+') || FChar::IsDigit(Rest[Ci])) && (Rest[Ci - 1] == TEXT(' ') || Rest[Ci - 1] == TEXT('+') || FChar::IsDigit(Rest[Ci - 1]))); };
+								while (Cut > K / 2 && (NoHead(Rest[Cut]) || Glued(Cut))) --Cut;
+								while (Cut > K / 2 && Rest[Cut - 1] == TEXT(' ')) --Cut; // 'XX +1' 은 띄어쓰기 앞에서
+								if (Cut <= K / 2) Cut = K;
+							}
+							DescLs.Add(Rest.Left(Cut).TrimEnd());
+							Rest = Rest.Mid(Cut + Skip).TrimStart();
+						}
+					}
 					FString Line;
-					for (int32 Ci = 0; Ci < DescS.Len();)
+					for (int32 Ci = bHan ? DescS.Len() : 0; Ci < DescS.Len();)
 					{
 						int32 Cj = Ci + 1;
 						if (bWords) while (Cj < DescS.Len() && DescS[Cj - 1] != TEXT(' ')) ++Cj;
@@ -2723,7 +2758,7 @@ void SPDBoardWidget::PaintScreens(FCanvas& C) const
 			C.Lines(FCanvas::CirclePoints(FVector2f(TX + 12.f, TY + TH / 2.f), 3.f, 10), WithAlpha(Fg, 0.6f), 1.f);
 			C.TextCentered(R.bCharm ? CharmName(R.Id) : InstantName(R.Id), TX + TW / 2.f + 8.f, TY + 16.f, bHov ? HotCol(Fg) : Fg, 13.f, true, TW - 34.f);
 			for (int32 Li = 0; Li < DescLs.Num(); ++Li) C.TextCentered(DescLs[Li], TX + TW / 2.f + 8.f, TY + 34.f + Li * DescStep, Fg, 10.f, false, TW - 34.f);
-			C.TextCentered(FString::Printf(TEXT("%s  ·  %d"), R.bCharm ? Tr(TEXT("칵테일")) : Tr(TEXT("서비스")), I + 1), GX, TY + 78.f, R.bCharm ? Gold : Cyan, 10.f, true); // 꼬리표 높이와 상관없이 같은 줄
+			C.TextCentered(FString::Printf(TEXT("%s  ·  %d"), R.bCharm ? Tr(TEXT("칵테일")) : Tr(TEXT("서비스")), I + 1), GX, TY + FMath::Max(78.f, TH + 14.f), R.bCharm ? Gold : Cyan, 10.f, true); // 꼬리표 높이와 상관없이 같은 줄
 		}
 		if (SuitPickIdx >= 0 && SuitPickIdx < (int32)G.Rewards.size()) // 덱 칵테일 문양 고르기 (D-519): 칵테일을 따른 뒤 ♠ ♥ ♦ ♣ 넷 중 하나
 		{
