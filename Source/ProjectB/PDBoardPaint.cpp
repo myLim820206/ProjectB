@@ -1579,8 +1579,10 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 						const FVector2f C0 = CellPx((float)(K0 % Cols), (float)(K0 / Cols));
 						const bool bFusedPk = Pk.size() == 1 && G.Towers.count(K0) && G.Towers.at(K0).Level >= 2; // 합성 타워 재료: 아래 족보 이름 띠 위로 올린다
 						const float TY = C0.Y + CS - (bFusedPk ? 26.f : 13.f);
-						F.Box(C0.X + CS - 25.f, TY, 24.f, 12.f, Hex(TEXT("06060b"), 0.9f));
-						F.TextCentered(TEXT("추천"), C0.X + CS - 13.f, TY + 6.f, Gold, 8.f, true, 23.f);
+						const float RW = FMath::Max(24.f, FCanvas::MeasureKeys(TrS(TEXT("추천")), 8.f, true) + 4.f), RH = GPDMinTextPx > 0.f ? 16.f : 12.f; // 큰 글자 (D-542): 딱지를 글자만큼 키운다 (칸 안쪽으로)
+						const float RY = TY - (RH - 12.f);
+						F.Box(C0.X + CS - 1.f - RW, RY, RW, RH, Hex(TEXT("06060b"), 0.9f));
+						F.TextCentered(TEXT("추천"), C0.X + CS - 1.f - RW / 2.f, RY + RH / 2.f, Gold, 8.f, true, RW - 1.f);
 					}
 		// 합성 타워 재료에 기억한 족보 이름 (D-528): 카드 한 장이라 판만 봐서는 스트레이트 · 플러시 재료인지 알 수 없었다
 		if (J >= 0 && !bPreview)
@@ -2683,15 +2685,40 @@ void SPDBoardWidget::PaintScreens(FCanvas& C) const
 				for (int32 Ci = 0; Ci < DescS.Len(); ++Ci) if (DescS[Ci] == TEXT(' ') && (Cut < 0 || FMath::Abs(Ci - DescS.Len() / 2) < FMath::Abs(Cut - DescS.Len() / 2))) Cut = Ci;
 				if (Cut > 0) { Desc1 = DescS.Left(Cut); Desc2 = DescS.Mid(Cut + 1); }
 			}
-			const float TX = P.X, TY = RewardShelfY + 32.f, TW = RewardW, TH = Desc2.IsEmpty() ? 48.f : 60.f;
+			// 큰 글자 (D-542) · 긴 번역: 두 줄로 나눠도 넘치면 낱말(띄어쓰기 없으면 글자) 단위로 세 줄까지 채운다
+			TArray<FString> DescLs = {Desc1};
+			if (!Desc2.IsEmpty()) DescLs.Add(Desc2);
+			{
+				const FSlateFontInfo Df = FCanvas::Font(10.f, false);
+				const float DW = RewardW - 34.f;
+				bool bOver = false;
+				for (const FString& Dl : DescLs) bOver = bOver || FCanvas::Measure(Dl, Df).X > DW;
+				if (bOver)
+				{
+					DescLs.Reset();
+					const bool bWords = DescS.Contains(TEXT(" "));
+					FString Line;
+					for (int32 Ci = 0; Ci < DescS.Len();)
+					{
+						int32 Cj = Ci + 1;
+						if (bWords) while (Cj < DescS.Len() && DescS[Cj - 1] != TEXT(' ')) ++Cj;
+						const FString Piece = DescS.Mid(Ci, Cj - Ci);
+						if (!Line.IsEmpty() && FCanvas::Measure((Line + Piece).TrimEnd(), Df).X > DW && DescLs.Num() < 2) { DescLs.Add(Line.TrimEnd()); Line = Piece.TrimStart(); }
+						else Line += Piece;
+						Ci = Cj;
+					}
+					if (!Line.IsEmpty()) DescLs.Add(Line.TrimEnd());
+				}
+			}
+			const float DescStep = GPDMinTextPx > 0.f ? 14.f : 13.f;
+			const float TX = P.X, TY = RewardShelfY + 32.f, TW = RewardW, TH = 48.f + (DescLs.Num() - 1) * DescStep;
 			const FLinearColor TagC = R.bCharm ? Gold : Cyan; // 마우스 올림은 같은 색으로 밝아짐 (D-382, 예전 분홍)
 			const TArray<FVector2f> Tg = {FVector2f(TX, TY + TH / 2.f), FVector2f(TX + 14.f, TY), FVector2f(TX + TW, TY), FVector2f(TX + TW, TY + TH), FVector2f(TX + 14.f, TY + TH), FVector2f(TX, TY + TH / 2.f)};
 			C.Box(TX + 14.f, TY, TW - 14.f, TH, Hex(TEXT("06060b"), 0.9f));
 			C.Glow(Tg, TagC, bHov ? 1.8f : 1.4f, bHov ? 0.8f : 0.45f);
 			C.Lines(FCanvas::CirclePoints(FVector2f(TX + 12.f, TY + TH / 2.f), 3.f, 10), WithAlpha(Fg, 0.6f), 1.f);
 			C.TextCentered(R.bCharm ? CharmName(R.Id) : InstantName(R.Id), TX + TW / 2.f + 8.f, TY + 16.f, bHov ? HotCol(Fg) : Fg, 13.f, true, TW - 34.f);
-			C.TextCentered(Desc1, TX + TW / 2.f + 8.f, TY + 34.f, Fg, 10.f, false, TW - 34.f);
-			if (!Desc2.IsEmpty()) C.TextCentered(Desc2, TX + TW / 2.f + 8.f, TY + 47.f, Fg, 10.f, false, TW - 34.f);
+			for (int32 Li = 0; Li < DescLs.Num(); ++Li) C.TextCentered(DescLs[Li], TX + TW / 2.f + 8.f, TY + 34.f + Li * DescStep, Fg, 10.f, false, TW - 34.f);
 			C.TextCentered(FString::Printf(TEXT("%s  ·  %d"), R.bCharm ? Tr(TEXT("칵테일")) : Tr(TEXT("서비스")), I + 1), GX, TY + 78.f, R.bCharm ? Gold : Cyan, 10.f, true); // 꼬리표 높이와 상관없이 같은 줄
 		}
 		if (SuitPickIdx >= 0 && SuitPickIdx < (int32)G.Rewards.size()) // 덱 칵테일 문양 고르기 (D-519): 칵테일을 따른 뒤 ♠ ♥ ♦ ♣ 넷 중 하나
