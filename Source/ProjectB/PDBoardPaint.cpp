@@ -2703,7 +2703,8 @@ void SPDBoardWidget::PaintScreens(FCanvas& C) const
 						int32 Cj = Ci + 1;
 						if (bWords) while (Cj < DescS.Len() && DescS[Cj - 1] != TEXT(' ')) ++Cj;
 						const FString Piece = DescS.Mid(Ci, Cj - Ci);
-						if (!Line.IsEmpty() && FCanvas::Measure((Line + Piece).TrimEnd(), Df).X > DW && DescLs.Num() < 2) { DescLs.Add(Line.TrimEnd()); Line = Piece.TrimStart(); }
+						const bool bDot = Piece.TrimStartAndEnd() == TEXT("·"); // '·' 로 줄을 시작하지 않는다 (앞 줄 끝에 붙임)
+						if (!bDot && !Line.IsEmpty() && FCanvas::Measure((Line + Piece).TrimEnd(), Df).X > DW && DescLs.Num() < 2) { DescLs.Add(Line.TrimEnd()); Line = Piece.TrimStart(); }
 						else Line += Piece;
 						Ci = Cj;
 					}
