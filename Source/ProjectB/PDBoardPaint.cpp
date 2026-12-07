@@ -2682,7 +2682,7 @@ void SPDBoardWidget::PaintScreens(FCanvas& C) const
 			if (FCanvas::Measure(DescS, FCanvas::Font(10.f, false)).X > RewardW - 34.f)
 			{
 				int32 Cut = -1;
-				for (int32 Ci = 0; Ci < DescS.Len(); ++Ci) if (DescS[Ci] == TEXT(' ') && (Cut < 0 || FMath::Abs(Ci - DescS.Len() / 2) < FMath::Abs(Cut - DescS.Len() / 2))) Cut = Ci;
+				for (int32 Ci = 0; Ci < DescS.Len(); ++Ci) if (DescS[Ci] == TEXT(' ') && !(Ci + 1 < DescS.Len() && DescS[Ci + 1] == TEXT('·')) && (Cut < 0 || FMath::Abs(Ci - DescS.Len() / 2) < FMath::Abs(Cut - DescS.Len() / 2))) Cut = Ci;
 				if (Cut > 0) { Desc1 = DescS.Left(Cut); Desc2 = DescS.Mid(Cut + 1); }
 			}
 			// 큰 글자 (D-542) · 긴 번역: 두 줄로 나눠도 넘치면 낱말(띄어쓰기 없으면 글자) 단위로 세 줄까지 채운다
