@@ -429,7 +429,7 @@ void SPDBoardWidget::PaintCodexBook(FCanvas& C) const
 		const float TabFs = CdxTabName[Tb][3] ? 12.f : 14.f, TabTw = FCanvas::Measure(TrS(CdxTabName[Tb]), FCanvas::Font(TabFs, true)).X; // 긴 번역(Achievements)은 줄여서 다 보이게
 		const FString TabS = TrS(CdxTabName[Tb]);
 		const FLinearColor TabC = bOn ? FLinearColor::White : Fg;
-		if (GPDMinTextPx > 0.f && FCanvas::Measure(TabS, FCanvas::Font(GPDMinTextPx, true)).X > W - 6.f && TabS.Len() > 3)
+		if (GPDMinTextPx > 0.f && FCanvas::Measure(TabS, FCanvas::FontRaw(GPDMinTextPx * 0.875f, true)).X > W - 6.f && TabS.Len() > 3) // 한 단계 줄여(FitText 와 같은 ≈10.7px) 한 줄에 들어가면 한 줄 (ジョーカー)
 		{ // 큰 글자 (#267): 탭이 좁아 한 줄에 안 들어가면 두 줄. 띄어쓰기에서, 없으면 가운데서 (라틴 글은 '-')
 			int32 Cut = INDEX_NONE;
 			for (int32 Ci = 1; Ci < TabS.Len() - 1; ++Ci)
