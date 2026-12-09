@@ -806,6 +806,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 					if (QaScene.Contains(TEXT("tip"))) // 타워 툴팁 (#261): tipj = 첫 조커, 아니면 족보가 붙은 첫 일반 타워에 마우스
 					{
 						const bool bJ = QaScene.Contains(TEXT("tipj"));
+						Settings.bHints = false; HintNow = -1; // 처음 보는 도움말 카드가 툴팁을 가리지 않게
 						int32 Best = -1;
 						for (const auto& KV : Game.Towers)
 						{

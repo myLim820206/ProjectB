@@ -239,7 +239,7 @@ void SPDBoardWidget::PaintRecipe(FCanvas& C) const
 			else
 			{
 				C.Text(UName, Q.X + 58.f, Q.Y + 15.f, UCol, 12.f, 0, true, NameW);
-				C.Text(FString::Printf(TEXT("%s + %s"), JokerName((int32)D.A), JokerName((int32)D.B)), Q.X + 58.f, Q.Y + 28.f, bLocked ? Dim : Sub, 9.f, 0, false, W - 66.f);
+				C.Text(FString::Printf(TEXT("%s + %s"), JokerName((int32)D.A), JokerName((int32)D.B)), Q.X + 58.f, Q.Y + 28.f, bLocked ? Dim : Sub, 9.f, 0, false, W - 66.f - (bLocked ? 22.f : 0.f) - (bStar ? 14.f : 0.f)); // 자물쇠 · ★ 자리는 뺀다
 			}
 			if (bStar) C.Text(TEXT("★"), Q.X + W - 6.f, Q.Y + 21.f, WithAlpha(Gold, bLocked ? 0.4f : 1.f), 12.f, 2, true);
 			if (bLocked) DemoLock(C, Q.X + W - (bStar ? 28.f : 14.f), Q.Y + 7.f, Dim, 0.65f);
