@@ -39,8 +39,10 @@ $Big = [ordered]@{
   bt_mh8      = @('-pdqa=btmh8', '-pdmenuhover=8', '-pdbigtext')
   bt_codex1   = @('-pdqa=btcodex1', '-pdbigtext')
   bt_unlock2  = @('-pdqa=btunlock2', '-pdbigtext')
+  bt_tipj     = @('-pdqa=bttipj', '-pdbigtext')
+  bt_tipt     = @('-pdqa=bttipt', '-pdbigtext')
 }
-$Small = @()
+$Small = @('bt_base', 'bt_tipt') # 1280x800 (스팀덱 16:10, D4): 위아래 띠가 바탕색인지
 
 Add-Content $Log "=== start $(Get-Date)  git $(git -C $Proj rev-parse --short HEAD)"
 foreach ($L in $Langs) {

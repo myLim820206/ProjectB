@@ -363,6 +363,14 @@ void SPDBoardWidget::PaintAll(FCanvas& C, FCanvas& F) const
 #else
 	const bool bNoFx = false;
 #endif
+	if (Game.Phase != EPDPhase::Title)
+	{ // 16:10 (스팀덱 1280×800, D4): 설계 화면 밖 위아래(좌우) 띠도 같은 바탕색으로 채워 검은 띠가 안 보이게. 레이아웃 검사에는 안 넣는다
+		const float Vs = FMath::Max(0.01f, ViewScale);
+		const bool bRec0 = C.bRec;
+		C.bRec = false;
+		C.Box(-ViewOffset.X / Vs, -ViewOffset.Y / Vs, ViewSize.X / Vs, ViewSize.Y / Vs, Hex(TEXT("020916")));
+		C.bRec = bRec0;
+	}
 	if (Game.Phase != EPDPhase::Title) C.Box(0.f, 0.f, DesignW, DesignH, Hex(TEXT("020916"))); // D-455: 사용자 참고 그림 색 (예전 06091a) // Alice 시안 (D-413): 벽돌 벽 · 바닥선 없이 거의 검은 남색 바탕 (예전 PaintBarBack, D-274)
 	PaintField(F, true);
 	PaintField(F, false); Part(0);
@@ -2105,19 +2113,23 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 			else if (T.IsJoker())
 			{
 				const bool bStar = HasStarSkill(T.Joker); // ★ 레벨 스킬 두 줄 (D-517)
+				const FString XpS = TrS(PadUi() ? TrF(TEXT("{A}: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)"), JokerKillXp, JokerBossXp) : TrF(TEXT("클릭: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)"), JokerKillXp, JokerBossXp));
+				int32 XpCut = INDEX_NONE; // 큰 글자 (#261): 안 들어가면 첫 ' · ' 에서 두 줄 ('클릭: 메뉴' / 경험치 설명), 아래 줄은 그만큼 내린다
+				if (PickHint.IsEmpty() && FCanvas::MeasureKeys(XpS, 10.f, false) > 226.f * TipK) XpCut = XpS.Find(TEXT(" · "));
+				const float Ex = XpCut == INDEX_NONE ? 0.f : 16.f;
 				const float SkH = bStar ? 2.f * 28.f + 28.f : 0.f; // + 여왕의 낙인 (D-522)
 				const float SynH = SynLines(false, 0.f, 0.f, (226.f * TipK)) * 16.f + SkH;
-				const FVector2f Pj = PlaceTip((246.f * TipK), 140.f + SynH);
+				const FVector2f Pj = PlaceTip((246.f * TipK), 140.f + Ex + SynH);
 				const float JX = Pj.X, JY = Pj.Y;
-				F.Box(JX, JY, (246.f * TipK), 140.f + SynH, Hex(TEXT("06060b"), 0.94f));
-				F.Glow(FCanvas::RoundRectPoints(JX, JY, (246.f * TipK), 140.f + SynH, RadSmall), JokerPink, 1.2f, 0.4f);
-				SynLines(true, JX + 10.f, JY + 150.f + SkH, (226.f * TipK));
+				F.Box(JX, JY, (246.f * TipK), 140.f + Ex + SynH, Hex(TEXT("06060b"), 0.94f));
+				F.Glow(FCanvas::RoundRectPoints(JX, JY, (246.f * TipK), 140.f + Ex + SynH, RadSmall), JokerPink, 1.2f, 0.4f);
+				SynLines(true, JX + 10.f, JY + 150.f + Ex + SkH, (226.f * TipK));
 				if (bStar)
 				{
 					const int32 Tier = StarSkillTier(T, &G.Mods);
-					F.Text(StarBrandLine(G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 150.f, JokerPink, 10.f, 0, true, (226.f * TipK));
+					F.Text(StarBrandLine(G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 150.f + Ex, JokerPink, 10.f, 0, true, (226.f * TipK));
 					for (int32 K = 1; K <= 2; ++K)
-						F.Text(StarSkillLine(T.Joker - UpperBase, K, Tier >= K, G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 178.f + (K - 1) * 28.f, Tier >= K ? Hex(TEXT("ffd96a")) : Hex(TEXT("6a7286")), 10.f, 0, Tier >= K, (226.f * TipK));
+						F.Text(StarSkillLine(T.Joker - UpperBase, K, Tier >= K, G.Mods.UpperPrep > 0.f), JX + 10.f, JY + 178.f + Ex + (K - 1) * 28.f, Tier >= K ? Hex(TEXT("ffd96a")) : Hex(TEXT("6a7286")), 10.f, 0, Tier >= K, (226.f * TipK));
 				}
 				F.Text(JokerTitle(T.Joker), JX + 10.f, JY + 18.f, IsUpperJoker(T.Joker) ? Gold : JokerPink, 12.f, 0, true, (226.f * TipK));
 				F.Text(PowLine, JX + 10.f, JY + 36.f, PowCol, 11.f, 0, true, (226.f * TipK));
@@ -2127,10 +2139,11 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 				F.Text(JokerAbility(T.Joker), JX + 10.f, JY + 86.f, Fg, 10.f, 0, false, (226.f * TipK));
 				F.Text(JokerCommand(T.Joker), JX + 10.f, JY + 102.f, Gold, 10.f, 0, false, (226.f * TipK));
 				if (!PickHint.IsEmpty()) F.Text(PickHint, JX + 10.f, JY + 118.f, PickHintCol, 10.f, 0, true, (226.f * TipK)); // 고르기 모드 (D-540)
-				else F.Text(PadUi() ? TrF(TEXT("{A}: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)"), JokerKillXp, JokerBossXp) : TrF(TEXT("클릭: 메뉴 · 경험치는 모든 조커가 함께 (처치 +%.1f · 보스 +%.0f · 먹이기)"), JokerKillXp, JokerBossXp), JX + 10.f, JY + 118.f, Grey, 10.f, 0, false, (226.f * TipK));
+				else if (XpCut == INDEX_NONE) F.Text(XpS, JX + 10.f, JY + 118.f, Grey, 10.f, 0, false, (226.f * TipK));
+				else { F.Text(XpS.Left(XpCut), JX + 10.f, JY + 118.f, Grey, 10.f, 0, false, (226.f * TipK)); F.Text(XpS.Mid(XpCut + 3), JX + 10.f, JY + 134.f, Grey, 10.f, 0, false, (226.f * TipK)); }
 				F.Text(T.JLevel >= JokerMaxLevel ? TrF(TEXT("조커 레벨 %d (최대) · 위력 +%d%%"), T.JLevel, FMath::RoundToInt((T.JLevel - 1) * JokerLevelDmg * 100.f))
 					: TrF(TEXT("조커 레벨 %d · 경험치 %.0f/%.0f · 위력 +%d%%%s"), T.JLevel, T.JXp, JokerXpNeed(T.JLevel), FMath::RoundToInt((T.JLevel - 1) * JokerLevelDmg * 100.f), T.JLevel >= JokerUpLevel ? Tr(TEXT(" · 강화")) : TEXT("")),
-					JX + 10.f, JY + 134.f, JokerPink, 10.f, 0, false, (226.f * TipK));
+					JX + 10.f, JY + 134.f + Ex, JokerPink, 10.f, 0, false, (226.f * TipK));
 			}
 			else
 			{
@@ -2703,6 +2716,8 @@ void SPDBoardWidget::PaintScreens(FCanvas& C) const
 				const float DW = RewardW - 34.f;
 				bool bOver = false;
 				for (const FString& Dl : DescLs) bOver = bOver || FCanvas::Measure(Dl, Df).X > DW;
+				if (GPDMinTextPx > 0.f && DescLs.Num() > 1) // 큰 글자 · 일·중: 가운데 띄어쓰기 두 줄 나눔('手札上限 / +1、…') 대신 구절 줄바꿈으로 (#261)
+					for (const TCHAR Ch : DescS) bOver = bOver || (Ch >= 0x3040 && Ch <= 0x30FF) || (Ch >= 0x4E00 && Ch <= 0x9FFF);
 				if (bOver)
 				{
 					DescLs.Reset();
@@ -4180,7 +4195,7 @@ void SPDBoardWidget::PaintHandTip(FCanvas& C) const
 		T.Card = Card;
 		const FPDTowerStats St = TowerStats(T, G.CharmMask(), &G.Mods);
 		static const TCHAR* SuitHow[5] = {TEXT("멀리 있는 적도 레이저로 바로 맞힌다"), TEXT("미사일이 터져 둘레 적에게도 피해"), TEXT("탄환을 빠르게 여러 발"), TEXT("서리 구체로 맞은 적을 느리게"), TEXT("아무 숫자·무늬로 쳐서 족보를 이어 준다")};
-		const float TW = 260.f, TH = 104.f, TX = FMath::Clamp(X + CardW / 2.f - TW / 2.f, 8.f, DesignW - TW - 8.f), TY = HandY - 18.f - TH;
+		const float TW = 260.f * (GPDMinTextPx > 0.f ? 1.36f : 1.f), TH = 104.f, TX = FMath::Clamp(X + CardW / 2.f - TW / 2.f, 8.f, DesignW - TW - 8.f), TY = HandY - 18.f - TH;
 		const FLinearColor SC = SuitColor(Card.Suit);
 		C.Box(TX, TY, TW, TH, Hex(TEXT("06060b"), 0.96f));
 		C.Glow(FCanvas::RoundRectPoints(TX, TY, TW, TH, RadSmall), SC, 1.2f, 0.45f);

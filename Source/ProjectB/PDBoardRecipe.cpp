@@ -225,8 +225,22 @@ void SPDBoardWidget::PaintRecipe(FCanvas& C) const
 			const bool bDemoHide = PD::DemoBuild && !Game.UpperOpen(U); // 데모 (D-507): 못 만드는 상위 조커는 이름을 가린다
 			const bool bStar = UpperStar(U);
 			const float NameW = W - 60.f - (bLocked ? 22.f : 0.f) - (bStar ? 14.f : 0.f);
-			C.Text(bDemoHide ? FString(TEXT("???")) : FString(UpperName(U)), Q.X + 58.f, Q.Y + 15.f, bLocked ? Dim : bMake ? Mint : (bH ? FLinearColor::White : Fg), 12.f, 0, true, NameW);
-			C.Text(FString::Printf(TEXT("%s + %s"), JokerName((int32)D.A), JokerName((int32)D.B)), Q.X + 58.f, Q.Y + 28.f, bLocked ? Dim : Sub, 9.f, 0, false, W - 66.f);
+			const FString UName = bDemoHide ? FString(TEXT("???")) : TrS(UpperName(U));
+			const FLinearColor UCol = bLocked ? Dim : bMake ? Mint : (bH ? FLinearColor::White : Fg);
+			int32 NCut = INDEX_NONE; // 큰 글자 (#261): 긴 이름(Tweedledum and Tweedledee)은 두 줄로, 재료 줄은 뺀다 (재료는 왼쪽 조커 그림 둘로 보인다)
+			if (GPDMinTextPx > 0.f && FCanvas::Measure(UName, FCanvas::FontRaw(GPDMinTextPx * 0.875f, true)).X > NameW)
+				for (int32 Ci = 1; Ci + 1 < UName.Len(); ++Ci)
+					if (UName[Ci] == TEXT(' ') && (NCut == INDEX_NONE || FMath::Abs(Ci * 2 - UName.Len()) < FMath::Abs(NCut * 2 - UName.Len()))) NCut = Ci;
+			if (NCut != INDEX_NONE)
+			{
+				C.Text(UName.Left(NCut), Q.X + 58.f, Q.Y + 14.f, UCol, 12.f, 0, true, NameW);
+				C.Text(UName.Mid(NCut + 1), Q.X + 58.f, Q.Y + 28.f, UCol, 12.f, 0, true, NameW);
+			}
+			else
+			{
+				C.Text(UName, Q.X + 58.f, Q.Y + 15.f, UCol, 12.f, 0, true, NameW);
+				C.Text(FString::Printf(TEXT("%s + %s"), JokerName((int32)D.A), JokerName((int32)D.B)), Q.X + 58.f, Q.Y + 28.f, bLocked ? Dim : Sub, 9.f, 0, false, W - 66.f - (bLocked ? 22.f : 0.f) - (bStar ? 14.f : 0.f)); // 자물쇠 · ★ 자리는 뺀다
+			}
 			if (bStar) C.Text(TEXT("★"), Q.X + W - 6.f, Q.Y + 21.f, WithAlpha(Gold, bLocked ? 0.4f : 1.f), 12.f, 2, true);
 			if (bLocked) DemoLock(C, Q.X + W - (bStar ? 28.f : 14.f), Q.Y + 7.f, Dim, 0.65f);
 			if (bH) Info = bDemoHide ? FString(Tr(TEXT("정식판에서 만날 수 있는 상위 조커"))) : bLocked ? FString(Tr(TEXT("잠금 해제 메뉴에서 연다"))) : FString(JokerAbility(UpperBase + U));

@@ -788,6 +788,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 					{
 						Game.Enemies.clear(); Game.Phase = EPDPhase::Reward; Game.Rewards = Game.RollRewards();
 						if (Game.Rewards.size() >= 2) { Game.Rewards[0] = {true, (int32)EPDCharm::DoubleShot}; Game.Rewards[1] = {true, (int32)EPDCharm::Blend}; }
+						if (Game.Rewards.size() >= 3) Game.Rewards[2] = {true, (int32)EPDCharm::Dexterity}; // 바텐더의 손: 큰 글자 줄바꿈 확인 (#261)
 					}
 					// 창 장면 (언어별 글자 확인, 12/7): title · modesel · upg · unlockN · codexN · tree · menu. 숫자 = 탭, 뒤에 pN = 쪽 (예: unlock2p1)
 					{
@@ -801,6 +802,22 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 						if (Num(TEXT("codex"), T)) { CdxOpen(FMath::Clamp(T, 0, 3)); if (bPg) UnlockPage = FMath::Max(0, Pg); }
 						if (QaScene.Contains(TEXT("tree"))) bTree = true;
 						if (QaScene.Contains(TEXT("menu"))) { bMenu = true; MenuSel = 0; }
+					}
+					if (QaScene.Contains(TEXT("tip"))) // 타워 툴팁 (#261): tipj = 첫 조커, 아니면 족보가 붙은 첫 일반 타워에 마우스
+					{
+						const bool bJ = QaScene.Contains(TEXT("tipj"));
+						Settings.bHints = false; HintNow = -1; // 처음 보는 도움말 카드가 툴팁을 가리지 않게
+						int32 Best = -1;
+						for (const auto& KV : Game.Towers)
+						{
+							const bool bIsJ = KV.second.IsJoker();
+							if (bIsJ != bJ) continue;
+							bool bSyn = bJ;
+							for (const FPDSynergy& Sy : Game.Synergies) for (int32 Ck : Sy.Cells) bSyn = bSyn || Ck == KV.first;
+							if (bSyn || Best < 0) Best = KV.first;
+							if (bSyn) break;
+						}
+						if (Best >= 0) { Mouse = FVector2f(FX + (Best % Cols) * CS + CS / 2.f, FY + (Best / Cols) * CS + CS / 2.f); PointerMoved(); }
 					}
 					if (QaScene.Contains(TEXT("craft"))) // 조커 만들기 안내 줄 (D-540): 목록 모드. craftpick = 만들 수 있는 첫 조커를 고르고 추천 재료 칸에 마우스 (툴팁 "클릭: 재료로 고르기")
 					{
