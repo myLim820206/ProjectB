@@ -272,6 +272,7 @@ int32 SPDBoardWidget::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedG
 	ViewScale = Scale;
 	ViewOffset = Offset;
 	ViewSize = FVector2f(SizeX, SizeY);
+	GPDBleed = FVector2f(Offset.X / Scale, Offset.Y / Scale);
 	const FGeometry Design = AllottedGeometry.MakeChild(FVector2f(DesignW, DesignH), FSlateLayoutTransform(Scale, Offset));
 	// 판은 흔들림을 받고, 패널은 고정
 	const FGeometry Field = Design.MakeChild(FVector2f(DesignW, DesignH), FSlateLayoutTransform(ShakeOff)); // 흔들림은 틱에서 정함
@@ -363,14 +364,6 @@ void SPDBoardWidget::PaintAll(FCanvas& C, FCanvas& F) const
 #else
 	const bool bNoFx = false;
 #endif
-	if (Game.Phase != EPDPhase::Title)
-	{ // 16:10 (스팀덱 1280×800, D4): 설계 화면 밖 위아래(좌우) 띠도 같은 바탕색으로 채워 검은 띠가 안 보이게. 레이아웃 검사에는 안 넣는다
-		const float Vs = FMath::Max(0.01f, ViewScale);
-		const bool bRec0 = C.bRec;
-		C.bRec = false;
-		C.Box(-ViewOffset.X / Vs, -ViewOffset.Y / Vs, ViewSize.X / Vs, ViewSize.Y / Vs, Hex(TEXT("020916")));
-		C.bRec = bRec0;
-	}
 	if (Game.Phase != EPDPhase::Title) C.Box(0.f, 0.f, DesignW, DesignH, Hex(TEXT("020916"))); // D-455: 사용자 참고 그림 색 (예전 06091a) // Alice 시안 (D-413): 벽돌 벽 · 바닥선 없이 거의 검은 남색 바탕 (예전 PaintBarBack, D-274)
 	PaintField(F, true);
 	PaintField(F, false); Part(0);

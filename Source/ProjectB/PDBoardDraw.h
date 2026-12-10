@@ -1101,6 +1101,7 @@ struct FPDLayoutCheck
 	}
 };
 inline FPDLayoutCheck GPDLayout;
+inline FVector2f GPDBleed(0.f, 0.f); // 설계 화면(1280×720) 밖으로 보이는 띠 폭 (설계 단위, 16:10 이면 Y 40). OnPaint 에서 정함
 inline float GPDMinTextPx = 0.f; // 큰 글자 하한 (D-542, 스팀덱 D3): 0 = 끔, 켜면 BigTextPx
 constexpr float BigTextPx = 12.f; // 덱 1280×800 에서 설계 px ≈ 화면 px. 밸브 권장 '모든 글자 12px 이상' (기획서 61 3.4)
 inline int32 GPDPadKind = 0; // 패드 버튼 그림 (D-541): 0 엑스박스, 1 스팀덱. 덱에서 켜면 1 (PDSteam::OnSteamDeck), 시험용 -pdpad=deck · xbox
@@ -1632,6 +1633,7 @@ struct SPDBoardWidget::FCanvas
 	void Box(float X, float Y, float W, float H, const FLinearColor& Col)
 	{
 		if (Rec()) GPDLayout.AddPanel(X, Y, W, H, Col.A * FadeK, false);
+		if (X == 0.f && Y == 0.f && W == DesignW && H == DesignH && !PW) { X = -GPDBleed.X; Y = -GPDBleed.Y; W = DesignW + 2.f * GPDBleed.X; H = DesignH + 2.f * GPDBleed.Y; } // 화면 전체 막 · 바탕은 16:10 위아래 띠까지 (스팀덱, #261)
 		BoxAt(NextLayer(), X, Y, W, H, Col);
 		NextLayer();
 	}
