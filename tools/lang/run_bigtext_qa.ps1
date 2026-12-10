@@ -42,7 +42,7 @@ $Big = [ordered]@{
   bt_tipj     = @('-pdqa=bttipj', '-pdbigtext')
   bt_tipt     = @('-pdqa=bttipt', '-pdbigtext')
 }
-$Small = @('bt_base', 'bt_tipt') # 1280x800 (스팀덱 16:10, D4): 위아래 띠가 바탕색인지
+$Small = @($Big.Keys) # 1280x800 (스팀덱 16:10): 모든 장면을 덱 해상도로도 (D4 띠 바탕색 포함)
 
 Add-Content $Log "=== start $(Get-Date)  git $(git -C $Proj rev-parse --short HEAD)"
 foreach ($L in $Langs) {

@@ -817,6 +817,13 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 							if (bSyn || Best < 0) Best = KV.first;
 							if (bSyn) break;
 						}
+						if (Best < 0 && bJ && !Game.Towers.empty()) // 판에 조커가 없으면(판이 무작위, zh 촬영) 첫 타워를 조커로 바꿔 보여 준다
+						{
+							FPDTower& T = Game.Towers.begin()->second;
+							T.Joker = 0; T.JLevel = 5;
+							Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
+							Best = Game.Towers.begin()->first;
+						}
 						if (Best >= 0) { Mouse = FVector2f(FX + (Best % Cols) * CS + CS / 2.f, FY + (Best / Cols) * CS + CS / 2.f); PointerMoved(); }
 					}
 					if (QaScene.Contains(TEXT("craft"))) // 조커 만들기 안내 줄 (D-540): 목록 모드. craftpick = 만들 수 있는 첫 조커를 고르고 추천 재료 칸에 마우스 (툴팁 "클릭: 재료로 고르기")

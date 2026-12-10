@@ -231,7 +231,12 @@ void SPDBoardWidget::PaintRecipe(FCanvas& C) const
 			if (GPDMinTextPx > 0.f && FCanvas::Measure(UName, FCanvas::FontRaw(GPDMinTextPx * 0.875f, true)).X > NameW)
 				for (int32 Ci = 1; Ci + 1 < UName.Len(); ++Ci)
 					if (UName[Ci] == TEXT(' ') && (NCut == INDEX_NONE || FMath::Abs(Ci * 2 - UName.Len()) < FMath::Abs(NCut * 2 - UName.Len()))) NCut = Ci;
-			if (NCut != INDEX_NONE)
+			const FString UIng = FString::Printf(TEXT("%s + %s"), *TrS(JokerName((int32)D.A)), *TrS(JokerName((int32)D.B)));
+			const float IngW = W - 66.f - (bLocked ? 22.f : 0.f) - (bStar ? 14.f : 0.f); // 자물쇠 · ★ 자리는 뺀다
+			// 큰 글자 (#261): 재료 줄이 안 들어가면 빼고 이름만 가운데 (재료는 왼쪽 조커 그림 둘로 보인다)
+			const bool bNoIng = GPDMinTextPx > 0.f && FCanvas::Measure(UIng, FCanvas::FontRaw(GPDMinTextPx * 0.875f, false)).X > IngW;
+			if (NCut == INDEX_NONE && bNoIng) C.Text(UName, Q.X + 58.f, Q.Y + 21.f, UCol, 12.f, 0, true, NameW);
+			else if (NCut != INDEX_NONE)
 			{
 				C.Text(UName.Left(NCut), Q.X + 58.f, Q.Y + 14.f, UCol, 12.f, 0, true, NameW);
 				C.Text(UName.Mid(NCut + 1), Q.X + 58.f, Q.Y + 28.f, UCol, 12.f, 0, true, NameW);
@@ -239,7 +244,7 @@ void SPDBoardWidget::PaintRecipe(FCanvas& C) const
 			else
 			{
 				C.Text(UName, Q.X + 58.f, Q.Y + 15.f, UCol, 12.f, 0, true, NameW);
-				C.Text(FString::Printf(TEXT("%s + %s"), JokerName((int32)D.A), JokerName((int32)D.B)), Q.X + 58.f, Q.Y + 28.f, bLocked ? Dim : Sub, 9.f, 0, false, W - 66.f - (bLocked ? 22.f : 0.f) - (bStar ? 14.f : 0.f)); // 자물쇠 · ★ 자리는 뺀다
+				C.Text(UIng, Q.X + 58.f, Q.Y + 28.f, bLocked ? Dim : Sub, 9.f, 0, false, IngW);
 			}
 			if (bStar) C.Text(TEXT("★"), Q.X + W - 6.f, Q.Y + 21.f, WithAlpha(Gold, bLocked ? 0.4f : 1.f), 12.f, 2, true);
 			if (bLocked) DemoLock(C, Q.X + W - (bStar ? 28.f : 14.f), Q.Y + 7.f, Dim, 0.65f);
