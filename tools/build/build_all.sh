@@ -100,10 +100,22 @@ build_info() {
   } > "$f"
 }
 
+# Build/Shipping/Mac/BarAlice-Mac-Shipping.app -> BarAlice.app (번들 폴더 이름만 바꾼다. 안의 실행 파일 · Info.plist 는 그대로)
+mac_rename_app() {
+  local m="$OUT/Mac" a
+  [ -d "$m/BarAlice.app" ] && return 0
+  for a in "$m"/BarAlice*.app; do
+    [ -d "$a" ] || continue
+    mv "$a" "$m/BarAlice.app" && return 0
+  done
+  echo "[오류] $m 에 BarAlice*.app 가 없다"; return 1
+}
+
 RES_MAC=skipped; RES_IOS=skipped; FAILED=0
 
 if [ "$DO_MAC" = 1 ]; then
-  if uat Mac Mac BarAlice.app; then RES_MAC="ok  -> Build/Shipping/Mac/BarAlice.app"; else RES_MAC=FAILED; FAILED=1; fi
+  # UE 5.8 맥 쉬핑은 BarAlice-Mac-Shipping.app 로 나온다 (#271). 찾은 뒤 BarAlice.app 으로 이름을 바꾼다
+  if uat Mac Mac "BarAlice*.app" && mac_rename_app; then RES_MAC="ok  -> Build/Shipping/Mac/BarAlice.app"; else RES_MAC=FAILED; FAILED=1; fi
 fi
 
 if [ "$DO_IOS" = 1 ]; then
