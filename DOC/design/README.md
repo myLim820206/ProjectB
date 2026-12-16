@@ -54,6 +54,7 @@
 | [45-release-schedule-feb-2027.md](45-release-schedule-feb-2027.md) | 2027년 2월 정식 출시 일정표 (D-512): 12월 말~1/5 출시 예정 공개, 추천 출시일 2/18, 데모 없음(D-513), 임씨 할 일 날짜 |
 | [46-steam-store-page.md](46-steam-store-page.md) | 스팀 상점 페이지 시안: 짧은 설명 · 상세 설명(한 · 영), 태그 20, 스크린샷 10장 목록, 45초 트레일러 콘티, 사양 · 언어 · 데모 페이지 문구 |
 | [67-promo-shorts.md](67-promo-shorts.md) | 홍보용 세로 쇼츠 기획 (시안): 첫 묶음 5편, 편별 콘티 · 첫 2초 훅, 세로 담는 법, 만드는 법 (이슈 #275) |
+| [68-license-review.md](68-license-review.md) | QA: 출시 전 라이선스 전체 검토 (12/16, #277). 살 유료 라이선스 없음, 언리얼 로열티 $1M 까지 0원 · 출시 신고서 필요, 스팀 AI 설문, 시안 그림 출처 확인 필요 |
 | [04-roadmap.md](04-roadmap.md) | 로드맵과 다음 단계 |
 | [20-sales-review.md](20-sales-review.md) | 판매 점검 2차 |
 | [24-review-1116.md](24-review-1116.md) | 2026-11-16 작업 점검 메모 |
