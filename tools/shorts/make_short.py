@@ -27,7 +27,7 @@ LABEL = {'ko': ('조커', '상위 조커', '만드는 법', '스팀 위시리스
          'zh-Hant': ('小丑', '上位小丑', '合成方法', '在 Steam 加入願望清單')}
 # 규칙편 (-pdshort=50) 자막: 장면마다 (위 작은 줄, 큰 줄)
 RULE = {'ko': [('', '카드 한 장 = 타워 하나'), ('', '붙여 놓으면 포커 족보'), ('플러시 · 풀하우스', '족보가 셀수록 더 세게'),
-               ('', '족보를 모으면 조커'), ('', '조커 40종, 매 판 다른 빌드')],
+               ('', '족보를 모으면 조커'), ('', '조커 40종,\n매 판 다른 빌드')],
         'en': [('', 'One card. One tower.'), ('', 'Side by side makes a poker hand'), ('Flush · Full House', 'Better hands hit harder'),
                ('', 'Collect hands, make a Joker'), ('', '40 Jokers, a new build every run')]}
 TITLE = {'ko': '바 앨리스: 늦은 밤의 포커', 'en': 'Bar Alice: Late Night Poker'}
@@ -106,8 +106,11 @@ def caption_png(path, blocks, font_path, backing=False):
         if not text:
             continue
         f = ImageFont.truetype(font_path, size)
-        lines = wrap(text, f, W - 120, d)
-        if len(lines) > 1:  # 줄 길이를 고르게: 같은 줄 수가 되는 가장 좁은 폭으로 다시 (한 낱말만 떨어지지 않게)
+        if '\n' in text:  # 직접 끊은 줄은 그대로
+            lines = [ln for part in text.split('\n') for ln in wrap(part, f, W - 120, d)]
+        else:
+            lines = wrap(text, f, W - 120, d)
+        if len(lines) > 1 and '\n' not in text:  # 줄 길이를 고르게: 같은 줄 수가 되는 가장 좁은 폭으로 다시 (한 낱말만 떨어지지 않게)
             lo, hi = 200, W - 120
             while hi - lo > 4:
                 mid = (lo + hi) // 2
@@ -141,10 +144,13 @@ def caption_png(path, blocks, font_path, backing=False):
 def layout_filter(lay, sw, sh, where):
     """[0:v] → [v] 1080×1920"""
     if lay == 'A':
+        # 판의 70% 폭만 (카드 놓는 쪽을 가운데로): 판 통째는 카드가 너무 작았다 (12/28 시안)
         bx, by, bw, bh = (int(BOARD[0] * sw), int(BOARD[1] * sh), int(BOARD[2] * sw), int(BOARD[3] * sh))
-        fh = int(W * bh / bw) // 2 * 2
+        cw = int(bw * 0.70) // 2 * 2
+        cx = int(min(max(where[0] * sw - cw / 2, bx), bx + bw - cw))
+        fh = int(W * bh / cw) // 2 * 2
         return (f'[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.22:saturation=0.8[bg];'
-                f'[b]crop={bw}:{bh}:{bx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{(H - fh) // 2}[v]')
+                f'[b]crop={cw}:{bh}:{cx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{(H - fh) // 2}[v]')
     # B: 조커 가까이. 세로 조각 높이 = 화면 높이의 2/3
     ch = int(sh * 2 / 3) // 2 * 2
     cw = int(ch * 9 / 16) // 2 * 2
@@ -181,7 +187,7 @@ def main():
     m = read_marks(a.marks)
     craft = m.get('craft', 2.5)
     if rule:
-        craft = m.get('craft', 12.8)
+        craft = m.get('craft', 15.8)
     cend = m.get('cine-end', craft + (1.4 if rule or not J['upper'] else 3.0))
     sx, sy = m.get('spot', (COLS / 2, ROWS / 2))
     spot = ((FX + (sx + 0.5) * CS) / DW, (FY + (sy + 0.5) * CS) / DH)
@@ -196,7 +202,7 @@ def main():
         p1, s5, fh = m.get('place1', 1.0), m.get('straight5', 5.0), m.get('fullhouse', 11.1)
         def cap(i, back=False):
             # 가까이 장면(B)은 조커 칸이 화면 위쪽에 오게 잘라 자막을 아래에 (12/28 시안: 가운데 자막이 카드 줄을 덮음. 맨 아래 420px 는 플랫폼 버튼 자리)
-            return [(R[i][0], 48, 1290, 'sub'), (R[i][1], 80, 1390, 'main')] if back else [(R[i][0], 52, 330, 'sub'), (R[i][1], 84, 440, 'main')]
+            return [(R[i][0], 48, 1290, 'sub'), (R[i][1], 80, 1390, 'main')] if back else [(R[i][0], 50, 255, 'sub'), (R[i][1], 76, 370, 'main')]
         segs = [
               (p1 - 0.25, 2.3, 'B', cap(0, True), True, spot),
               (p1 + 2.05, s5 - p1 - 1.4, 'A', cap(1), False, spot),
@@ -211,8 +217,8 @@ def main():
       segs_end = cend + 10.6
       segs = [
         (craft - 0.15, hook_len, 'B', [(kind, 48, 1270, 'sub'), (J['name'][L], 100, 1380, 'main')], True),
-        (0.4, max(1.6, min(2.4, craft - 0.6)), 'A', [(lab[2], 52, 360, 'sub'), (J['recipe'][L], 70, 470, 'main')], False),
-        (cend + 0.35, 6.5, 'A', [(J['name'][L], 60, 330, 'sub'), (J['ability'][L], 64, 470, 'main')], False),
+        (0.4, max(1.6, min(2.4, craft - 0.6)), 'A', [(lab[2], 50, 255, 'sub'), (J['recipe'][L], 66, 370, 'main')], False),
+        (cend + 0.35, 6.5, 'A', [(J['name'][L], 50, 255, 'sub'), (J['ability'][L], 56, 375, 'main')], False),
         (cend + 6.85, 3.6, 'B', [(J['name'][L], 64, 1390, 'main')], True),
     ]
     tmp = tempfile.mkdtemp(prefix='short_')

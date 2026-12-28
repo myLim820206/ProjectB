@@ -10,9 +10,10 @@
 #if !UE_BUILD_SHIPPING
 namespace
 {
-constexpr float ShortCraftAt = 2.5f; // 조커 만들기 · 합치기 시각 (판이 보이고 나서)
-constexpr float ShortLen = 24.f;     // 이만큼 찍고 끈다
-constexpr float ShortRuleLen = 26.f;
+constexpr float ShortCraftAt = 4.5f; // 조커 만들기 · 합치기 시각 (판이 보이고 나서. 처음 3초는 녹화가 끊기기 쉬워 비워 둔다, 12/28)
+constexpr float ShortLen = 26.f;     // 이만큼 찍고 끈다
+constexpr float ShortRuleLen = 29.f;
+constexpr float ShortRuleDelay = 3.f; // 규칙편 첫 카드 전 빈 판 (녹화가 자리 잡게, 12/28 시험 녹화)
 constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
 constexpr int32 ShortRuleId = 50, ShortRuleWave = 6; // 규칙편: 빈 판에서 시작하니 약한 웨이브
 
@@ -234,11 +235,11 @@ void SPDBoardWidget::ShortStageRule()
 	ShortSpot = SC[2];
 	GShortSC = SC; GShortFC = FC;
 	const int32 Order[5] = {2, 3, 1, 0, 4}; // 7 → 8 → 6 (3장 스트레이트) → 5 → 9
-	const float StT[5] = {1.0f, 3.0f, 3.6f, 4.4f, 5.0f};
+	const float StT[5] = {ShortRuleDelay + 1.0f, ShortRuleDelay + 3.0f, ShortRuleDelay + 3.6f, ShortRuleDelay + 4.4f, ShortRuleDelay + 5.0f};
 	const TCHAR* StM[5] = {TEXT("place1"), TEXT("place2"), TEXT("straight3"), TEXT("place4"), TEXT("straight5")};
 	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({StT[I], SC[Order[I]], St[Order[I]], StM[I]});
-	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({6.5f + 0.4f * I, FC[I], Fl[I], I == 4 ? TEXT("flush") : nullptr});
-	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({9.5f + 0.4f * I, HC[I], Fh[I], I == 4 ? TEXT("fullhouse") : nullptr});
+	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({ShortRuleDelay + 6.5f + 0.4f * I, FC[I], Fl[I], I == 4 ? TEXT("flush") : nullptr});
+	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({ShortRuleDelay + 9.5f + 0.4f * I, HC[I], Fh[I], I == 4 ? TEXT("fullhouse") : nullptr});
 }
 
 bool SPDBoardWidget::TickShortRule()
@@ -252,7 +253,7 @@ bool SPDBoardWidget::TickShortRule()
 		Game.Hand.clear();
 		if (P.Mark) { if (FCString::Strcmp(P.Mark, TEXT("place1")) == 0) UE_LOG(LogTemp, Display, TEXT("PDSHORT spot %d %d"), P.Cell % Cols, P.Cell / Cols); ShortMark(P.Mark); }
 	}
-	if (ShortStep == 0 && ShortT >= 12.8f)
+	if (ShortStep == 0 && ShortT >= ShortRuleDelay + 12.8f)
 	{
 		ShortStep = 1;
 		const std::vector<int> Picks = Game.BestJokerPicks(EPDJoker::Bell);
@@ -291,7 +292,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		ShortJoker = Arg;
 		EndSplash();
 		Settings.bHints = false; HintNow = -1; GPDDebug.bShow = false;
-		if (!FParse::Param(FCommandLine::Get(), TEXT("pdshortmusic"))) Settings.MusicVolume = 0.f; // 음악은 편집에서 따로 깐다
+		bShortMute = !FParse::Param(FCommandLine::Get(), TEXT("pdshortmusic")); // 음악은 편집에서 따로 깐다
 		Game.Mode = EPDMode::W30;
 		Game.UpperUnlocked = 0x3FFFFFFFu;
 		Game.JokerUnlocked = 0x3FFu;
@@ -314,6 +315,8 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	bCleanShot = true; Mouse = FVector2f(-500.f, -500.f); HoverX = HoverY = -1;
 	Game.Speed = 1;
 	Game.Lives = 999;
+	// 화면을 가리는 알림은 끈다 (PDBoardFx.cpp 에서도 ShortT 로 막음): 웨이브 띠, 웨이브 끝 띠, 플레이어 레벨업 간판 (12/28 시안). 조커 이름 · ★ 스킬 띠는 둔다
+	if (BannerT > 0.f && (BannerText.StartsWith(TEXT("WAVE")) || BannerText.StartsWith(TEXT("BOSS")) || BannerText.StartsWith(TEXT("PHASE")))) BannerT = 0.f;
 	if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);
 	if (Game.Phase == EPDPhase::Build && !CineActive()) { Game.Hand.clear(); Game.StartWave(); }
 	if (bRule) TickShortRule();

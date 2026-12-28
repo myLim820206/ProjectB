@@ -203,7 +203,7 @@ void SPDBoardWidget::HandleEvents()
 			BannerText = E.B ? FString::Printf(TEXT("BOSS WAVE %d"), E.A) : FString::Printf(TEXT("WAVE %d"), E.A);
 			BannerSub = E.B ? TrF(TEXT("보스: %s · %s"), *BossWaveLabel(Game, E.A), BossSkillText(E.Enemy)) : (E.A > Game.BestWave && Game.BestWave > 0 ? FString(Tr(TEXT("최고 기록 갱신 중!"))) : TrF(TEXT("최고 %d웨이브"), Game.BestWave));
 			BannerCol = E.B ? Hex(TEXT("ff6a6a")) : Hex(TEXT("7fd6ff"));
-			BannerT = BannerMax = 1.6f;
+			BannerT = BannerMax = ShortT >= 0.f ? 0.f : 1.6f; // 쇼츠 촬영 (-pdshort): 웨이브 띠 없음 (12/28 시안: 첫 카드를 가림)
 			if (E.B) { FlashT = 0.25f; FlashCol = BannerCol; }
 			break;
 		case FPDEvent::EKind::WaveClear:
@@ -410,6 +410,7 @@ void SPDBoardWidget::HandleEvents()
 			break;
 		case FPDEvent::EKind::LevelUp: // 레벨업 (D-228 → D-273): 가운데 마키 간판 → 위 레벨 자리로 날아가 매달림 (PaintLevelUp)
 		{
+			if (ShortT >= 0.f) break; // 쇼츠 촬영 (-pdshort): 레벨업 간판이 조커 장면을 덮지 않게 (12/28 시안)
 			const bool bRunning = Clock - LevelUpAt < 2.4f;
 			if (!bRunning) { LevelUpFrom = E.A - E.B; LevelUpPts = 0; } // 이펙트 도중 또 오르면 처음 레벨은 그대로, 포인트는 더한다
 			LevelUpTo = E.A;
