@@ -1133,6 +1133,10 @@ struct FPlatformMisc
 	static FString GetEnvironmentVariable(const TCHAR* Name) { (void)Name; return FString(); } // 스팀 (PDSteam.cpp)
 	static void SetEnvironmentVar(const TCHAR* Name, const TCHAR* Value) { (void)Name; (void)Value; }
 };
+struct FProcHandle
+{
+	bool IsValid() const { return false; }
+};
 struct FPlatformProcess
 {
 	static void Sleep(float Seconds) { (void)Seconds; }
@@ -1141,6 +1145,15 @@ struct FPlatformProcess
 	static void PushDllDirectory(const TCHAR* Directory) { (void)Directory; }
 	static void PopDllDirectory(const TCHAR* Directory) { (void)Directory; }
 	static const TCHAR* BaseDir() { return TEXT(""); }
+	// 쇼츠 고정 프레임 촬영 (PDShortCapture.cpp): ffmpeg 을 띄우고 표준 입력 파이프로 프레임을 넘긴다
+	static bool CreatePipe(void*& ReadPipe, void*& WritePipe, bool bWritePipeLocal = false) { (void)ReadPipe; (void)WritePipe; (void)bWritePipeLocal; return false; }
+	static void ClosePipe(void* ReadPipe, void* WritePipe) { (void)ReadPipe; (void)WritePipe; }
+	static bool WritePipe(void* WritePipe, const uint8* Data, const int32 DataLength, int32* OutDataLength = nullptr) { (void)WritePipe; (void)Data; (void)DataLength; (void)OutDataLength; return false; }
+	static FProcHandle CreateProc(const TCHAR* URL, const TCHAR* Parms, bool bLaunchDetached, bool bLaunchHidden, bool bLaunchReallyHidden, uint32* OutProcessID, int32 PriorityModifier, const TCHAR* OptionalWorkingDirectory, void* PipeWriteChild, void* PipeReadChild = nullptr)
+	{ (void)URL; (void)Parms; (void)bLaunchDetached; (void)bLaunchHidden; (void)bLaunchReallyHidden; (void)OutProcessID; (void)PriorityModifier; (void)OptionalWorkingDirectory; (void)PipeWriteChild; (void)PipeReadChild; return FProcHandle(); }
+	static void WaitForProc(FProcHandle& ProcessHandle) { (void)ProcessHandle; }
+	static bool GetProcReturnCode(FProcHandle& ProcHandle, int32* ReturnCode) { (void)ProcHandle; (void)ReturnCode; return false; }
+	static void CloseProc(FProcHandle& ProcessHandle) { (void)ProcessHandle; }
 };
 inline bool IsRunningCommandlet() { return false; }
 #define THIRD_PARTY_INCLUDES_START
@@ -1188,6 +1201,7 @@ struct FPaths
 	static FString RootDir() { return FString(); }
 	static FString EngineDir() { return FString(); }
 	static FString ConvertRelativePathToFull(const FString& P) { return P; }
+	static FString ChangeExtension(const FString& Path, const FString& NewExt) { (void)NewExt; return Path; } // 쇼츠 고정 프레임 촬영 (PDShortCapture.cpp)
 	static FString ProjectDir() { return FString(); }
 	static FString ProjectContentDir() { return FString(); }
 	static FString ProjectLogDir() { return FString(); }

@@ -618,9 +618,14 @@ void SPDBoardWidget::UpdatePreview()
 	Preview = bOk ? Game.PreviewSynergies(Sel, HoverX, HoverY) : std::vector<FPDSynergy>();
 }
 
-void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
+void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InRealDelta)
 {
-	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InRealDelta);
+#if !UE_BUILD_SHIPPING
+	const float InDeltaTime = bShortFrames && ShortT >= 0.f ? 1.f / 60.f : InRealDelta; // 쇼츠 고정 프레임 촬영 (-pdshortframes): 한 프레임 = 게임 1/60초 (PC 가 느려도 영상이 끊기지 않게, 12/28)
+#else
+	const float InDeltaTime = InRealDelta;
+#endif
 	// 노치 맥북 전체 화면 (#196): 엔진은 창을 화면 전체 높이로 잡지만 macOS 는 창을 노치 아래로 내려 아래쪽이 화면 밖으로 나간다. 나간 높이를 재서 판을 보이는 곳 가운데에 둔다
 	HiddenBottom = 0.f;
 	if (const TSharedPtr<SWindow> Win = FSlateApplication::Get().FindWidgetWindow(AsShared()); Win.IsValid() && Win->GetWindowMode() != EWindowMode::Windowed)
