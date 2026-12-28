@@ -4,7 +4,7 @@
 //   상위 조커: 재료 조커 둘을 판에 세워 두고 → 2.5초에 합치기 (상위 조커 연출) → 같은 식.
 // 웨이브 12 (30 모드, 보스 아님)를 1배속으로 계속 돌린다. 목숨 999, 진행 저장 안 함, 배경 음악 끔(-pdshortmusic 이면 켬). ShortLen 초 뒤 꺼진다.
 //   N = 50 규칙편: 빈 판에 카드 한 장 → 스트레이트가 자라고 → 플러시 · 풀하우스 → 셋을 모아 방울 조커 (DOC/design/67 4절 1편).
-// 화면 녹화는 밖에서 한다 (tools/shorts/record.ps1). 순간마다 로그 "PDSHORT <이름> <초>" 와 스크린샷 Saved/Screenshots/PDShort_<N>_<이름>.
+// 화면 녹화는 밖에서 한다 (tools/shorts/record_short.ps1). 순간마다 로그 "PDSHORT <이름> <초>" 와 스크린샷 Saved/Screenshots/PDShort_<N>_<이름>.
 #include "PDBoardDraw.h"
 
 #if !UE_BUILD_SHIPPING

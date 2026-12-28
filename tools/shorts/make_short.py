@@ -25,6 +25,11 @@ LABEL = {'ko': ('조커', '상위 조커', '만드는 법', '스팀 위시리스
          'ja': ('ジョーカー', '上位ジョーカー', '作り方', 'Steamでウィッシュリストに追加'),
          'zh-Hans': ('小丑', '上位小丑', '合成方法', '在 Steam 加入愿望单'),
          'zh-Hant': ('小丑', '上位小丑', '合成方法', '在 Steam 加入願望清單')}
+# 규칙편 (-pdshort=50) 자막: 장면마다 (위 작은 줄, 큰 줄)
+RULE = {'ko': [('', '카드 한 장 = 타워 하나'), ('', '붙여 놓으면 포커 족보'), ('플러시 · 풀하우스', '족보가 셀수록 더 세게'),
+               ('', '족보를 모으면 조커'), ('', '조커 40종, 매 판 다른 빌드')],
+        'en': [('', 'One card. One tower.'), ('', 'Side by side makes a poker hand'), ('Flush · Full House', 'Better hands hit harder'),
+               ('', 'Collect hands, make a Joker'), ('', '40 Jokers, a new build every run')]}
 TITLE = {'ko': '바 앨리스: 늦은 밤의 포커', 'en': 'Bar Alice: Late Night Poker'}
 
 
@@ -62,8 +67,8 @@ def read_marks(path):
             g = re.search(r'PDSHORT (\S+) (-?[\d.]+)(?: (-?[\d.]+))?', line)
             if not g:
                 continue
-            if g.group(1) == 'spot':
-                m['spot'] = (float(g.group(2)), float(g.group(3)))
+            if g.group(1).startswith('spot'):
+                m[g.group(1)] = (float(g.group(2)), float(g.group(3)))
             elif g.group(1) not in m:
                 m[g.group(1)] = float(g.group(2))
     return m
@@ -126,7 +131,7 @@ def caption_png(path, blocks, font_path, backing=False):
     img.save(path)
 
 
-def layout_filter(lay, sw, sh, spot):
+def layout_filter(lay, sw, sh, where):
     """[0:v] → [v] 1080×1920"""
     if lay == 'A':
         bx, by, bw, bh = (int(BOARD[0] * sw), int(BOARD[1] * sh), int(BOARD[2] * sw), int(BOARD[3] * sh))
@@ -136,7 +141,7 @@ def layout_filter(lay, sw, sh, spot):
     # B: 조커 가까이. 세로 조각 높이 = 화면 높이의 2/3
     ch = int(sh * 2 / 3) // 2 * 2
     cw = int(ch * 9 / 16) // 2 * 2
-    cx, cy = spot
+    cx, cy = where
     x = int(min(max(cx * sw - cw / 2, 0), sw - cw))
     y = int(min(max(cy * sh - ch * 0.45, 0), sh - ch))
     return f'[0:v]crop={cw}:{ch}:{x}:{y},scale={W}:{H}:flags=lanczos[v]'
@@ -144,7 +149,7 @@ def layout_filter(lay, sw, sh, spot):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--joker', type=int, required=True)
+    ap.add_argument('--joker', type=int, help='조커 번호 0~39 (-pdshort=N). 규칙편은 50')
     ap.add_argument('--lang', default='ko')
     ap.add_argument('--video', required=True)
     ap.add_argument('--wav')
@@ -160,23 +165,43 @@ def main():
     ap.add_argument('--music-vol', type=float, default=0.45)
     a = ap.parse_args()
 
-    J = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jokers.json'), encoding='utf-8'))[a.joker]
+    rule = a.joker == 50
+    J = None if rule else json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jokers.json'), encoding='utf-8'))[a.joker]
     L = a.lang
     lab = LABEL[L]
     sw, sh = probe(a.video)
     t0 = a.t0 if a.t0 is not None else find_t0(a.video, sw, sh)
     m = read_marks(a.marks)
     craft = m.get('craft', 2.5)
-    cend = m.get('cine-end', craft + (3.0 if J['upper'] else 1.4))
+    if rule:
+        craft = m.get('craft', 12.8)
+    cend = m.get('cine-end', craft + (1.4 if rule or not J['upper'] else 3.0))
     sx, sy = m.get('spot', (COLS / 2, ROWS / 2))
     spot = ((FX + (sx + 0.5) * CS) / DW, (FY + (sy + 0.5) * CS) / DH)
+    s2 = m.get('spot2', (sx, sy))
+    spot2 = ((FX + (s2[0] + 0.5) * CS) / DW, (FY + (s2[1] + 0.5) * CS) / DH)
     enc = ['-c:v', 'h264_nvenc', '-preset', 'p6', '-cq', '19', '-b:v', '0'] if a.nvenc else ['-c:v', 'libx264', '-preset', 'medium', '-crf', '19']
     print(f't0 {t0:.2f}s craft {craft} cine-end {cend} spot {sx},{sy}')
 
-    kind = lab[1] if J['upper'] else lab[0]
-    # (게임 시각 시작, 길이, 칸, 자막 블록, 뒤판)
-    hook_len = max(1.6, cend - craft + 0.5)
-    segs = [
+    # (게임 시각 시작, 길이, 칸, 자막 블록, 뒤판[, 가까이 볼 자리])
+    if rule:
+        R = RULE.get(L, RULE['en'])
+        p1, s5, fh = m.get('place1', 1.0), m.get('straight5', 5.0), m.get('fullhouse', 11.1)
+        def cap(i, back=False):
+            return [(R[i][0], 52, 330, 'sub'), (R[i][1], 84, 440, 'main')]
+        segs = [
+              (p1 - 0.25, 2.3, 'B', cap(0), True, spot),
+              (p1 + 2.05, s5 - p1 - 1.4, 'A', cap(1), False, spot),
+              (s5 + 1.3, fh - s5 - 0.6, 'A', cap(2), False, spot),
+              (craft - 0.15, max(1.6, cend - craft + 0.5), 'B', cap(3), True, spot2),
+              (cend + 0.4, 4.6, 'A', cap(4), False, spot2),
+          ]
+        segs_end = cend + 5.0
+    else:
+      kind = lab[1] if J['upper'] else lab[0]
+      hook_len = max(1.6, cend - craft + 0.5)
+      segs_end = cend + 10.6
+      segs = [
         (craft - 0.15, hook_len, 'B', [(kind, 52, 300, 'sub'), (J['name'][L], 104, 410, 'main')], True),
         (0.4, max(1.6, min(2.4, craft - 0.6)), 'A', [(lab[2], 52, 360, 'sub'), (J['recipe'][L], 70, 470, 'main')], False),
         (cend + 0.35, 6.5, 'A', [(J['name'][L], 60, 330, 'sub'), (J['ability'][L], 64, 470, 'main')], False),
@@ -184,12 +209,14 @@ def main():
     ]
     tmp = tempfile.mkdtemp(prefix='short_')
     parts = []
-    for i, (st, du, lay, blocks, back) in enumerate(segs):
+    for i, sg in enumerate(segs):
+        st, du, lay, blocks, back = sg[:5]
+        where = sg[5] if len(sg) > 5 else spot
         png = os.path.join(tmp, f'c{i}.png')
         caption_png(png, blocks, a.font, backing=back)
         out = os.path.join(tmp, f's{i}.mp4')
         fade = f'fade=t=in:st=0:d=0.12,fade=t=out:st={du - 0.12:.3f}:d=0.12'
-        vf = layout_filter(lay, sw, sh, spot) + f';[v][1:v]overlay=0:0,fps={a.fps},format=yuv420p,{fade}[o]'
+        vf = layout_filter(lay, sw, sh, where) + f';[v][1:v]overlay=0:0,fps={a.fps},format=yuv420p,{fade}[o]'
         cmd = ['ffmpeg', '-y', '-v', 'error', '-ss', f'{t0 + st:.3f}', '-t', f'{du:.3f}', '-i', a.video, '-loop', '1', '-t', f'{du:.3f}', '-i', png]
         if a.wav and os.path.exists(a.wav):
             cmd += ['-ss', f'{max(0.0, st):.3f}', '-t', f'{du:.3f}', '-i', a.wav]
@@ -202,7 +229,7 @@ def main():
         parts.append(out.replace('.mp4', '.mov'))
     # 끝 화면: 판 화면을 흐리게 깔고 로고 + 이름 + 위시리스트
     end_len = 2.6
-    st = cend + 10.6
+    st = segs_end
     endpng = os.path.join(tmp, 'end.png')
     caption_png(endpng, [(TITLE.get(L, TITLE['en']), 58, 1170, 'main'), (lab[3], 50, 1290, 'sub')], a.font)
     logo = Image.open(a.logo).convert('RGBA')
