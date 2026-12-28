@@ -4,7 +4,7 @@
 //   상위 조커: 재료 조커 둘을 판에 세워 두고 → 2.5초에 합치기 (상위 조커 연출) → 같은 식.
 // 웨이브 12 (30 모드, 보스 아님)를 1배속으로 계속 돌린다. 목숨 999, 진행 저장 안 함, 배경 음악 끔(-pdshortmusic 이면 켬). ShortLen 초 뒤 꺼진다.
 //   N = 50 규칙편: 빈 판에 카드 한 장 → 스트레이트가 자라고 → 플러시 · 풀하우스 → 셋을 모아 방울 조커 (DOC/design/67 4절 1편).
-// 화면 녹화는 밖에서 한다 (tools/shorts/record.ps1). 순간마다 로그 "PDSHORT <이름> <초>" 와 스크린샷 Saved/Screenshots/PDShort_<N>_<이름>.
+// 화면 녹화는 밖에서 한다 (tools/shorts/record_short.ps1). 순간마다 로그 "PDSHORT <이름> <초>" 와 스크린샷 Saved/Screenshots/PDShort_<N>_<이름>.
 #include "PDBoardDraw.h"
 
 #if !UE_BUILD_SHIPPING
@@ -61,34 +61,35 @@ bool ShortFree(const FPDGame& G, const std::vector<int32>& Self, int32 X, int32 
 	return true;
 }
 
-// 카드 묶음을 한 줄(가로 또는 세로)로 다른 묶음과 맞닿지 않게 깐다. Start 가 있으면 거기서 시작. 놓은 칸들, 못 놓으면 빈 목록
+// 카드 묶음을 한 줄(가로 또는 세로)로 다른 묶음과 맞닿지 않게 깐다. Start 가 있으면 거기서만 시작.
+// 아니면 놓을 수 있는 자리 중 길에 가깝고 판 위 두 줄이 아닌 곳 (위 두 줄은 족보 글자가 WAVE 간판과 겹친다, 12/28 시험 녹화). 놓은 칸들, 못 놓으면 빈 목록
 std::vector<int32> ShortLay(FPDGame& G, const std::vector<FPDCard>& Cards, int32 StartX = -1, int32 StartY = -1)
 {
 	const int32 L = (int32)Cards.size();
-	for (int32 Pass = 0; Pass < 2; ++Pass)
-		for (int32 Y = 0; Y < Rows; ++Y)
-			for (int32 X = 0; X < Cols; ++X)
-				for (int32 Dir = 0; Dir < 2; ++Dir)
+	std::vector<int32> Best;
+	int32 BestV = INT32_MIN;
+	for (int32 Y = 0; Y < Rows; ++Y)
+		for (int32 X = 0; X < Cols; ++X)
+			for (int32 Dir = 0; Dir < 2; ++Dir)
+			{
+				if (StartX >= 0 && (X != StartX || Y != StartY)) continue;
+				std::vector<int32> Cells;
+				bool bOk = true;
+				int32 V = 0;
+				for (int32 I = 0; I < L && bOk; ++I)
 				{
-					if (StartX >= 0 && (X != StartX || Y != StartY)) continue;
-					if (Pass == 1 && StartX < 0) continue;
-					std::vector<int32> Cells;
-					bool bOk = true;
-					for (int32 I = 0; I < L && bOk; ++I)
-					{
-						const int32 CX = X + (Dir == 0 ? I : 0), CY = Y + (Dir == 1 ? I : 0);
-						bOk = ShortFree(G, Cells, CX, CY);
-						if (bOk) Cells.push_back(CellKey(CX, CY));
-					}
-					if (!bOk) continue;
-					for (int32 I = 0; I < L; ++I)
-					{
-						FPDTower T; T.Card = Cards[I]; T.X = Cells[I] % Cols; T.Y = Cells[I] / Cols; T.Mult = 1.f;
-						G.Towers[Cells[I]] = T;
-					}
-					return Cells;
+					const int32 CX = X + (Dir == 0 ? I : 0), CY = Y + (Dir == 1 ? I : 0);
+					bOk = ShortFree(G, Cells, CX, CY);
+					if (bOk) { Cells.push_back(CellKey(CX, CY)); V += FMath::Min(PathNearShort(G, CX, CY), 6) - (CY < 2 ? 20 : 0); }
 				}
-	return {};
+				if (bOk && V > BestV) { BestV = V; Best = Cells; }
+			}
+	for (int32 I = 0; I < (int32)Best.size(); ++I)
+	{
+		FPDTower T; T.Card = Cards[I]; T.X = Best[I] % Cols; T.Y = Best[I] / Cols; T.Mult = 1.f;
+		G.Towers[Best[I]] = T;
+	}
+	return Best;
 }
 }
 
@@ -107,7 +108,7 @@ std::vector<int32> SPDBoardWidget::ShortSpots() const
 		{
 			bool bOk = Game.Buildable(X, Y);
 			for (int32 Dy = -1; Dy <= 1 && bOk; Dy += 2) for (int32 Dx = -1; Dx <= 1 && bOk; Dx += 2) bOk = Game.Buildable(X + Dx, Y + Dy);
-			if (bOk) C.push_back({-(PathNearShort(Game, X, Y) * 10 - FMath::Abs(X - Cols / 2)), CellKey(X, Y)}); // 길 옆, 그다음 판 가운데
+			if (bOk) C.push_back({-(PathNearShort(Game, X, Y) * 10 - FMath::Abs(X - Cols / 2) - (Y < 2 ? 200 : 0)), CellKey(X, Y)}); // 길 옆, 그다음 판 가운데 (위 두 줄은 피함)
 		}
 	std::sort(C.begin(), C.end());
 	std::vector<int32> Out;
@@ -212,6 +213,7 @@ namespace
 {
 struct FShortPut { float T; int32 Cell; FPDCard Card; const TCHAR* Mark; };
 TArray<FShortPut> GShortPuts;
+std::vector<int32> GShortSC, GShortFC; // 규칙편 스트레이트 · 플러시 자리 (조커가 되고 비면 다시 채운다)
 }
 void SPDBoardWidget::ShortStageRule()
 {
@@ -225,12 +227,12 @@ void SPDBoardWidget::ShortStageRule()
 	const std::vector<FPDCard> St = {C(5, EPDSuit::Club), C(6, EPDSuit::Diamond), C(7, EPDSuit::Spade), C(8, EPDSuit::Heart), C(9, EPDSuit::Spade)};
 	const std::vector<FPDCard> Fl = ShortHandCards(EPDHand::Flush, 0), Fh = ShortHandCards(EPDHand::FullHouse, 1);
 	std::vector<int32> SC;
-	for (const int32 Sp : Spots) { SC = ShortLay(Game, St, Sp % Cols - 2, Sp / Cols); if (!SC.empty()) break; }
-	if (SC.empty()) SC = ShortLay(Game, St);
+	SC = ShortLay(Game, St);
 	const std::vector<int32> FC = ShortLay(Game, Fl), HC = ShortLay(Game, Fh);
 	Game.Towers.clear();
 	if (SC.size() < 5 || FC.size() < 5 || HC.size() < 5) { UE_LOG(LogTemp, Warning, TEXT("PDSHORT rule lay-fail")); return; }
 	ShortSpot = SC[2];
+	GShortSC = SC; GShortFC = FC;
 	const int32 Order[5] = {2, 3, 1, 0, 4}; // 7 → 8 → 6 (3장 스트레이트) → 5 → 9
 	const float StT[5] = {1.0f, 3.0f, 3.6f, 4.4f, 5.0f};
 	const TCHAR* StM[5] = {TEXT("place1"), TEXT("place2"), TEXT("straight3"), TEXT("place4"), TEXT("straight5")};
@@ -246,7 +248,7 @@ bool SPDBoardWidget::TickShortRule()
 		const FShortPut P = GShortPuts[0];
 		GShortPuts.RemoveAt(0);
 		Game.Hand = {P.Card};
-		Game.Place(0, P.Cell % Cols, P.Cell / Cols);
+		if (Game.Place(0, P.Cell % Cols, P.Cell / Cols)) { Game.Towers[P.Cell].Mult = 3.f; Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods); } // 촬영용: 빈 판이라 적이 새지 않게 조금 세게
 		Game.Hand.clear();
 		if (P.Mark) { if (FCString::Strcmp(P.Mark, TEXT("place1")) == 0) UE_LOG(LogTemp, Display, TEXT("PDSHORT spot %d %d"), P.Cell % Cols, P.Cell / Cols); ShortMark(P.Mark); }
 	}
@@ -256,11 +258,22 @@ bool SPDBoardWidget::TickShortRule()
 		const std::vector<int> Picks = Game.BestJokerPicks(EPDJoker::Bell);
 		const bool bOk = !Picks.empty() && (Game.JokerCraft(Picks, ShortSpot) || Game.JokerCraft(Picks, -1));
 		if (!bOk) UE_LOG(LogTemp, Warning, TEXT("PDSHORT craft-fail rule"));
-		for (const auto& KV : Game.Towers) if (KV.second.IsJoker()) { ShortSpot = KV.first; break; }
+		for (auto& KV : Game.Towers) if (KV.second.IsJoker()) { ShortSpot = KV.first; KV.second.JLevel = FMath::Max(KV.second.JLevel, 10); break; }
 		UE_LOG(LogTemp, Display, TEXT("PDSHORT spot2 %d %d"), ShortSpot % Cols, ShortSpot / Cols);
 		ShortMark(TEXT("craft"));
 	}
-	else if (ShortStep == 1 && !CineActive()) { ShortStep = 3; ShortMark(TEXT("cine-end")); }
+	else if (ShortStep == 1 && !CineActive())
+	{
+		ShortStep = 3;
+		ShortMark(TEXT("cine-end"));
+		// 재료가 빠진 자리를 새 족보로 다시 채운다: 조커 옆에서 판이 다시 바빠지게 (12/28 시험 녹화: 조커 하나만 남아 적이 샘)
+		auto C = [](int R, EPDSuit Su) { FPDCard Cd; Cd.Rank = R; Cd.Suit = Su; return Cd; };
+		const FPDCard St2[5] = {C(10, EPDSuit::Spade), C(11, EPDSuit::Heart), C(12, EPDSuit::Diamond), C(13, EPDSuit::Club), C(14, EPDSuit::Spade)};
+		const FPDCard Fl2[5] = {C(3, EPDSuit::Spade), C(7, EPDSuit::Spade), C(10, EPDSuit::Spade), C(12, EPDSuit::Spade), C(14, EPDSuit::Spade)};
+		float T = ShortT + 0.3f;
+		for (int32 I = 0; I < 5 && I < (int32)GShortSC.size(); ++I) if (!Game.Towers.count(GShortSC[I])) { GShortPuts.Add({T, GShortSC[I], St2[I], nullptr}); T += 0.22f; }
+		for (int32 I = 0; I < 5 && I < (int32)GShortFC.size(); ++I) if (!Game.Towers.count(GShortFC[I])) { GShortPuts.Add({T, GShortFC[I], Fl2[I], nullptr}); T += 0.22f; }
+	}
 	if (ShortStep >= 3) Game.Speed = 2; // 끝은 2배속으로 판이 바쁘게
 	return true;
 }
@@ -293,10 +306,11 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		Game.Phase = EPDPhase::Build;
 		Game.StartWave();
 		ShortT = 0.f;
+		ShortStartSec = FPlatformTime::Seconds();
 		ShortMark(TEXT("start"));
 		return;
 	}
-	ShortT += InDeltaTime;
+	ShortT = (float)(FPlatformTime::Seconds() - ShortStartSec); // 실제 시각: 녹화 · 녹음과 맞춘다 (게임 프레임이 밀려도, 12/28 시험 녹화)
 	bCleanShot = true; Mouse = FVector2f(-500.f, -500.f); HoverX = HoverY = -1;
 	Game.Speed = 1;
 	Game.Lives = 999;
