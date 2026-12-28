@@ -1,0 +1,248 @@
+// 홍보 쇼츠 촬영 (-pdshort=N, 개발 빌드만, DOC/design/67 · 이슈 #275).
+// 조커 한 종을 판에 세워 보여 준다. N = 0~9 기본 조커 (EPDJoker 순서), 10~39 상위 조커 (UpperBase + 상위 번호).
+//   기본 조커: 레시피 족보를 판에 따로따로 깔아 두고 → 2.5초에 조커 만들기 (깨어나는 연출) → 주변 대각선 네 칸에 카드를 놓아 능력을 보여 준다.
+//   상위 조커: 재료 조커 둘을 판에 세워 두고 → 2.5초에 합치기 (상위 조커 연출) → 같은 식.
+// 웨이브 12 (30 모드, 보스 아님)를 1배속으로 계속 돌린다. 목숨 999, 진행 저장 안 함, 배경 음악 끔(-pdshortmusic 이면 켬). ShortLen 초 뒤 꺼진다.
+// 화면 녹화는 밖에서 한다 (tools/shorts/record.ps1). 순간마다 로그 "PDSHORT <이름> <초>" 와 스크린샷 Saved/Screenshots/PDShort_<N>_<이름>.
+#include "PDBoardDraw.h"
+
+#if !UE_BUILD_SHIPPING
+namespace
+{
+constexpr float ShortCraftAt = 2.5f; // 조커 만들기 · 합치기 시각 (판이 보이고 나서)
+constexpr float ShortLen = 24.f;     // 이만큼 찍고 끈다
+constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
+
+int32 PathNearShort(const FPDGame& G, int32 X, int32 Y)
+{
+	int32 N = 0;
+	for (int32 Dy = -2; Dy <= 2; ++Dy)
+		for (int32 Dx = -2; Dx <= 2; ++Dx)
+		{
+			const int32 NX = X + Dx, NY = Y + Dy;
+			if (NX >= 0 && NY >= 0 && NX < Cols && NY < Rows && G.Path.IsPath(NX, NY)) ++N;
+		}
+	return N;
+}
+
+// 족보 하나를 이루는 카드 묶음. Idx = 같은 족보가 레시피에 여러 번 나올 때 몇 번째인지 (무늬 · 숫자를 바꿔 서로 안 섞이게)
+std::vector<FPDCard> ShortHandCards(EPDHand H, int32 Idx)
+{
+	const EPDSuit S[4] = {EPDSuit::Heart, EPDSuit::Diamond, EPDSuit::Club, EPDSuit::Spade};
+	auto C = [](int R, EPDSuit Su) { FPDCard Cd; Cd.Rank = R; Cd.Suit = Su; return Cd; };
+	switch (H)
+	{
+	case EPDHand::Pair: { const int R = Idx == 0 ? 7 : 12; return {C(R, EPDSuit::Spade), C(R, EPDSuit::Heart)}; }
+	case EPDHand::TwoPair: return {C(9, EPDSuit::Spade), C(9, EPDSuit::Heart), C(4, EPDSuit::Diamond), C(4, EPDSuit::Club)};
+	case EPDHand::Triple: { const int R = Idx == 0 ? 13 : 5; return {C(R, EPDSuit::Spade), C(R, EPDSuit::Heart), C(R, EPDSuit::Diamond)}; }
+	case EPDHand::Straight: return {C(3, EPDSuit::Spade), C(4, EPDSuit::Heart), C(5, EPDSuit::Diamond), C(6, EPDSuit::Club), C(7, EPDSuit::Spade)};
+	case EPDHand::Flush: { const EPDSuit Su = S[Idx % 4]; return {C(2, Su), C(6, Su), C(9, Su), C(11, Su), C(13, Su)}; }
+	case EPDHand::FullHouse: { const int A = Idx == 0 ? 8 : 10, B = Idx == 0 ? 3 : 6; return {C(A, EPDSuit::Spade), C(A, EPDSuit::Heart), C(A, EPDSuit::Diamond), C(B, EPDSuit::Club), C(B, EPDSuit::Spade)}; }
+	case EPDHand::Four: return {C(11, EPDSuit::Spade), C(11, EPDSuit::Heart), C(11, EPDSuit::Diamond), C(11, EPDSuit::Club)};
+	case EPDHand::StraightFlush: return {C(5, EPDSuit::Club), C(6, EPDSuit::Club), C(7, EPDSuit::Club), C(8, EPDSuit::Club), C(9, EPDSuit::Club)};
+	default: return {C(10, EPDSuit::Spade), C(10, EPDSuit::Heart)};
+	}
+}
+
+// 빈 칸이고, 위아래좌우에 (Self 말고) 타워가 없는 칸
+bool ShortFree(const FPDGame& G, const std::vector<int32>& Self, int32 X, int32 Y)
+{
+	if (X < 0 || Y < 0 || X >= Cols || Y >= Rows || !G.Buildable(X, Y) || G.Towers.count(CellKey(X, Y))) return false;
+	for (const int32 D : {0, 1, 2, 3})
+	{
+		const int32 NX = X + (D == 0) - (D == 1), NY = Y + (D == 2) - (D == 3);
+		if (NX < 0 || NY < 0 || NX >= Cols || NY >= Rows) continue;
+		const int32 K = CellKey(NX, NY);
+		if (G.Towers.count(K) && std::find(Self.begin(), Self.end(), K) == Self.end()) return false;
+	}
+	return true;
+}
+
+// 카드 묶음을 한 줄(가로 또는 세로)로 다른 묶음과 맞닿지 않게 깐다. Start 가 있으면 거기서 시작. 놓은 칸들, 못 놓으면 빈 목록
+std::vector<int32> ShortLay(FPDGame& G, const std::vector<FPDCard>& Cards, int32 StartX = -1, int32 StartY = -1)
+{
+	const int32 L = (int32)Cards.size();
+	for (int32 Pass = 0; Pass < 2; ++Pass)
+		for (int32 Y = 0; Y < Rows; ++Y)
+			for (int32 X = 0; X < Cols; ++X)
+				for (int32 Dir = 0; Dir < 2; ++Dir)
+				{
+					if (StartX >= 0 && (X != StartX || Y != StartY)) continue;
+					if (Pass == 1 && StartX < 0) continue;
+					std::vector<int32> Cells;
+					bool bOk = true;
+					for (int32 I = 0; I < L && bOk; ++I)
+					{
+						const int32 CX = X + (Dir == 0 ? I : 0), CY = Y + (Dir == 1 ? I : 0);
+						bOk = ShortFree(G, Cells, CX, CY);
+						if (bOk) Cells.push_back(CellKey(CX, CY));
+					}
+					if (!bOk) continue;
+					for (int32 I = 0; I < L; ++I)
+					{
+						FPDTower T; T.Card = Cards[I]; T.X = Cells[I] % Cols; T.Y = Cells[I] / Cols; T.Mult = 1.f;
+						G.Towers[Cells[I]] = T;
+					}
+					return Cells;
+				}
+	return {};
+}
+}
+
+void SPDBoardWidget::ShortMark(const TCHAR* Name)
+{
+	UE_LOG(LogTemp, Display, TEXT("PDSHORT %s %.2f"), Name, ShortT);
+	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("PDShort_%02d_%s"), ShortJoker, Name), true, false);
+}
+
+// 조커 자리 후보 (좋은 순): 길 가까이, 대각선 네 칸이 모두 지을 수 있는 칸 (주변 카드 자리)
+std::vector<int32> SPDBoardWidget::ShortSpots() const
+{
+	std::vector<std::pair<int32, int32>> C;
+	for (int32 Y = 1; Y + 1 < Rows; ++Y)
+		for (int32 X = 1; X + 1 < Cols; ++X)
+		{
+			bool bOk = Game.Buildable(X, Y);
+			for (int32 Dy = -1; Dy <= 1 && bOk; Dy += 2) for (int32 Dx = -1; Dx <= 1 && bOk; Dx += 2) bOk = Game.Buildable(X + Dx, Y + Dy);
+			if (bOk) C.push_back({-(PathNearShort(Game, X, Y) * 10 - FMath::Abs(X - Cols / 2)), CellKey(X, Y)}); // 길 옆, 그다음 판 가운데
+		}
+	std::sort(C.begin(), C.end());
+	std::vector<int32> Out;
+	for (const auto& P : C) Out.push_back(P.second);
+	return Out;
+}
+
+void SPDBoardWidget::ShortStage()
+{
+	Game.Towers.clear();
+	Game.Enemies.clear();
+	Game.Projectiles.clear();
+	const std::vector<int32> Spots = ShortSpots();
+	ShortSpot = Spots.empty() ? CellKey(Cols / 2, Rows / 2) : Spots[0];
+	const int32 SX = ShortSpot % Cols, SY = ShortSpot / Cols;
+	if (IsUpperJoker(ShortJoker))
+	{
+		// 재료 조커 둘: 하나는 자리에, 하나는 떨어진 곳에 (합치면 자리로 모인다)
+		const FPDUpperDef& D = UpperDef(ShortJoker - UpperBase);
+		FPDTower A; A.Card = {14, EPDSuit::Spade}; A.X = SX; A.Y = SY; A.Joker = (int)D.A; A.JLevel = 10; A.Mult = 6.f;
+		Game.Towers[ShortSpot] = A;
+		int32 BK = -1, BD = -1;
+		for (int32 Y = 0; Y < Rows; ++Y)
+			for (int32 X = 0; X < Cols; ++X)
+			{
+				const int32 Dd = FMath::Abs(X - SX) + FMath::Abs(Y - SY);
+				if (Dd < 3 || Dd > 6 || !ShortFree(Game, {}, X, Y)) continue;
+				const int32 V = PathNearShort(Game, X, Y) * 4 - Dd;
+				if (V > BD) { BD = V; BK = CellKey(X, Y); }
+			}
+		if (BK >= 0) { FPDTower B = A; B.X = BK % Cols; B.Y = BK / Cols; B.Joker = (int)D.B; Game.Towers[BK] = B; }
+	}
+	else
+	{
+		// 레시피 족보를 묶음마다 따로: 첫 묶음은 조커 자리에서 시작 (만들어진 조커가 그 자리에 선다)
+		const std::vector<EPDHand>& R = JokerRecipe((EPDJoker)ShortJoker);
+		int32 Seen[(int)EPDHand::Count] = {};
+		for (int32 I = 0; I < (int32)R.size(); ++I)
+		{
+			const std::vector<FPDCard> Cards = ShortHandCards(R[I], Seen[(int)R[I]]++);
+			std::vector<int32> Cells;
+			if (I == 0) for (const int32 Sp : Spots) { Cells = ShortLay(Game, Cards, Sp % Cols, Sp / Cols); if (!Cells.empty()) { ShortSpot = Sp; break; } }
+			else Cells = ShortLay(Game, Cards);
+			if (Cells.empty()) UE_LOG(LogTemp, Warning, TEXT("PDSHORT lay-fail joker %d hand %d"), ShortJoker, (int32)R[I]);
+		}
+	}
+	Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
+}
+
+// 2.5초: 조커 만들기 / 상위 조커 합치기. 실패하면 조커를 그 자리에 바로 세운다 (로그 PDSHORT craft-fail)
+void SPDBoardWidget::ShortCraft()
+{
+	bool bDone = false;
+	if (IsUpperJoker(ShortJoker))
+	{
+		const std::vector<FPDJokerMerge> Ms = Game.JokerMerges();
+		for (int32 I = 0; I < (int32)Ms.size() && !bDone; ++I)
+			if (Ms[I].Upper == ShortJoker - UpperBase) bDone = Game.MergeJokers(I, ShortSpot);
+	}
+	else
+	{
+		const std::vector<int> Picks = Game.BestJokerPicks((EPDJoker)ShortJoker);
+		bDone = !Picks.empty() && (Game.JokerCraft(Picks, ShortSpot) || Game.JokerCraft(Picks, -1));
+	}
+	if (!bDone)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("PDSHORT craft-fail %d"), ShortJoker);
+		Game.Towers.clear();
+		FPDTower T; T.Card = {14, EPDSuit::Spade}; T.X = ShortSpot % Cols; T.Y = ShortSpot / Cols; T.Joker = ShortJoker; T.Mult = 12.f;
+		Game.Towers[ShortSpot] = T;
+	}
+	// 조커 자리가 바뀌었으면 (기본 칸) 따라간다
+	if (!Game.Towers.count(ShortSpot) || !Game.Towers[ShortSpot].IsJoker())
+		for (const auto& KV : Game.Towers) if (KV.second.Joker == ShortJoker) { ShortSpot = KV.first; break; }
+	if (Game.Towers.count(ShortSpot)) Game.Towers[ShortSpot].JLevel = FMath::Max(Game.Towers[ShortSpot].JLevel, 10); // 레벨 10: 강화 능력 · ★ 첫 스킬이 보이게
+	Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
+	ShortMark(TEXT("craft"));
+}
+
+// 연출이 끝나면 대각선 네 칸에 서로 족보가 안 되는 카드를 한 장씩 (주변 타워를 돕거나 따라 하는 조커가 보이게)
+bool SPDBoardWidget::ShortPlaceSupport()
+{
+	static const int32 Rk[4] = {2, 8, 12, 5};
+	static const EPDSuit Su[4] = {EPDSuit::Spade, EPDSuit::Heart, EPDSuit::Diamond, EPDSuit::Club};
+	const int32 SX = ShortSpot % Cols, SY = ShortSpot / Cols;
+	while (ShortSupportN < 4)
+	{
+		const int32 I = ShortSupportN++;
+		const int32 X = SX + ((I & 1) ? 1 : -1), Y = SY + ((I & 2) ? 1 : -1);
+		if (X < 0 || Y < 0 || X >= Cols || Y >= Rows || !Game.Buildable(X, Y) || Game.Towers.count(CellKey(X, Y))) continue;
+		FPDTower T; T.Card = {Rk[I], Su[I]}; T.X = X; T.Y = Y; T.Mult = 3.f;
+		Game.Towers[CellKey(X, Y)] = T;
+		Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
+		return true;
+	}
+	return false;
+}
+
+void SPDBoardWidget::TickShort(float InDeltaTime)
+{
+	static int32 Arg = -2;
+	if (Arg == -2) { Arg = -1; FParse::Value(FCommandLine::Get(), TEXT("pdshort="), Arg); }
+	if (Arg < 0 || Arg >= UpperBase + UpperJokerCount) return;
+	if (ShortT < 0.f)
+	{
+		if (Clock < 2.f) return;
+		bShowcase = true; // 진행 저장 안 함
+		ShortJoker = Arg;
+		EndSplash();
+		Settings.bHints = false; HintNow = -1; GPDDebug.bShow = false;
+		if (!FParse::Param(FCommandLine::Get(), TEXT("pdshortmusic"))) Settings.MusicVolume = 0.f; // 음악은 편집에서 따로 깐다
+		Game.Mode = EPDMode::W30;
+		Game.UpperUnlocked = 0x3FFFFFFFu;
+		Game.JokerUnlocked = 0x3FFu;
+		Game.CharmUnlocked = ~FPDCharmBits(0);
+		for (int& U : Game.Upg) U = 10;
+		RestartRun();
+		LoadT = -1.f;
+		Game.Hand.clear();
+		Game.Lives = 999;
+		Game.Wave = ShortWave - 1;
+		ShortStage();
+		Game.Phase = EPDPhase::Build;
+		Game.StartWave();
+		ShortT = 0.f;
+		ShortMark(TEXT("start"));
+		return;
+	}
+	ShortT += InDeltaTime;
+	bCleanShot = true; Mouse = FVector2f(-500.f, -500.f); HoverX = HoverY = -1;
+	Game.Speed = 1;
+	Game.Lives = 999;
+	if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);
+	if (Game.Phase == EPDPhase::Build && !CineActive()) { Game.Hand.clear(); Game.StartWave(); }
+	if (ShortStep == 0 && ShortT >= ShortCraftAt) { ShortStep = 1; ShortCraft(); }
+	else if (ShortStep == 1 && !CineActive()) { ShortStep = 2; ShortNextT = ShortT + 0.8f; ShortMark(TEXT("cine-end")); }
+	else if (ShortStep == 2 && ShortT >= ShortNextT) { ShortNextT = ShortT + 0.35f; if (!ShortPlaceSupport()) { ShortStep = 3; ShortMark(TEXT("support")); } }
+	if (ShortStep >= 3 && ShortT > ShortLen) { if (!bShortDone) { bShortDone = true; ShortMark(TEXT("end")); } }
+	if (bShortDone && ShortT > ShortLen + 3.f) FPlatformMisc::RequestExit(false); // 3초: 녹음 파일을 다 쓸 시간
+}
+#endif

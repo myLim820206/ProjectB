@@ -17,6 +17,10 @@
 #include "PDBoardWidget.h"
 #include "PDBoardDraw.h"
 #include "Misc/ScopeExit.h"
+#if !UE_BUILD_SHIPPING
+#include "AudioMixerBlueprintLibrary.h"
+#include "Misc/Paths.h"
+#endif
 
 APDGameMode::APDGameMode()
 {
@@ -42,6 +46,18 @@ void APDGameMode::Tick(float DeltaSeconds)
 	PlayWorldFx();
 	for (const PD::FPDSoundEvent& E : BoardWidget->TakeSounds()) PlayGameSound(E);
 	UpdateMusic();
+#if !UE_BUILD_SHIPPING
+	// 쇼츠 촬영 (-pdshort, DOC/design/67): 판이 서는 순간부터 끝까지 게임 소리만 녹음 → Saved/Shorts/PDShort_NN.wav (화면 녹화와 시각이 맞도록 판이 선 프레임에서 시작)
+	{
+		static int32 ShortRec = 0; // 0 아직 · 1 녹음 중 · 2 끝
+		if (ShortRec == 0 && BoardWidget->ShortRecording()) { ShortRec = 1; UAudioMixerBlueprintLibrary::StartRecordingOutput(this, 40.f); }
+		if (ShortRec == 1 && BoardWidget->ShortFinished())
+		{
+			ShortRec = 2;
+			UAudioMixerBlueprintLibrary::StopRecordingOutput(this, EAudioRecordingExportType::WavFile, FString::Printf(TEXT("PDShort_%02d"), BoardWidget->ShortJokerId()), FPaths::ProjectSavedDir() / TEXT("Shorts"));
+		}
+	}
+#endif
 	// 끝난 소리 정리
 	for (int32 I = Voices.Num() - 1; I >= 0; --I)
 	{

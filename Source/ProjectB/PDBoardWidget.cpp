@@ -924,6 +924,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 		}
 	}
 	TickShowcase(InDeltaTime); // -pdshowcase: 스팀 상점 촬영 (DOC/design/46)
+	TickShort(InDeltaTime); // -pdshort=N: 홍보 쇼츠 조커 촬영 (DOC/design/67)
 #endif
 	const double TickT0 = FPlatformTime::Seconds();
 	const float Dt = FMath::Min(InDeltaTime, 0.05f);

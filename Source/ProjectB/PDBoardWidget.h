@@ -18,6 +18,10 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
+	// 쇼츠 촬영 (-pdshort, PDBoardShort.cpp): 게임 모드가 이 동안 게임 소리를 녹음한다 (AudioMixer 출력 녹음)
+	bool ShortRecording() const { return ShortT >= 0.f && !bShortDone; }
+	bool ShortFinished() const { return bShortDone; }
+	int32 ShortJokerId() const { return ShortJoker; }
 
 	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
@@ -123,6 +127,16 @@ private:
 	void TickShowcase(float InDeltaTime);
 	bool ShowAct();
 	void ShowShot(const TCHAR* Scene);
+	// 홍보 쇼츠 촬영 (-pdshort=N, PDBoardShort.cpp, DOC/design/67): 조커 한 종을 판에 세워 만들기 · 능력 장면. 개발 빌드만
+	float ShortT = -1.f, ShortNextT = 0.f;
+	int32 ShortJoker = -1, ShortSpot = -1, ShortStep = 0, ShortSupportN = 0;
+	bool bShortDone = false;
+	void TickShort(float InDeltaTime);
+	void ShortStage();
+	void ShortCraft();
+	bool ShortPlaceSupport();
+	std::vector<int32> ShortSpots() const;
+	void ShortMark(const TCHAR* Name);
 	int32 DemoCard = -1;                   // -1 없음, 0 정식판 안내 창, 1 데모 종료 화면
 	bool bDemoCleared = false;             // 종료 화면 위에 '30 모드 클리어!'
 	void OpenDemoCard(int32 Kind);

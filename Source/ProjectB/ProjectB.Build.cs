@@ -6,6 +6,8 @@ public class ProjectB : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "Slate", "SlateCore", "Niagara", "UMG", "RenderCore", "RHI" });
+		// 쇼츠 촬영 (-pdshort, 개발 빌드만 쓴다): 게임 소리 녹음 UAudioMixerBlueprintLibrary
+		PrivateDependencyModuleNames.Add("AudioMixer");
 		// 넥스트 페스트 데모 (D-507): 데모 Target(ProjectBDemo.Target.cs) 으로 빌드할 때만 PD_DEMO=1. 모듈 정의라 Target 마다 따로 컴파일된다 (설치판 엔진에서도 됨)
 		PublicDefinitions.Add(Target.Name == "ProjectBDemo" ? "PD_DEMO=1" : "PD_DEMO=0");
 		// 성능 시험 빌드 (D-539): BarAlicePerf 타깃(쉬핑)만 PD_PERFTEST=1 → F4 부하 치트가 들어간다. 출시용 BarAlice 에는 없다
