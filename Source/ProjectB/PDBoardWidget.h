@@ -73,7 +73,7 @@ public:
 
 	// 소리 크기 0~1 (설정에서 끄면 0). 게임 모드가 소리마다 곱한다 (D-110)
 	float GetVolume() const { return Settings.bSound ? Settings.Volume : 0.f; }
-	float GetMusicVolume() const { return Settings.bSound ? Settings.MusicVolume : 0.f; } // 배경 음악 (D-117)
+	float GetMusicVolume() const { return Settings.bSound && !bShortMute ? Settings.MusicVolume : 0.f; } // bShortMute: 쇼츠 촬영 (설정은 건드리지 않는다: 저장되면 안 되니까) // 배경 음악 (D-117)
 	int32 JukeTrack = 0;                   // 주크박스 곡 (D-319, 설정에 저장). 인게임 음악 = 재즈 JukeTrack 번
 	void JukeStep(int32 Dir);              // 곡 넘기기 (주크박스 ◀ ▶ · 설정)
 	float JukeSwitchAt = -10.f;            // 곡을 바꾼 때 (레코드가 빠졌다 들어가는 0.7초)
@@ -131,7 +131,7 @@ private:
 	float ShortT = -1.f, ShortNextT = 0.f;
 	double ShortStartSec = 0.0;
 	int32 ShortJoker = -1, ShortSpot = -1, ShortStep = 0, ShortSupportN = 0;
-	bool bShortDone = false;
+	bool bShortDone = false, bShortMute = false;
 	void TickShort(float InDeltaTime);
 	void ShortStage();
 	void ShortCraft();
