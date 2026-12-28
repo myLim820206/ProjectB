@@ -310,6 +310,9 @@ int32 SPDBoardWidget::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedG
 	C.bRec = F.bRec = GPDLayout.bCap;
 	C.bObjRec = true; // 그림 겹침은 고정 패널 · 창(C)에서만 (D-366): 판(F)의 타워는 칸에 맞춰 놓이고, 적 · 이펙트 · 말풍선은 원래 겹친다
 	PaintAll(C, F);
+#if !UE_BUILD_SHIPPING
+	if (ShortT >= 0.f && ShortT < 0.12f) C.Box(0.f, 0.f, DesignW, DesignH, FLinearColor::White); // 쇼츠 촬영 (-pdshort): 판이 선 순간 흰 화면 몇 장 = 녹화 · 녹음 맞추는 표 (make_short.py)
+#endif
 	if (GPDLayout.bOn) LayoutCheckEnd(C);
 	GPDDebug.PaintMs = FMath::Lerp(GPDDebug.PaintMs, (float)((FPlatformTime::Seconds() - T0) * 1000.0), 0.1f);
 	return Layer;

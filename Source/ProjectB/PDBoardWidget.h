@@ -129,6 +129,7 @@ private:
 	void ShowShot(const TCHAR* Scene);
 	// 홍보 쇼츠 촬영 (-pdshort=N, PDBoardShort.cpp, DOC/design/67): 조커 한 종을 판에 세워 만들기 · 능력 장면. 개발 빌드만
 	float ShortT = -1.f, ShortNextT = 0.f;
+	double ShortStartSec = 0.0;
 	int32 ShortJoker = -1, ShortSpot = -1, ShortStep = 0, ShortSupportN = 0;
 	bool bShortDone = false;
 	void TickShort(float InDeltaTime);

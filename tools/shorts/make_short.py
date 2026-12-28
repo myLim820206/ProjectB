@@ -47,17 +47,15 @@ def probe(path):
 
 
 def find_t0(video, w, h):
-    """판이 서는 순간: 앞 20초에서 화면이 가장 크게 바뀌는 프레임 (시작 화면 → 판)"""
-    fps, sw, sh = 30, 64, 36
-    raw = run(['ffmpeg', '-v', 'error', '-t', '20', '-i', video, '-vf', f'fps={fps},scale={sw}:{sh},format=gray', '-f', 'rawvideo', '-'])
+    """판이 서는 순간(ShortT 0): 게임이 그 순간 흰 화면을 몇 장 그린다 (PDBoardPaint.cpp). 앞 60초에서 처음으로 거의 흰 프레임"""
+    fps, sw, sh = 60, 32, 18
+    raw = run(['ffmpeg', '-v', 'error', '-t', '60', '-i', video, '-vf', f'fps={fps},scale={sw}:{sh},format=gray', '-f', 'rawvideo', '-'])
     n = len(raw) // (sw * sh)
-    best, bi = -1, 0
-    for i in range(1, n):
-        a, b = raw[(i - 1) * sw * sh:i * sw * sh], raw[i * sw * sh:(i + 1) * sw * sh]
-        d = sum(abs(x - y) for x, y in zip(a, b))
-        if d > best:
-            best, bi = d, i
-    return bi / fps
+    for i in range(n):
+        fr = raw[i * sw * sh:(i + 1) * sw * sh]
+        if sum(fr) / len(fr) > 200:
+            return i / fps
+    raise SystemExit('녹화에서 흰 시작 표를 못 찾음: --t0 로 직접 주기')
 
 
 def read_marks(path):
