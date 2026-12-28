@@ -22,6 +22,9 @@ public:
 	bool ShortRecording() const { return ShortT >= 0.f && !bShortDone; }
 	bool ShortFinished() const { return bShortDone; }
 	int32 ShortJokerId() const { return ShortJoker; }
+	// -pdshortframes: 실시간 녹화 대신 게임이 1/60초씩 한 장씩 그리고, 게임 모드가 그 프레임과 효과음을 파일로 쓴다 (PDShortCapture.cpp)
+	bool ShortFrames() const { return bShortFrames; }
+	float ShortTime() const { return ShortT; }
 
 	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
@@ -131,7 +134,7 @@ private:
 	float ShortT = -1.f, ShortNextT = 0.f;
 	double ShortStartSec = 0.0;
 	int32 ShortJoker = -1, ShortSpot = -1, ShortStep = 0, ShortSupportN = 0;
-	bool bShortDone = false, bShortMute = false;
+	bool bShortDone = false, bShortMute = false, bShortFrames = false;
 	void TickShort(float InDeltaTime);
 	void ShortStage();
 	void ShortCraft();

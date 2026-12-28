@@ -20,6 +20,7 @@
 #if !UE_BUILD_SHIPPING
 #include "AudioMixerBlueprintLibrary.h"
 #include "Misc/Paths.h"
+#include "PDShortCapture.h"
 #endif
 
 APDGameMode::APDGameMode()
@@ -47,15 +48,28 @@ void APDGameMode::Tick(float DeltaSeconds)
 	for (const PD::FPDSoundEvent& E : BoardWidget->TakeSounds()) PlayGameSound(E);
 	UpdateMusic();
 #if !UE_BUILD_SHIPPING
-	// 쇼츠 촬영 (-pdshort, DOC/design/67): 판이 서는 순간부터 끝까지 게임 소리만 녹음 → Saved/Shorts/PDShort_NN.wav (화면 녹화와 시각이 맞도록 판이 선 프레임에서 시작)
+	// 쇼츠 촬영 (-pdshort, DOC/design/67): 판이 서는 순간부터 끝까지
+	//   고정 프레임(-pdshortframes): 프레임마다 창 화면 → mp4, 효과음은 게임 시각에 맞춰 섞어 wav (PDShortCapture.cpp). 다 쓰면 끈다
+	//   실시간: 게임 소리만 녹음 → Saved/Shorts/PDShort_NN.wav (밖의 화면 녹화와 시각이 맞도록 판이 선 프레임에서 시작)
 	{
-		static int32 ShortRec = 0; // 0 아직 · 1 녹음 중 · 2 끝
-		if (ShortRec == 0 && BoardWidget->ShortRecording()) { ShortRec = 1; UAudioMixerBlueprintLibrary::StartRecordingOutput(this, 40.f); }
-		if (ShortRec == 1 && BoardWidget->ShortFinished())
+		static int32 ShortRec = 0; // 0 아직 · 1 녹음 중 · 2 끝 (고정 프레임은 남은 프레임 쓰는 중) · 3 다 씀
+		const bool bFrames = BoardWidget->ShortFrames();
+		if (ShortRec == 0 && BoardWidget->ShortRecording())
 		{
-			ShortRec = 2;
-			UAudioMixerBlueprintLibrary::StopRecordingOutput(this, EAudioRecordingExportType::WavFile, FString::Printf(TEXT("PDShort_%02d"), BoardWidget->ShortJokerId()), FPaths::ProjectSavedDir() / TEXT("Shorts"));
+			ShortRec = 1;
+			if (!bFrames) UAudioMixerBlueprintLibrary::StartRecordingOutput(this, 40.f);
+			else if (!PDShortCap::Start(BoardWidget->ShortJokerId())) { ShortRec = 3; FPlatformMisc::RequestExit(false); }
 		}
+		if (ShortRec == 1)
+		{
+			if (bFrames) PDShortCap::Frame();
+			if (BoardWidget->ShortFinished())
+			{
+				ShortRec = 2;
+				if (!bFrames) UAudioMixerBlueprintLibrary::StopRecordingOutput(this, EAudioRecordingExportType::WavFile, FString::Printf(TEXT("PDShort_%02d"), BoardWidget->ShortJokerId()), FPaths::ProjectSavedDir() / TEXT("Shorts"));
+			}
+		}
+		if (ShortRec == 2 && bFrames && PDShortCap::Finish()) { ShortRec = 3; FPlatformMisc::RequestExit(false); }
 	}
 #endif
 	// 끝난 소리 정리
@@ -92,7 +106,12 @@ void APDGameMode::PlayGameSound(const PD::FPDSoundEvent& Event)
 		static int32 MinorInFrame = 0;
 		static double LastMinor = -1.0;
 		if (Frame != GFrameCounter) { Frame = GFrameCounter; InFrame = 0; MinorInFrame = 0; }
+#if !UE_BUILD_SHIPPING
+		// 쇼츠 고정 프레임 촬영: 게임 시각으로 줄인다 (실제 시각과 섞이지 않게 멀리 떨어진 수에서 시작)
+		const double Now = PDShortCap::Active() && BoardWidget.IsValid() ? 1.0e9 + BoardWidget->ShortTime() : FPlatformTime::Seconds();
+#else
 		const double Now = FPlatformTime::Seconds();
+#endif
 		double& L = Last.FindOrAdd(Key, -1.0);
 		// 발사·타격 (D-155)은 따로: 한 프레임 1개, 전체 0.045초·같은 소리 0.09초 간격 (중요한 소리 몫을 뺏지 않게, 10배속에서도 초당 20개 남짓)
 		if (Event.Sound == PD::EPDSound::Zap) // 전기 (D-156): 따로, 같은 소리 0.12초 간격 (프레임 몫은 쓰지 않는다)
@@ -115,6 +134,9 @@ void APDGameMode::PlayGameSound(const PD::FPDSoundEvent& Event)
 		}
 	}
 
+#if !UE_BUILD_SHIPPING
+	if (PDShortCap::Active() && BoardWidget.IsValid()) { PDShortCap::AddSound(Pcm, PDSampleRate, BoardWidget->GetVolume() * Event.Volume, BoardWidget->ShortTime()); return; } // 스피커로는 안 낸다
+#endif
 	USoundWaveProcedural* Wave = NewObject<USoundWaveProcedural>(this);
 	Wave->SetSampleRate(PDSampleRate);
 	Wave->NumChannels = 1;

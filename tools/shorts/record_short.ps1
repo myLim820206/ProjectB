@@ -1,10 +1,14 @@
-﻿# 홍보 쇼츠 촬영 (DOC/design/67, 이슈 #275): -pdshort=N 게임을 띄우고 그 창만 4K 60fps 로 녹화한다 (소리 없음).
-# 게임 소리는 게임이 Saved/Shorts/PDShort_NN.wav 로 따로 남긴다. N = 0~9 기본 조커, 10~39 상위 조커, 50 규칙편.
+﻿# 홍보 쇼츠 촬영 (DOC/design/67, 이슈 #275): -pdshort=N 게임을 4K 창으로 띄워 찍는다. N = 0~9 기본 조커, 10~39 상위 조커, 50 규칙편.
+# 기본은 고정 프레임 촬영(-pdshortframes): 게임이 1/60초씩 한 장씩 그리고, 그린 창 화면을 게임이 직접 ffmpeg 으로 넘겨 mp4 를 만들고,
+#   효과음도 게임 시각에 맞춰 섞어 같은 이름 .wav 로 쓴다. PC 가 느려도 끊기지 않고, 스피커는 쓰지 않는다 (12/28: 실시간 녹화는 끊김).
+#   찍는 동안 게임 창은 실제보다 느리게 돌 수 있다. 창을 최소화하지 말 것 (그려지지 않은 장은 빠진다 → 로그 PDSHORTCAP fail).
+# -Realtime: 예전 방식. 창을 ffmpeg gfxcapture 로 실시간 녹화(소리 없음), 게임 소리는 게임이 Saved/Shorts/PDShort_NN.wav 로 녹음.
 #   .\record_short.ps1 -N 3
 #   .\record_short.ps1 -From 0 -To 39          차례로 여러 편 (이미 있는 mp4 는 건너뜀, -Force 면 다시)
 #   .\record_short.ps1 -N 3 -Lang en           영어 화면으로 (-pdlang=1). 결과 이름 끝에 _en
 #   .\record_short.ps1 -N 3 -DryRun            실행하지 않고 명령만 보여 줌
-# 결과: PDShort_NN.mp4, PDShort_NN.log (게임 로그: "PDSHORT <이름> <초>" 표시와 시각)
+# 결과: PDShort_NN.mp4, PDShort_NN.wav, PDShort_NN.log (게임 로그: "PDSHORT <이름> <초>" 표시와 시각)
+# 끊김 검사: python tools\shorts\check_smooth.py PDShort_NN.mp4
 # 게임이 개발판 저장(SaveGames 의 이어하기 · 진행)과 GameUserSettings.ini 를 덮어쓰므로, 찍기 전에 백업하고 끝나면 되돌린다.
 # 화면과 소리를 차지한다. 다른 프로세스는 건드리지 않고, 이 스크립트가 띄운 게임 · ffmpeg 만 다룬다.
 [CmdletBinding(DefaultParameterSetName = 'One')]
@@ -19,11 +23,13 @@ param(
     [int]$Width = 3840,
     [int]$Height = 2160,
     [int]$WindowTimeout = 180,   # 창이 뜰 때까지 (첫 실행은 셰이더 준비로 오래 걸릴 수 있다)
-    [int]$RunTimeout = 120,      # 창이 뜬 뒤 게임이 스스로 꺼질 때까지
+    [int]$RunTimeout = 0,        # 창이 뜬 뒤 게임이 스스로 꺼질 때까지 (0 = 고정 프레임 900초, 실시간 120초)
+    [switch]$Realtime,
     [switch]$Force,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
+if ($RunTimeout -le 0) { $RunTimeout = if ($Realtime) { 120 } else { 900 } }
 
 $ffmpeg = (Get-Command ffmpeg -ErrorAction Stop).Source
 foreach ($p in $Editor, $Project) { if (-not (Test-Path -LiteralPath $p)) { throw "없음: $p" } }
@@ -104,6 +110,7 @@ function Invoke-Short([int]$Id) {
     # r.SetRes: 12/1 촬영 때 -ResX 만으로는 1080 창이 떴다 (DOC/design/46 7절)
     $gameArgs = "`"$Project`" -game -pdshort=$Id -pdlang=$(if ($Lang -eq 'en') { 1 } else { 0 }) -pdnosplash -nosplash -windowed -ResX=$Width -ResY=$Height -ForceRes " +
         "-ExecCmds=`"r.SetRes ${Width}x${Height}w`" -abslog=`"$log`""
+    if (-not $Realtime) { $gameArgs += " -pdshortframes -pdshortout=`"$mp4`" -pdshortffmpeg=`"$ffmpeg`"" }
     # 창은 핸들로 고른다: 실행 파일 이름(UnrealEditor.exe)으로 고르면 다른 언리얼 창이 잡힐 수 있다
     $ffArgs = '-hide_banner -loglevel warning -nostats -y -filter_complex ' +
         '"gfxcapture=hwnd={0}:capture_cursor=0:max_framerate=60:width=-2:height=-2,hwdownload,format=bgra" ' +
@@ -111,7 +118,7 @@ function Invoke-Short([int]$Id) {
         "-t $RunTimeout `"$mp4`""
     if ($DryRun) {
         Write-Host "[$tag] `"$Editor`" $gameArgs"
-        Write-Host "[$tag] `"$ffmpeg`" $($ffArgs -f '<창 핸들>')"
+        if ($Realtime) { Write-Host "[$tag] `"$ffmpeg`" $($ffArgs -f '<창 핸들>')" }
         return $true
     }
 
@@ -122,12 +129,13 @@ function Invoke-Short([int]$Id) {
     $userFiles = @(Backup-UserFiles $bak)
     # 다른 언어로 찍을 때 먼저 찍은 wav 를 게임이 덮어쓰지 않게 비켜 둔다
     $keepWav = $null
-    if ($tag -ne $base -and (Test-Path -LiteralPath $gameWav)) { $keepWav = "$gameWav.keep"; Move-Item -LiteralPath $gameWav $keepWav -Force }
+    if (-not $Realtime) { $gameWav = Join-Path $OutDir "$tag.wav" }   # 고정 프레임: 게임이 mp4 옆에 바로 쓴다
+    elseif ($tag -ne $base -and (Test-Path -LiteralPath $gameWav)) { $keepWav = "$gameWav.keep"; Move-Item -LiteralPath $gameWav $keepWav -Force }
     try {
         $game = Start-Tool $Editor $gameArgs
         $hwnd = Wait-GameWindow $game
-        $rec = Start-Tool $ffmpeg ($ffArgs -f $hwnd.ToInt64()) -Stdin
-        Write-Host "$tag 녹화 시작 $(Get-Date -Format 'HH:mm:ss.fff')"
+        if ($Realtime) { $rec = Start-Tool $ffmpeg ($ffArgs -f $hwnd.ToInt64()) -Stdin }
+        Write-Host "$tag $(if ($Realtime) { '녹화' } else { '고정 프레임 촬영' }) 시작 $(Get-Date -Format 'HH:mm:ss.fff')"
         if (-not $game.WaitForExit($RunTimeout * 1000)) { Write-Warning "$tag 게임이 $RunTimeout 초 안에 안 꺼짐. 이 게임만 끈다" }
     }
     finally {
@@ -138,17 +146,17 @@ function Invoke-Short([int]$Id) {
         }
         if ($game -and -not $game.HasExited) { $game.Kill(); [void]$game.WaitForExit(10000) }
         Restore-UserFiles $bak $userFiles
-        if ($tag -ne $base) {
+        if ($Realtime -and $tag -ne $base) {
             if ((Test-Path -LiteralPath $gameWav) -and (Get-Item -LiteralPath $gameWav).LastWriteTime -ge $started) {
                 Move-Item -LiteralPath $gameWav (Join-Path (Split-Path $gameWav) "$tag.wav") -Force
             }
             if ($keepWav) { Move-Item -LiteralPath $keepWav $gameWav -Force }
         }
     }
-    $gameWav = Join-Path (Split-Path $gameWav) "$tag.wav"
+    if ($Realtime) { $gameWav = Join-Path (Split-Path $gameWav) "$tag.wav" }
 
     $ok = $true
-    if ($rec.ExitCode -ne 0) { Write-Warning "$tag ffmpeg 종료 코드 $($rec.ExitCode)"; $ok = $false }
+    if ($rec -and $rec.ExitCode -ne 0) { Write-Warning "$tag ffmpeg 종료 코드 $($rec.ExitCode)"; $ok = $false }
     if (-not (Test-Path -LiteralPath $mp4) -or (Get-Item -LiteralPath $mp4).Length -lt 100KB) { Write-Warning "$tag mp4 가 없거나 너무 작음"; $ok = $false }
     if ((Test-Path -LiteralPath $gameWav) -and (Get-Item -LiteralPath $gameWav).LastWriteTime -ge $started) {
         $wav = Join-Path $OutDir "$tag.wav"
@@ -158,6 +166,10 @@ function Invoke-Short([int]$Id) {
     if (Test-Path -LiteralPath $log) {
         Select-String -LiteralPath $log -Pattern 'PDSHORT ' | ForEach-Object { Write-Host "  $($_.Line)" }
         if (Select-String -LiteralPath $log -Pattern 'PDSHORT (craft|lay)-fail' -Quiet) { Write-Warning "$tag 장면 만들기 실패 표시가 로그에 있음"; $ok = $false }
+        Select-String -LiteralPath $log -Pattern 'PDSHORTCAP ' | ForEach-Object { Write-Host "  $($_.Line)" }
+        if (-not $Realtime -and (-not (Select-String -LiteralPath $log -Pattern 'PDSHORTCAP done' -Quiet) -or (Select-String -LiteralPath $log -Pattern 'PDSHORTCAP fail' -Quiet))) {
+            Write-Warning "$tag 고정 프레임 촬영이 제대로 안 끝남 (로그의 PDSHORTCAP 줄)"; $ok = $false
+        }
     }
     Write-Host "$tag $(if ($ok) { '완료' } else { '확인 필요' }): $mp4"
     return $ok

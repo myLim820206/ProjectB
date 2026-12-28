@@ -4,7 +4,8 @@
   python make_short.py --joker 1 --lang ko --video PDShort_01.mp4 --wav PDShort_01.wav --marks PDShort_01.txt \\
       --music jazz_1.flac --font BagelFatOne-Regular.ttf --logo library_logo.png --out short_01_ko.mp4 [--nvenc]
 
-- 녹화(--video): record_short.ps1 이 남긴 창 녹화 (소리 없음, 4K 권장). 판이 서는 순간(ShortT 0)을 영상에서 찾는다 (--t0 로 직접 줄 수 있음)
+- 녹화(--video): record_short.ps1 이 남긴 영상 (소리 없음, 4K 권장). 고정 프레임 촬영이면 첫 장 = 판이 선 순간(ShortT 0),
+  실시간 녹화면 흰 시작 표로 찾는다 (--t0 로 직접 줄 수 있음)
 - 게임 소리(--wav): 게임이 ShortT 0 부터 녹음한 wav (PDGameMode.cpp). 없으면 음악만
 - 시각(--marks): 게임 로그의 'PDSHORT 이름 초' 줄 (craft · cine-end · support · spot X Y). 없으면 기본값
 - 글: jokers.json (gen_jokers.py). 화면 칸은 두 가지: A 판 통째(흐린 화면 배경 위 가운데), B 조커 가까이 (세로 조각)
@@ -185,8 +186,9 @@ def main():
     L = a.lang
     lab = LABEL[L]
     sw, sh = probe(a.video)
-    t0 = a.t0 if a.t0 is not None else find_t0(a.video, sw, sh)
     m = read_marks(a.marks)
+    # 고정 프레임 촬영(-pdshortframes, 로그에 'PDSHORT frames'): 영상 첫 장이 판이 선 순간이라 흰 표가 없다
+    t0 = a.t0 if a.t0 is not None else 0.0 if 'frames' in m else find_t0(a.video, sw, sh)
     craft = m.get('craft', 2.5)
     if rule:
         craft = m.get('craft', 15.8)
