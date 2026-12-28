@@ -181,6 +181,7 @@ void SPDBoardWidget::ShortCraft()
 		for (const auto& KV : Game.Towers) if (KV.second.Joker == ShortJoker) { ShortSpot = KV.first; break; }
 	if (Game.Towers.count(ShortSpot)) Game.Towers[ShortSpot].JLevel = FMath::Max(Game.Towers[ShortSpot].JLevel, 10); // 레벨 10: 강화 능력 · ★ 첫 스킬이 보이게
 	Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
+	UE_LOG(LogTemp, Display, TEXT("PDSHORT spot %d %d"), ShortSpot % Cols, ShortSpot / Cols); // 편집이 조커 칸을 가까이 잡는 기준 (make_short.py)
 	ShortMark(TEXT("craft"));
 }
 

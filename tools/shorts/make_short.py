@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""홍보 쇼츠 (DOC/design/67, 이슈 #275): 조커 한 종 촬영(-pdshort=N) 4K 가로 녹화를 세로 9:16 1080×1920 쇼츠로 자른다.
+
+  python make_short.py --joker 1 --lang ko --video PDShort_01.mp4 --wav PDShort_01.wav --marks PDShort_01.txt \\
+      --music jazz_1.flac --font BagelFatOne-Regular.ttf --logo library_logo.png --out short_01_ko.mp4 [--nvenc]
+
+- 녹화(--video): record_short.ps1 이 남긴 창 녹화 (소리 없음, 4K 권장). 판이 서는 순간(ShortT 0)을 영상에서 찾는다 (--t0 로 직접 줄 수 있음)
+- 게임 소리(--wav): 게임이 ShortT 0 부터 녹음한 wav (PDGameMode.cpp). 없으면 음악만
+- 시각(--marks): 게임 로그의 'PDSHORT 이름 초' 줄 (craft · cine-end · support · spot X Y). 없으면 기본값
+- 글: jokers.json (gen_jokers.py). 화면 칸은 두 가지: A 판 통째(흐린 화면 배경 위 가운데), B 조커 가까이 (세로 조각)
+자막은 트레일러와 같은 분홍 빛 + 노란 글씨 (임씨 12/1). 플랫폼 버튼이 덮는 아래 약 420px · 위 200px 는 비운다.
+"""
+import argparse, json, os, re, subprocess, tempfile
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+W, H = 1080, 1920
+# 게임 화면 설계 좌표 (PDBoardDraw.h: DesignW 1280 × DesignH 720, 판 FX 262 · FY 86, 칸 CS 48, 16 × 10)
+DW, DH, FX, FY, CS, COLS, ROWS = 1280, 720, 262, 86, 48, 16, 10
+BOARD = ((FX - 6) / DW, (FY - 6) / DH, (COLS * CS + 12) / DW, (ROWS * CS + 12) / DH)  # x, y, w, h (비율)
+GLOW = (255, 90, 190)
+CORE = (255, 235, 120, 250)
+SUB = (130, 220, 255)
+LABEL = {'ko': ('조커', '상위 조커', '만드는 법', '스팀 위시리스트에 추가하세요'),
+         'en': ('Joker', 'Upper Joker', 'How to make', 'Wishlist now on Steam'),
+         'ja': ('ジョーカー', '上位ジョーカー', '作り方', 'Steamでウィッシュリストに追加'),
+         'zh-Hans': ('小丑', '上位小丑', '合成方法', '在 Steam 加入愿望单'),
+         'zh-Hant': ('小丑', '上位小丑', '合成方法', '在 Steam 加入願望清單')}
+TITLE = {'ko': '바 앨리스: 늦은 밤의 포커', 'en': 'Bar Alice: Late Night Poker'}
+
+
+def run(cmd):
+    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if r.returncode:
+        raise SystemExit(r.stderr.decode('utf-8', 'replace')[-3000:])
+    return r.stdout
+
+
+def probe(path):
+    out = run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path]).decode()
+    w, h = out.strip().split(',')[:2]
+    return int(w), int(h)
+
+
+def find_t0(video, w, h):
+    """판이 서는 순간: 앞 20초에서 화면이 가장 크게 바뀌는 프레임 (시작 화면 → 판)"""
+    fps, sw, sh = 30, 64, 36
+    raw = run(['ffmpeg', '-v', 'error', '-t', '20', '-i', video, '-vf', f'fps={fps},scale={sw}:{sh},format=gray', '-f', 'rawvideo', '-'])
+    n = len(raw) // (sw * sh)
+    best, bi = -1, 0
+    for i in range(1, n):
+        a, b = raw[(i - 1) * sw * sh:i * sw * sh], raw[i * sw * sh:(i + 1) * sw * sh]
+        d = sum(abs(x - y) for x, y in zip(a, b))
+        if d > best:
+            best, bi = d, i
+    return bi / fps
+
+
+def read_marks(path):
+    m = {}
+    if path and os.path.exists(path):
+        for line in open(path, encoding='utf-8', errors='replace'):
+            g = re.search(r'PDSHORT (\S+) (-?[\d.]+)(?: (-?[\d.]+))?', line)
+            if not g:
+                continue
+            if g.group(1) == 'spot':
+                m['spot'] = (float(g.group(2)), float(g.group(3)))
+            elif g.group(1) not in m:
+                m[g.group(1)] = float(g.group(2))
+    return m
+
+
+def wrap(text, font, maxw, draw):
+    words, lines, cur = text.split(' '), [], ''
+    for w_ in words:
+        t = (cur + ' ' + w_).strip()
+        if draw.textlength(t, font=font) <= maxw or not cur:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = w_
+    if cur:
+        lines.append(cur)
+    # 한 낱말이 너무 길면 (일 · 중) 글자 단위로
+    out = []
+    for ln in lines:
+        while draw.textlength(ln, font=font) > maxw and len(ln) > 1:
+            k = len(ln)
+            while k > 1 and draw.textlength(ln[:k], font=font) > maxw:
+                k -= 1
+            out.append(ln[:k])
+            ln = ln[k:]
+        out.append(ln)
+    return out
+
+
+def caption_png(path, blocks, font_path, backing=False):
+    """blocks: [(글, 크기, 가운데 y, 색 'main'|'sub')] → 투명 PNG 1080×1920"""
+    img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    core = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d, gd, cd = ImageDraw.Draw(img), ImageDraw.Draw(glow), ImageDraw.Draw(core)
+    for text, size, cy, kind in blocks:
+        if not text:
+            continue
+        f = ImageFont.truetype(font_path, size)
+        lines = wrap(text, f, W - 120, d)
+        lh = size * 1.22
+        y = cy - lh * len(lines) / 2
+        if backing:
+            bw = max(d.textlength(ln, font=f) for ln in lines)
+            d.rounded_rectangle([(W - bw) / 2 - 30, y - 16, (W + bw) / 2 + 30, y + lh * len(lines) + 12], radius=22, fill=(10, 6, 20, 175))
+        for ln in lines:
+            x = (W - d.textlength(ln, font=f)) / 2
+            if kind == 'main':
+                gd.text((x, y), ln, font=f, fill=GLOW + (255,))
+                cd.text((x, y), ln, font=f, fill=CORE)
+            else:
+                gd.text((x, y), ln, font=f, fill=(20, 60, 120, 255))
+                cd.text((x, y), ln, font=f, fill=SUB + (255,))
+            y += lh
+    blur = glow.filter(ImageFilter.GaussianBlur(12))
+    img = Image.alpha_composite(img, blur)
+    img = Image.alpha_composite(img, blur)
+    img = Image.alpha_composite(img, glow)
+    img = Image.alpha_composite(img, core.filter(ImageFilter.GaussianBlur(0.7)))
+    img.save(path)
+
+
+def layout_filter(lay, sw, sh, spot):
+    """[0:v] → [v] 1080×1920"""
+    if lay == 'A':
+        bx, by, bw, bh = (int(BOARD[0] * sw), int(BOARD[1] * sh), int(BOARD[2] * sw), int(BOARD[3] * sh))
+        fh = int(W * bh / bw) // 2 * 2
+        return (f'[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.22:saturation=0.8[bg];'
+                f'[b]crop={bw}:{bh}:{bx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{(H - fh) // 2}[v]')
+    # B: 조커 가까이. 세로 조각 높이 = 화면 높이의 2/3
+    ch = int(sh * 2 / 3) // 2 * 2
+    cw = int(ch * 9 / 16) // 2 * 2
+    cx, cy = spot
+    x = int(min(max(cx * sw - cw / 2, 0), sw - cw))
+    y = int(min(max(cy * sh - ch * 0.45, 0), sh - ch))
+    return f'[0:v]crop={cw}:{ch}:{x}:{y},scale={W}:{H}:flags=lanczos[v]'
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--joker', type=int, required=True)
+    ap.add_argument('--lang', default='ko')
+    ap.add_argument('--video', required=True)
+    ap.add_argument('--wav')
+    ap.add_argument('--marks')
+    ap.add_argument('--music', required=True)
+    ap.add_argument('--font', required=True)
+    ap.add_argument('--logo', required=True, help='투명 배경 로고 PNG (steam-store/final/library_logo.png)')
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--t0', type=float, help='녹화에서 판이 선 시각 (초). 없으면 찾는다')
+    ap.add_argument('--fps', type=int, default=60)
+    ap.add_argument('--nvenc', action='store_true')
+    ap.add_argument('--game-vol', type=float, default=1.0)
+    ap.add_argument('--music-vol', type=float, default=0.45)
+    a = ap.parse_args()
+
+    J = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jokers.json'), encoding='utf-8'))[a.joker]
+    L = a.lang
+    lab = LABEL[L]
+    sw, sh = probe(a.video)
+    t0 = a.t0 if a.t0 is not None else find_t0(a.video, sw, sh)
+    m = read_marks(a.marks)
+    craft = m.get('craft', 2.5)
+    cend = m.get('cine-end', craft + (3.0 if J['upper'] else 1.4))
+    sx, sy = m.get('spot', (COLS / 2, ROWS / 2))
+    spot = ((FX + (sx + 0.5) * CS) / DW, (FY + (sy + 0.5) * CS) / DH)
+    enc = ['-c:v', 'h264_nvenc', '-preset', 'p6', '-cq', '19', '-b:v', '0'] if a.nvenc else ['-c:v', 'libx264', '-preset', 'medium', '-crf', '19']
+    print(f't0 {t0:.2f}s craft {craft} cine-end {cend} spot {sx},{sy}')
+
+    kind = lab[1] if J['upper'] else lab[0]
+    # (게임 시각 시작, 길이, 칸, 자막 블록, 뒤판)
+    hook_len = max(1.6, cend - craft + 0.5)
+    segs = [
+        (craft - 0.15, hook_len, 'B', [(kind, 52, 300, 'sub'), (J['name'][L], 104, 410, 'main')], True),
+        (0.4, max(1.6, min(2.4, craft - 0.6)), 'A', [(lab[2], 52, 360, 'sub'), (J['recipe'][L], 70, 470, 'main')], False),
+        (cend + 0.35, 6.5, 'A', [(J['name'][L], 60, 330, 'sub'), (J['ability'][L], 64, 470, 'main')], False),
+        (cend + 6.85, 3.6, 'B', [(J['name'][L], 64, 330, 'main')], True),
+    ]
+    tmp = tempfile.mkdtemp(prefix='short_')
+    parts = []
+    for i, (st, du, lay, blocks, back) in enumerate(segs):
+        png = os.path.join(tmp, f'c{i}.png')
+        caption_png(png, blocks, a.font, backing=back)
+        out = os.path.join(tmp, f's{i}.mp4')
+        fade = f'fade=t=in:st=0:d=0.12,fade=t=out:st={du - 0.12:.3f}:d=0.12'
+        vf = layout_filter(lay, sw, sh, spot) + f';[v][1:v]overlay=0:0,fps={a.fps},format=yuv420p,{fade}[o]'
+        cmd = ['ffmpeg', '-y', '-v', 'error', '-ss', f'{t0 + st:.3f}', '-t', f'{du:.3f}', '-i', a.video, '-loop', '1', '-t', f'{du:.3f}', '-i', png]
+        if a.wav and os.path.exists(a.wav):
+            cmd += ['-ss', f'{max(0.0, st):.3f}', '-t', f'{du:.3f}', '-i', a.wav]
+            vf += f';[2:a]aresample=48000,apad,atrim=0:{du:.3f},afade=t=in:d=0.05,afade=t=out:st={du - 0.08:.3f}:d=0.08[ga]'
+        else:
+            cmd += ['-f', 'lavfi', '-t', f'{du:.3f}', '-i', 'anullsrc=r=48000:cl=stereo']
+            vf += f';[2:a]atrim=0:{du:.3f}[ga]'
+        cmd += ['-filter_complex', vf, '-map', '[o]', '-map', '[ga]', *enc, '-c:a', 'pcm_s16le', '-ar', '48000', '-ac', '2', out.replace('.mp4', '.mov')]
+        run(cmd)
+        parts.append(out.replace('.mp4', '.mov'))
+    # 끝 화면: 판 화면을 흐리게 깔고 로고 + 이름 + 위시리스트
+    end_len = 2.6
+    st = cend + 10.6
+    endpng = os.path.join(tmp, 'end.png')
+    caption_png(endpng, [(TITLE.get(L, TITLE['en']), 58, 1170, 'main'), (lab[3], 50, 1290, 'sub')], a.font)
+    logo = Image.open(a.logo).convert('RGBA')
+    lw = 900
+    logo = logo.resize((lw, int(logo.height * lw / logo.width)), Image.LANCZOS)
+    card = Image.open(endpng)
+    card.alpha_composite(logo, ((W - lw) // 2, 520))
+    card.save(endpng)
+    out = os.path.join(tmp, 'end.mov')
+    cmd = ['ffmpeg', '-y', '-v', 'error', '-ss', f'{t0 + st:.3f}', '-t', f'{end_len}', '-i', a.video, '-loop', '1', '-t', f'{end_len}', '-i', endpng,
+           '-f', 'lavfi', '-t', f'{end_len}', '-i', 'anullsrc=r=48000:cl=stereo',
+           '-filter_complex', f'[0:v]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=8:2,scale={W}:{H},eq=brightness=-0.35:saturation=0.7[bg];'
+           f'[1:v]format=rgba,fade=t=in:st=0:d=0.35:alpha=1[t];[bg][t]overlay=0:0,fps={a.fps},format=yuv420p,fade=t=in:st=0:d=0.12[o]',
+           '-map', '[o]', '-map', '2:a', *enc, '-c:a', 'pcm_s16le', '-ar', '48000', '-ac', '2', out]
+    run(cmd)
+    parts.append(out)
+    lst = os.path.join(tmp, 'list.txt')
+    with open(lst, 'w') as f:
+        for p in parts:
+            f.write(f"file '{p}'\n")
+    joined = os.path.join(tmp, 'joined.mov')
+    run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', joined])
+    total = sum(s[1] for s in segs) + end_len
+    run(['ffmpeg', '-y', '-v', 'error', '-i', joined, '-stream_loop', '-1', '-i', a.music, '-filter_complex',
+         f'[0:a]volume={a.game_vol}[g];[1:a]aresample=48000,atrim=0:{total:.3f},afade=t=in:st=0:d=0.2,afade=t=out:st={total - 1.5:.3f}:d=1.5,volume={a.music_vol}[mu];'
+         f'[g][mu]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[au]',
+         '-map', '0:v', '-map', '[au]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', f'{total:.3f}', a.out])
+    print(a.out, f'{total:.1f}s')
+
+
+if __name__ == '__main__':
+    main()
