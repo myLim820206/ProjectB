@@ -14,9 +14,11 @@ import argparse, json, os, re, subprocess, tempfile
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 W, H = 1080, 1920
+SYNC_AT = 3.0  # 게임이 ShortT 3초에 흰 시작 표를 그린다 (PDBoardPaint.cpp)
 # 게임 화면 설계 좌표 (PDBoardDraw.h: DesignW 1280 × DesignH 720, 판 FX 262 · FY 86, 칸 CS 48, 16 × 10)
 DW, DH, FX, FY, CS, COLS, ROWS = 1280, 720, 262, 86, 48, 16, 10
 BOARD = ((FX - 6) / DW, (FY - 6) / DH, (COLS * CS + 12) / DW, (ROWS * CS + 12) / DH)  # x, y, w, h (비율)
+BOARD_C = (BOARD[0] + BOARD[2] / 2, BOARD[1] + BOARD[3] / 2)
 GLOW = (255, 90, 190)
 CORE = (255, 235, 120, 250)
 SUB = (130, 220, 255)
@@ -47,14 +49,14 @@ def probe(path):
 
 
 def find_t0(video, w, h):
-    """판이 서는 순간(ShortT 0): 게임이 그 순간 흰 화면을 몇 장 그린다 (PDBoardPaint.cpp). 앞 60초에서 처음으로 거의 흰 프레임"""
+    """판이 선 순간(ShortT 0): 게임이 ShortT SYNC_AT 초에 흰 화면을 몇 장 그린다 (PDBoardPaint.cpp). 앞 60초에서 처음으로 거의 흰 프레임 − SYNC_AT"""
     fps, sw, sh = 60, 32, 18
     raw = run(['ffmpeg', '-v', 'error', '-t', '60', '-i', video, '-vf', f'fps={fps},scale={sw}:{sh},format=gray', '-f', 'rawvideo', '-'])
     n = len(raw) // (sw * sh)
     for i in range(n):
         fr = raw[i * sw * sh:(i + 1) * sw * sh]
         if sum(fr) / len(fr) > 200:
-            return i / fps
+            return i / fps - SYNC_AT
     raise SystemExit('녹화에서 흰 시작 표를 못 찾음: --t0 로 직접 주기')
 
 
@@ -144,13 +146,13 @@ def caption_png(path, blocks, font_path, backing=False):
 def layout_filter(lay, sw, sh, where):
     """[0:v] → [v] 1080×1920"""
     if lay == 'A':
-        # 판의 70% 폭만 (카드 놓는 쪽을 가운데로): 판 통째는 카드가 너무 작았다 (12/28 시안)
+        # 판의 60% 폭만 (카드 놓는 쪽을 가운데로): 판 통째는 카드가 너무 작았다 (12/28 시안)
         bx, by, bw, bh = (int(BOARD[0] * sw), int(BOARD[1] * sh), int(BOARD[2] * sw), int(BOARD[3] * sh))
-        cw = int(bw * 0.70) // 2 * 2
+        cw = int(bw * 0.60) // 2 * 2
         cx = int(min(max(where[0] * sw - cw / 2, bx), bx + bw - cw))
         fh = int(W * bh / cw) // 2 * 2
         return (f'[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.22:saturation=0.8[bg];'
-                f'[b]crop={cw}:{bh}:{cx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{(H - fh) // 2}[v]')
+                f'[b]crop={cw}:{bh}:{cx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{min(470, H - fh - 300)}[v]')  # 판 위끝 470 (위는 자막, 12/28: 아래가 비어 보임)
     # B: 조커 가까이. 세로 조각 높이 = 화면 높이의 2/3
     ch = int(sh * 2 / 3) // 2 * 2
     cw = int(ch * 9 / 16) // 2 * 2
@@ -171,7 +173,7 @@ def main():
     ap.add_argument('--font', required=True)
     ap.add_argument('--logo', required=True, help='투명 배경 로고 PNG (steam-store/final/library_logo.png)')
     ap.add_argument('--out', required=True)
-    ap.add_argument('--t0', type=float, help='녹화에서 판이 선 시각 (초). 없으면 찾는다')
+    ap.add_argument('--t0', type=float, help='녹화에서 판이 선 시각 = ShortT 0 (초). 없으면 흰 표로 찾는다')
     ap.add_argument('--fps', type=int, default=60)
     ap.add_argument('--nvenc', action='store_true')
     ap.add_argument('--game-vol', type=float, default=1.0)
@@ -207,7 +209,7 @@ def main():
               (p1 - 0.25, 2.3, 'B', cap(0, True), True, spot),
               (p1 + 2.05, s5 - p1 - 1.4, 'A', cap(1), False, spot),
               (s5 + 1.3, fh - s5 - 0.6, 'A', cap(2), False, spot),
-              (craft - 0.15, max(1.6, cend - craft + 0.5), 'B', cap(3, True), True, spot2),
+              (craft - 0.15, max(1.6, cend - craft + 0.5), 'B', cap(3, True), True, BOARD_C),  # 조커 연출은 판 가운데에 뜬다 (12/28 3차: 조커 칸 기준이면 치우침)
               (cend + 0.4, 4.6, 'A', cap(4), False, spot2),
           ]
         segs_end = cend + 5.0
@@ -216,8 +218,8 @@ def main():
       hook_len = max(1.6, cend - craft + 0.5)
       segs_end = cend + 10.6
       segs = [
-        (craft - 0.15, hook_len, 'B', [(kind, 48, 1270, 'sub'), (J['name'][L], 100, 1380, 'main')], True),
-        (0.4, max(1.6, min(2.4, craft - 0.6)), 'A', [(lab[2], 50, 255, 'sub'), (J['recipe'][L], 66, 370, 'main')], False),
+        (craft - 0.15, hook_len, 'B', [(kind, 48, 1270, 'sub'), (J['name'][L], 100, 1380, 'main')], True, BOARD_C),
+        (craft - 2.6, 2.3, 'A', [(lab[2], 50, 255, 'sub'), (J['recipe'][L], 66, 370, 'main')], False),
         (cend + 0.35, 6.5, 'A', [(J['name'][L], 50, 255, 'sub'), (J['ability'][L], 56, 375, 'main')], False),
         (cend + 6.85, 3.6, 'B', [(J['name'][L], 64, 1390, 'main')], True),
     ]

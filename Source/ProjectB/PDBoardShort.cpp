@@ -10,10 +10,11 @@
 #if !UE_BUILD_SHIPPING
 namespace
 {
-constexpr float ShortCraftAt = 4.5f; // 조커 만들기 · 합치기 시각 (판이 보이고 나서. 처음 3초는 녹화가 끊기기 쉬워 비워 둔다, 12/28)
-constexpr float ShortLen = 26.f;     // 이만큼 찍고 끈다
-constexpr float ShortRuleLen = 29.f;
-constexpr float ShortRuleDelay = 3.f; // 규칙편 첫 카드 전 빈 판 (녹화가 자리 잡게, 12/28 시험 녹화)
+constexpr float ShortCraftAt = 7.5f; // 조커 만들기 · 합치기 시각 (판이 보이고 나서. 처음 3초는 녹화가 끊기기 쉬워 비워 둔다, 12/28)
+constexpr float ShortLen = 29.f;     // 이만큼 찍고 끈다
+constexpr float ShortRuleLen = 32.f;
+constexpr float ShortRuleDelay = 6.f; // 규칙편 첫 카드 전 빈 판 (판이 서고 3~5초는 녹화가 끊긴다, 12/28)
+// 흰 시작 표는 ShortT 3초 (PDBoardPaint.cpp, make_short.py SYNC_AT): 판이 선 직후는 녹화가 끊겨 표를 놓친다 (12/28 3차 녹화)
 constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
 constexpr int32 ShortRuleId = 50, ShortRuleWave = 6; // 규칙편: 빈 판에서 시작하니 약한 웨이브
 
@@ -97,7 +98,9 @@ std::vector<int32> ShortLay(FPDGame& G, const std::vector<FPDCard>& Cards, int32
 void SPDBoardWidget::ShortMark(const TCHAR* Name)
 {
 	UE_LOG(LogTemp, Display, TEXT("PDSHORT %s %.2f"), Name, ShortT);
-	FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("PDShort_%02d_%s"), ShortJoker, Name), true, false);
+	// 4K 스크린샷은 녹화를 잠깐 멈추게 해서 (12/28 3차 녹화) -pdshortshots 일 때만
+	static const bool bShots = FParse::Param(FCommandLine::Get(), TEXT("pdshortshots"));
+	if (bShots) FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("PDShort_%02d_%s"), ShortJoker, Name), true, false);
 }
 
 // 조커 자리 후보 (좋은 순): 길 가까이, 대각선 네 칸이 모두 지을 수 있는 칸 (주변 카드 자리)
