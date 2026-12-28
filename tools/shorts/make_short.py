@@ -107,6 +107,15 @@ def caption_png(path, blocks, font_path, backing=False):
             continue
         f = ImageFont.truetype(font_path, size)
         lines = wrap(text, f, W - 120, d)
+        if len(lines) > 1:  # 줄 길이를 고르게: 같은 줄 수가 되는 가장 좁은 폭으로 다시 (한 낱말만 떨어지지 않게)
+            lo, hi = 200, W - 120
+            while hi - lo > 4:
+                mid = (lo + hi) // 2
+                if len(wrap(text, f, mid, d)) <= len(lines):
+                    hi = mid
+                else:
+                    lo = mid
+            lines = wrap(text, f, hi, d)
         lh = size * 1.22
         y = cy - lh * len(lines) / 2
         if backing:
@@ -141,7 +150,7 @@ def layout_filter(lay, sw, sh, where):
     cw = int(ch * 9 / 16) // 2 * 2
     cx, cy = where
     x = int(min(max(cx * sw - cw / 2, 0), sw - cw))
-    y = int(min(max(cy * sh - ch * 0.45, 0), sh - ch))
+    y = int(min(max(cy * sh - ch * 0.38, 0), sh - ch))  # 조커 칸을 화면 가운데보다 조금 위에 (아래는 자막 자리)
     return f'[0:v]crop={cw}:{ch}:{x}:{y},scale={W}:{H}:flags=lanczos[v]'
 
 
@@ -186,12 +195,13 @@ def main():
         R = RULE.get(L, RULE['en'])
         p1, s5, fh = m.get('place1', 1.0), m.get('straight5', 5.0), m.get('fullhouse', 11.1)
         def cap(i, back=False):
-            return [(R[i][0], 52, 330, 'sub'), (R[i][1], 84, 440, 'main')]
+            # 가까이 장면(B)은 조커 칸이 화면 위쪽에 오게 잘라 자막을 아래에 (12/28 시안: 가운데 자막이 카드 줄을 덮음. 맨 아래 420px 는 플랫폼 버튼 자리)
+            return [(R[i][0], 48, 1290, 'sub'), (R[i][1], 80, 1390, 'main')] if back else [(R[i][0], 52, 330, 'sub'), (R[i][1], 84, 440, 'main')]
         segs = [
-              (p1 - 0.25, 2.3, 'B', cap(0), True, spot),
+              (p1 - 0.25, 2.3, 'B', cap(0, True), True, spot),
               (p1 + 2.05, s5 - p1 - 1.4, 'A', cap(1), False, spot),
               (s5 + 1.3, fh - s5 - 0.6, 'A', cap(2), False, spot),
-              (craft - 0.15, max(1.6, cend - craft + 0.5), 'B', cap(3), True, spot2),
+              (craft - 0.15, max(1.6, cend - craft + 0.5), 'B', cap(3, True), True, spot2),
               (cend + 0.4, 4.6, 'A', cap(4), False, spot2),
           ]
         segs_end = cend + 5.0
@@ -200,10 +210,10 @@ def main():
       hook_len = max(1.6, cend - craft + 0.5)
       segs_end = cend + 10.6
       segs = [
-        (craft - 0.15, hook_len, 'B', [(kind, 52, 300, 'sub'), (J['name'][L], 104, 410, 'main')], True),
+        (craft - 0.15, hook_len, 'B', [(kind, 48, 1270, 'sub'), (J['name'][L], 100, 1380, 'main')], True),
         (0.4, max(1.6, min(2.4, craft - 0.6)), 'A', [(lab[2], 52, 360, 'sub'), (J['recipe'][L], 70, 470, 'main')], False),
         (cend + 0.35, 6.5, 'A', [(J['name'][L], 60, 330, 'sub'), (J['ability'][L], 64, 470, 'main')], False),
-        (cend + 6.85, 3.6, 'B', [(J['name'][L], 64, 330, 'main')], True),
+        (cend + 6.85, 3.6, 'B', [(J['name'][L], 64, 1390, 'main')], True),
     ]
     tmp = tempfile.mkdtemp(prefix='short_')
     parts = []
