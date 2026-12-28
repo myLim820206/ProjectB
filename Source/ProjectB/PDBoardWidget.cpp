@@ -2149,6 +2149,7 @@ void SPDBoardWidget::RecordRun()
 // 중단 저장 (D-162)
 void SPDBoardWidget::WriteRunSave(const std::string& S)
 {
+	if (bShowcase) return; // 촬영(-pdshowcase · -pdshort)은 이어하기 저장을 덮지 않는다 (12/28: 쇼츠 녹화가 MainPC 개발판 Run.txt 를 덮었음)
 	if (S.empty() || S == LastRunSave) return;
 	LastRunSave = S;
 	if (FFileHelper::SaveStringToFile(FString(UTF8_TO_TCHAR(S.c_str())), *PDRunSavePath())) bHasRunSave = true;
