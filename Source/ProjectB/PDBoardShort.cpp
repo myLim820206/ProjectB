@@ -3,6 +3,7 @@
 //   기본 조커: 레시피 족보를 판에 따로따로 깔아 두고 → 2.5초에 조커 만들기 (깨어나는 연출) → 주변 대각선 네 칸에 카드를 놓아 능력을 보여 준다.
 //   상위 조커: 재료 조커 둘을 판에 세워 두고 → 2.5초에 합치기 (상위 조커 연출) → 같은 식.
 // 웨이브 12 (30 모드, 보스 아님)를 1배속으로 계속 돌린다. 목숨 999, 진행 저장 안 함, 배경 음악 끔(-pdshortmusic 이면 켬). ShortLen 초 뒤 꺼진다.
+//   N = 50 규칙편: 빈 판에 카드 한 장 → 스트레이트가 자라고 → 플러시 · 풀하우스 → 셋을 모아 방울 조커 (DOC/design/67 4절 1편).
 // 화면 녹화는 밖에서 한다 (tools/shorts/record.ps1). 순간마다 로그 "PDSHORT <이름> <초>" 와 스크린샷 Saved/Screenshots/PDShort_<N>_<이름>.
 #include "PDBoardDraw.h"
 
@@ -11,7 +12,9 @@ namespace
 {
 constexpr float ShortCraftAt = 2.5f; // 조커 만들기 · 합치기 시각 (판이 보이고 나서)
 constexpr float ShortLen = 24.f;     // 이만큼 찍고 끈다
+constexpr float ShortRuleLen = 26.f;
 constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
+constexpr int32 ShortRuleId = 50, ShortRuleWave = 6; // 규칙편: 빈 판에서 시작하니 약한 웨이브
 
 int32 PathNearShort(const FPDGame& G, int32 X, int32 Y)
 {
@@ -181,6 +184,7 @@ void SPDBoardWidget::ShortCraft()
 		for (const auto& KV : Game.Towers) if (KV.second.Joker == ShortJoker) { ShortSpot = KV.first; break; }
 	if (Game.Towers.count(ShortSpot)) Game.Towers[ShortSpot].JLevel = FMath::Max(Game.Towers[ShortSpot].JLevel, 10); // 레벨 10: 강화 능력 · ★ 첫 스킬이 보이게
 	Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
+	UE_LOG(LogTemp, Display, TEXT("PDSHORT spot %d %d"), ShortSpot % Cols, ShortSpot / Cols); // 편집이 조커 칸을 가까이 잡는 기준 (make_short.py)
 	ShortMark(TEXT("craft"));
 }
 
@@ -203,11 +207,70 @@ bool SPDBoardWidget::ShortPlaceSupport()
 	return false;
 }
 
+// 규칙편 (N = 50): 스트레이트 · 플러시 · 풀하우스 자리를 미리 정해 두고 시간표대로 한 장씩 놓는다 (손패에 넣고 Place: 놓는 연출 · 소리가 그대로)
+namespace
+{
+struct FShortPut { float T; int32 Cell; FPDCard Card; const TCHAR* Mark; };
+TArray<FShortPut> GShortPuts;
+}
+void SPDBoardWidget::ShortStageRule()
+{
+	Game.Towers.clear();
+	Game.Enemies.clear();
+	Game.Projectiles.clear();
+	GShortPuts.Reset();
+	const std::vector<int32> Spots = ShortSpots();
+	auto C = [](int R, EPDSuit Su) { FPDCard Cd; Cd.Rank = R; Cd.Suit = Su; return Cd; };
+	// 자리 잡기: 판에 임시로 깔아 칸만 얻고 지운다
+	const std::vector<FPDCard> St = {C(5, EPDSuit::Club), C(6, EPDSuit::Diamond), C(7, EPDSuit::Spade), C(8, EPDSuit::Heart), C(9, EPDSuit::Spade)};
+	const std::vector<FPDCard> Fl = ShortHandCards(EPDHand::Flush, 0), Fh = ShortHandCards(EPDHand::FullHouse, 1);
+	std::vector<int32> SC;
+	for (const int32 Sp : Spots) { SC = ShortLay(Game, St, Sp % Cols - 2, Sp / Cols); if (!SC.empty()) break; }
+	if (SC.empty()) SC = ShortLay(Game, St);
+	const std::vector<int32> FC = ShortLay(Game, Fl), HC = ShortLay(Game, Fh);
+	Game.Towers.clear();
+	if (SC.size() < 5 || FC.size() < 5 || HC.size() < 5) { UE_LOG(LogTemp, Warning, TEXT("PDSHORT rule lay-fail")); return; }
+	ShortSpot = SC[2];
+	const int32 Order[5] = {2, 3, 1, 0, 4}; // 7 → 8 → 6 (3장 스트레이트) → 5 → 9
+	const float StT[5] = {1.0f, 3.0f, 3.6f, 4.4f, 5.0f};
+	const TCHAR* StM[5] = {TEXT("place1"), TEXT("place2"), TEXT("straight3"), TEXT("place4"), TEXT("straight5")};
+	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({StT[I], SC[Order[I]], St[Order[I]], StM[I]});
+	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({6.5f + 0.4f * I, FC[I], Fl[I], I == 4 ? TEXT("flush") : nullptr});
+	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({9.5f + 0.4f * I, HC[I], Fh[I], I == 4 ? TEXT("fullhouse") : nullptr});
+}
+
+bool SPDBoardWidget::TickShortRule()
+{
+	while (GShortPuts.Num() > 0 && ShortT >= GShortPuts[0].T)
+	{
+		const FShortPut P = GShortPuts[0];
+		GShortPuts.RemoveAt(0);
+		Game.Hand = {P.Card};
+		Game.Place(0, P.Cell % Cols, P.Cell / Cols);
+		Game.Hand.clear();
+		if (P.Mark) { if (FCString::Strcmp(P.Mark, TEXT("place1")) == 0) UE_LOG(LogTemp, Display, TEXT("PDSHORT spot %d %d"), P.Cell % Cols, P.Cell / Cols); ShortMark(P.Mark); }
+	}
+	if (ShortStep == 0 && ShortT >= 12.8f)
+	{
+		ShortStep = 1;
+		const std::vector<int> Picks = Game.BestJokerPicks(EPDJoker::Bell);
+		const bool bOk = !Picks.empty() && (Game.JokerCraft(Picks, ShortSpot) || Game.JokerCraft(Picks, -1));
+		if (!bOk) UE_LOG(LogTemp, Warning, TEXT("PDSHORT craft-fail rule"));
+		for (const auto& KV : Game.Towers) if (KV.second.IsJoker()) { ShortSpot = KV.first; break; }
+		UE_LOG(LogTemp, Display, TEXT("PDSHORT spot2 %d %d"), ShortSpot % Cols, ShortSpot / Cols);
+		ShortMark(TEXT("craft"));
+	}
+	else if (ShortStep == 1 && !CineActive()) { ShortStep = 3; ShortMark(TEXT("cine-end")); }
+	if (ShortStep >= 3) Game.Speed = 2; // 끝은 2배속으로 판이 바쁘게
+	return true;
+}
+
 void SPDBoardWidget::TickShort(float InDeltaTime)
 {
 	static int32 Arg = -2;
 	if (Arg == -2) { Arg = -1; FParse::Value(FCommandLine::Get(), TEXT("pdshort="), Arg); }
-	if (Arg < 0 || Arg >= UpperBase + UpperJokerCount) return;
+	const bool bRule = Arg == ShortRuleId;
+	if (!bRule && (Arg < 0 || Arg >= UpperBase + UpperJokerCount)) return;
 	if (ShortT < 0.f)
 	{
 		if (Clock < 2.f) return;
@@ -225,8 +288,8 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		LoadT = -1.f;
 		Game.Hand.clear();
 		Game.Lives = 999;
-		Game.Wave = ShortWave - 1;
-		ShortStage();
+		Game.Wave = bRule ? ShortRuleWave - 1 : ShortWave - 1;
+		if (bRule) ShortStageRule(); else ShortStage();
 		Game.Phase = EPDPhase::Build;
 		Game.StartWave();
 		ShortT = 0.f;
@@ -239,10 +302,11 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	Game.Lives = 999;
 	if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);
 	if (Game.Phase == EPDPhase::Build && !CineActive()) { Game.Hand.clear(); Game.StartWave(); }
-	if (ShortStep == 0 && ShortT >= ShortCraftAt) { ShortStep = 1; ShortCraft(); }
+	if (bRule) TickShortRule();
+	else if (ShortStep == 0 && ShortT >= ShortCraftAt) { ShortStep = 1; ShortCraft(); }
 	else if (ShortStep == 1 && !CineActive()) { ShortStep = 2; ShortNextT = ShortT + 0.8f; ShortMark(TEXT("cine-end")); }
 	else if (ShortStep == 2 && ShortT >= ShortNextT) { ShortNextT = ShortT + 0.35f; if (!ShortPlaceSupport()) { ShortStep = 3; ShortMark(TEXT("support")); } }
-	if (ShortStep >= 3 && ShortT > ShortLen) { if (!bShortDone) { bShortDone = true; ShortMark(TEXT("end")); } }
-	if (bShortDone && ShortT > ShortLen + 3.f) FPlatformMisc::RequestExit(false); // 3초: 녹음 파일을 다 쓸 시간
+	if (ShortStep >= 3 && ShortT > (bRule ? ShortRuleLen : ShortLen)) { if (!bShortDone) { bShortDone = true; ShortMark(TEXT("end")); } }
+	if (bShortDone && ShortT > (bRule ? ShortRuleLen : ShortLen) + 3.f) FPlatformMisc::RequestExit(false); // 3초: 녹음 파일을 다 쓸 시간
 }
 #endif

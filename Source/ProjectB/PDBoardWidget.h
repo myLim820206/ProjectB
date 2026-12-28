@@ -137,6 +137,8 @@ private:
 	bool ShortPlaceSupport();
 	std::vector<int32> ShortSpots() const;
 	void ShortMark(const TCHAR* Name);
+	void ShortStageRule();
+	bool TickShortRule();
 	int32 DemoCard = -1;                   // -1 없음, 0 정식판 안내 창, 1 데모 종료 화면
 	bool bDemoCleared = false;             // 종료 화면 위에 '30 모드 클리어!'
 	void OpenDemoCard(int32 Kind);

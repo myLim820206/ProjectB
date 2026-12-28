@@ -1,0 +1,1152 @@
+[
+ {
+  "id": 0,
+  "upper": false,
+  "name": {
+   "ko": "광대",
+   "en": "Jester",
+   "ja": "道化師",
+   "zh-Hans": "小丑",
+   "zh-Hant": "小丑"
+  },
+  "recipe": {
+   "ko": "트리플 + 트리플",
+   "en": "Three of a Kind + Three of a Kind",
+   "ja": "スリーカード + スリーカード",
+   "zh-Hans": "三条 + 三条",
+   "zh-Hant": "三條 + 三條"
+  },
+  "ability": {
+   "ko": "무늬 4종 공격을 번갈아 씀",
+   "en": "Alternates all four suit attacks",
+   "ja": "4種のスート攻撃を交互に使う",
+   "zh-Hans": "轮流使用四种花色攻击",
+   "zh-Hant": "輪流使用四種花色攻擊"
+  }
+ },
+ {
+  "id": 1,
+  "upper": false,
+  "name": {
+   "ko": "모자 장수",
+   "en": "Hatter",
+   "ja": "帽子屋",
+   "zh-Hans": "帽匠",
+   "zh-Hant": "帽匠"
+  },
+  "recipe": {
+   "ko": "풀하우스 + 풀하우스",
+   "en": "Full House + Full House",
+   "ja": "フルハウス + フルハウス",
+   "zh-Hans": "葫芦 + 葫芦",
+   "zh-Hant": "葫蘆 + 葫蘆"
+  },
+  "ability": {
+   "ko": "주변 8칸 타워 공격력 +50%·연사 +20%·사거리 +20%",
+   "en": "Nearby 8 towers: ATK +50%, fire rate +20%, range +20%",
+   "ja": "周囲8マスのタワー攻撃力 +50%・連射 +20%・射程 +20%",
+   "zh-Hans": "周围8格塔攻击力 +50%·射速 +20%·射程 +20%",
+   "zh-Hant": "周圍8格塔攻擊力 +50%·射速 +20%·射程 +20%"
+  }
+ },
+ {
+  "id": 2,
+  "upper": false,
+  "name": {
+   "ko": "웃는 가면",
+   "en": "Smiling Mask",
+   "ja": "笑う仮面",
+   "zh-Hans": "笑面具",
+   "zh-Hant": "笑面具"
+  },
+  "recipe": {
+   "ko": "투 페어 + 원 페어 + 플러시 + 스트레이트",
+   "en": "Two Pair + One Pair + Flush + Straight",
+   "ja": "ツーペア + ワンペア + フラッシュ + ストレート",
+   "zh-Hans": "两对 + 一对 + 同花 + 顺子",
+   "zh-Hant": "兩對 + 一對 + 同花 + 順子"
+  },
+  "ability": {
+   "ko": "주변 가장 강한 타워의 공격을 따라 함",
+   "en": "Copies the strongest nearby tower's attack",
+   "ja": "周りで最も強いタワーの攻撃をまねる",
+   "zh-Hans": "模仿周围最强塔的攻击",
+   "zh-Hant": "模仿周圍最強塔的攻擊"
+  }
+ },
+ {
+  "id": 3,
+  "upper": false,
+  "name": {
+   "ko": "희비극",
+   "en": "Tragicomedy",
+   "ja": "悲喜劇",
+   "zh-Hans": "悲喜剧",
+   "zh-Hant": "悲喜劇"
+  },
+  "recipe": {
+   "ko": "원 페어 + 원 페어 + 플러시 + 플러시",
+   "en": "One Pair + One Pair + Flush + Flush",
+   "ja": "ワンペア + ワンペア + フラッシュ + フラッシュ",
+   "zh-Hans": "一对 + 一对 + 同花 + 同花",
+   "zh-Hant": "一對 + 一對 + 同花 + 同花"
+  },
+  "ability": {
+   "ko": "두 적을 동시에 공격",
+   "en": "Attacks two enemies at once",
+   "ja": "2体の敵を同時に攻撃",
+   "zh-Hans": "同时攻击两个敌人",
+   "zh-Hant": "同時攻擊兩個敵人"
+  }
+ },
+ {
+  "id": 4,
+  "upper": false,
+  "name": {
+   "ko": "할리퀸",
+   "en": "Harlequin",
+   "ja": "ハーレクイン",
+   "zh-Hans": "哈利奎恩",
+   "zh-Hant": "哈利奎恩"
+  },
+  "recipe": {
+   "ko": "플러시 + 플러시 + 플러시 + 투 페어",
+   "en": "Flush + Flush + Flush + Two Pair",
+   "ja": "フラッシュ + フラッシュ + フラッシュ + ツーペア",
+   "zh-Hans": "同花 + 同花 + 同花 + 两对",
+   "zh-Hant": "同花 + 同花 + 同花 + 兩對"
+  },
+  "ability": {
+   "ko": "판 위 같은 무늬 타워 전부 공격력 +30%",
+   "en": "All same-suit towers on the board ATK +30%",
+   "ja": "盤上の同じスートのタワー全部 攻撃力 +30%",
+   "zh-Hans": "场上同花色的塔全部攻击力 +30%",
+   "zh-Hant": "場上同花色的塔全部攻擊力 +30%"
+  }
+ },
+ {
+  "id": 5,
+  "upper": false,
+  "name": {
+   "ko": "지휘봉",
+   "en": "Baton",
+   "ja": "指揮棒",
+   "zh-Hans": "指挥棒",
+   "zh-Hant": "指揮棒"
+  },
+  "recipe": {
+   "ko": "스트레이트 + 원 페어 + 원 페어 + 플러시",
+   "en": "Straight + One Pair + One Pair + Flush",
+   "ja": "ストレート + ワンペア + ワンペア + フラッシュ",
+   "zh-Hans": "顺子 + 一对 + 一对 + 同花",
+   "zh-Hant": "順子 + 一對 + 一對 + 同花"
+  },
+  "ability": {
+   "ko": "주변 8칸 타워 연사 +40%",
+   "en": "Towers in 8 tiles around: rate +40%",
+   "ja": "周囲8マスのタワー連射 +40%",
+   "zh-Hans": "周围8格塔连射 +40%",
+   "zh-Hant": "周圍8格塔連射 +40%"
+  }
+ },
+ {
+  "id": 6,
+  "upper": false,
+  "name": {
+   "ko": "잭",
+   "en": "Jack",
+   "ja": "ジャック",
+   "zh-Hans": "杰克",
+   "zh-Hant": "傑克"
+  },
+  "recipe": {
+   "ko": "트리플 + 원 페어 + 플러시",
+   "en": "Three of a Kind + One Pair + Flush",
+   "ja": "スリーカード + ワンペア + フラッシュ",
+   "zh-Hans": "三条 + 一对 + 同花",
+   "zh-Hant": "三條 + 一對 + 同花"
+  },
+  "ability": {
+   "ko": "아주 강한 한 방 (공격력 ×3, 연사 ×0.5)",
+   "en": "One huge hit (ATK ×3, rate ×0.5)",
+   "ja": "とても強い一撃 (攻撃力 ×3, 連射 ×0.5)",
+   "zh-Hans": "超强一击 (攻击力 ×3, 连射 ×0.5)",
+   "zh-Hant": "超強一擊 (攻擊力 ×3, 連射 ×0.5)"
+  }
+ },
+ {
+  "id": 7,
+  "upper": false,
+  "name": {
+   "ko": "체셔",
+   "en": "Cheshire",
+   "ja": "チェシャ",
+   "zh-Hans": "柴郡猫",
+   "zh-Hant": "柴郡貓"
+  },
+  "recipe": {
+   "ko": "포카드 + 플러시",
+   "en": "Four of a Kind + Flush",
+   "ja": "フォーカード + フラッシュ",
+   "zh-Hans": "四条 + 同花",
+   "zh-Hant": "四條 + 同花"
+  },
+  "ability": {
+   "ko": "사거리 무한: 가장 앞선 적 저격",
+   "en": "Infinite range: snipes the lead enemy",
+   "ja": "射程無限: 先頭の敵を狙撃",
+   "zh-Hans": "射程无限: 狙击最前面的敌人",
+   "zh-Hant": "射程無限: 狙擊最前面的敵人"
+  }
+ },
+ {
+  "id": 8,
+  "upper": false,
+  "name": {
+   "ko": "방울",
+   "en": "Bell",
+   "ja": "鈴",
+   "zh-Hans": "铃铛",
+   "zh-Hant": "鈴鐺"
+  },
+  "recipe": {
+   "ko": "풀하우스 + 플러시 + 스트레이트",
+   "en": "Full House + Flush + Straight",
+   "ja": "フルハウス + フラッシュ + ストレート",
+   "zh-Hans": "葫芦 + 同花 + 顺子",
+   "zh-Hant": "葫蘆 + 同花 + 順子"
+  },
+  "ability": {
+   "ko": "8초마다 종: 사거리 안 적 1.5초 멈춤",
+   "en": "Bell every 8s: freezes enemies in range for 1.5s",
+   "ja": "8秒ごとに鐘: 射程内の敵を1.5秒止める",
+   "zh-Hans": "每8秒敲钟: 射程内敌人停止1.5秒",
+   "zh-Hant": "每8秒敲鐘: 射程內敵人停止1.5秒"
+  }
+ },
+ {
+  "id": 9,
+  "upper": false,
+  "name": {
+   "ko": "스타",
+   "en": "Star",
+   "ja": "スター",
+   "zh-Hans": "星星",
+   "zh-Hant": "星星"
+  },
+  "recipe": {
+   "ko": "포카드 + 풀하우스",
+   "en": "Four of a Kind + Full House",
+   "ja": "フォーカード + フルハウス",
+   "zh-Hans": "四条 + 葫芦",
+   "zh-Hant": "四條 + 葫蘆"
+  },
+  "ability": {
+   "ko": "판 전체 레이저: 모든 적에게 피해",
+   "en": "Board-wide laser: hits every enemy",
+   "ja": "盤全体レーザー: 全ての敵にダメージ",
+   "zh-Hans": "全场激光: 伤害所有敌人",
+   "zh-Hant": "全場雷射: 傷害所有敵人"
+  }
+ },
+ {
+  "id": 10,
+  "upper": true,
+  "name": {
+   "ko": "장미 칠하는 정원사",
+   "en": "The Rose Painters",
+   "ja": "バラを塗る庭師",
+   "zh-Hans": "涂玫瑰的园丁",
+   "zh-Hant": "塗玫瑰的園丁"
+  },
+  "parents": [
+   0,
+   1
+  ],
+  "recipe": {
+   "ko": "광대 + 모자 장수",
+   "en": "Jester + Hatter",
+   "ja": "道化師 + 帽子屋",
+   "zh-Hans": "小丑 + 帽匠",
+   "zh-Hant": "小丑 + 帽匠"
+  },
+  "ability": {
+   "ko": "무늬 4종 공격을 번갈아 씀 · 주변 8칸 타워 공격력 +50%·연사 +20%·사거리 +20%",
+   "en": "Alternates all four suit attacks · Nearby 8 towers: ATK +50%, fire rate +20%, range +20%",
+   "ja": "4種のスート攻撃を交互に使う · 周囲8マスのタワー攻撃力 +50%・連射 +20%・射程 +20%",
+   "zh-Hans": "轮流使用四种花色攻击 · 周围8格塔攻击力 +50%·射速 +20%·射程 +20%",
+   "zh-Hant": "輪流使用四種花色攻擊 · 周圍8格塔攻擊力 +50%·射速 +20%·射程 +20%"
+  },
+  "special": false
+ },
+ {
+  "id": 11,
+  "upper": true,
+  "name": {
+   "ko": "트위들덤과 트위들디",
+   "en": "Tweedledum and Tweedledee",
+   "ja": "トゥイードル兄弟",
+   "zh-Hans": "叮当兄和叮当弟",
+   "zh-Hant": "叮噹兄和叮噹弟"
+  },
+  "parents": [
+   0,
+   3
+  ],
+  "recipe": {
+   "ko": "광대 + 희비극",
+   "en": "Jester + Tragicomedy",
+   "ja": "道化師 + 悲喜劇",
+   "zh-Hans": "小丑 + 悲喜剧",
+   "zh-Hant": "小丑 + 悲喜劇"
+  },
+  "ability": {
+   "ko": "둘째 적은 다음 무늬 공격으로",
+   "en": "The second enemy is hit with the next suit's attack",
+   "ja": "2体目の敵には次のスートの攻撃",
+   "zh-Hans": "第二个敌人用下一种花色攻击",
+   "zh-Hant": "第二個敵人用下一種花色攻擊"
+  },
+  "special": true
+ },
+ {
+  "id": 12,
+  "upper": true,
+  "name": {
+   "ko": "도도새",
+   "en": "The Dodo",
+   "ja": "ドードー",
+   "zh-Hans": "渡渡鸟",
+   "zh-Hant": "渡渡鳥"
+  },
+  "parents": [
+   0,
+   5
+  ],
+  "recipe": {
+   "ko": "광대 + 지휘봉",
+   "en": "Jester + Baton",
+   "ja": "道化師 + 指揮棒",
+   "zh-Hans": "小丑 + 指挥棒",
+   "zh-Hant": "小丑 + 指揮棒"
+  },
+  "ability": {
+   "ko": "무늬 4종 공격을 번갈아 씀 · 주변 8칸 타워 연사 +40%",
+   "en": "Alternates all four suit attacks · Towers in 8 tiles around: rate +40%",
+   "ja": "4種のスート攻撃を交互に使う · 周囲8マスのタワー連射 +40%",
+   "zh-Hans": "轮流使用四种花色攻击 · 周围8格塔连射 +40%",
+   "zh-Hant": "輪流使用四種花色攻擊 · 周圍8格塔連射 +40%"
+  },
+  "special": false
+ },
+ {
+  "id": 13,
+  "upper": true,
+  "name": {
+   "ko": "애벌레",
+   "en": "The Caterpillar",
+   "ja": "イモムシ",
+   "zh-Hans": "毛毛虫",
+   "zh-Hant": "毛毛蟲"
+  },
+  "parents": [
+   0,
+   7
+  ],
+  "recipe": {
+   "ko": "광대 + 체셔",
+   "en": "Jester + Cheshire",
+   "ja": "道化師 + チェシャ",
+   "zh-Hans": "小丑 + 柴郡猫",
+   "zh-Hant": "小丑 + 柴郡貓"
+  },
+  "ability": {
+   "ko": "무늬 4종 공격을 번갈아 씀 · 사거리 무한: 가장 앞선 적 저격",
+   "en": "Alternates all four suit attacks · Infinite range: snipes the lead enemy",
+   "ja": "4種のスート攻撃を交互に使う · 射程無限: 先頭の敵を狙撃",
+   "zh-Hans": "轮流使用四种花色攻击 · 射程无限: 狙击最前面的敌人",
+   "zh-Hant": "輪流使用四種花色攻擊 · 射程無限: 狙擊最前面的敵人"
+  },
+  "special": false
+ },
+ {
+  "id": 14,
+  "upper": true,
+  "name": {
+   "ko": "공작부인",
+   "en": "The Duchess",
+   "ja": "公爵夫人",
+   "zh-Hans": "公爵夫人",
+   "zh-Hant": "公爵夫人"
+  },
+  "parents": [
+   0,
+   8
+  ],
+  "recipe": {
+   "ko": "광대 + 방울",
+   "en": "Jester + Bell",
+   "ja": "道化師 + 鈴",
+   "zh-Hans": "小丑 + 铃铛",
+   "zh-Hant": "小丑 + 鈴鐺"
+  },
+  "ability": {
+   "ko": "무늬 4종 공격을 번갈아 씀 · 8초마다 종: 사거리 안 적 1.5초 멈춤",
+   "en": "Alternates all four suit attacks · Bell every 8s: freezes enemies in range for 1.5s",
+   "ja": "4種のスート攻撃を交互に使う · 8秒ごとに鐘: 射程内の敵を1.5秒止める",
+   "zh-Hans": "轮流使用四种花色攻击 · 每8秒敲钟: 射程内敌人停止1.5秒",
+   "zh-Hant": "輪流使用四種花色攻擊 · 每8秒敲鐘: 射程內敵人停止1.5秒"
+  },
+  "special": false
+ },
+ {
+  "id": 15,
+  "upper": true,
+  "name": {
+   "ko": "거울 나라",
+   "en": "Looking-Glass Land",
+   "ja": "鏡の国",
+   "zh-Hans": "镜中世界",
+   "zh-Hant": "鏡中世界"
+  },
+  "parents": [
+   0,
+   9
+  ],
+  "recipe": {
+   "ko": "광대 + 스타",
+   "en": "Jester + Star",
+   "ja": "道化師 + スター",
+   "zh-Hans": "小丑 + 星星",
+   "zh-Hant": "小丑 + 星星"
+  },
+  "ability": {
+   "ko": "판 전체 피해의 무늬가 번갈아: ♥ 차례 위력 ×2, ♣ 차례 판 전체 둔화",
+   "en": "Board-wide hits cycle suits: ♥ turn power ×2, ♣ turn slows the whole board",
+   "ja": "盤面全体攻撃のスートが交代: ♥ の番は威力 ×2、♣ の番は盤面全体を減速",
+   "zh-Hans": "全场伤害的花色轮换: ♥ 轮威力 ×2，♣ 轮全场减速",
+   "zh-Hant": "全場傷害的花色輪換: ♥ 輪威力 ×2，♣ 輪全場減速"
+  },
+  "special": true
+ },
+ {
+  "id": 16,
+  "upper": true,
+  "name": {
+   "ko": "3월 토끼",
+   "en": "The March Hare",
+   "ja": "三月ウサギ",
+   "zh-Hans": "三月兔",
+   "zh-Hant": "三月兔"
+  },
+  "parents": [
+   1,
+   2
+  ],
+  "recipe": {
+   "ko": "모자 장수 + 웃는 가면",
+   "en": "Hatter + Smiling Mask",
+   "ja": "帽子屋 + 笑う仮面",
+   "zh-Hans": "帽匠 + 笑面具",
+   "zh-Hant": "帽匠 + 笑面具"
+  },
+  "ability": {
+   "ko": "주변 8칸 타워 공격력 +50%·연사 +20%·사거리 +20% · 주변 가장 강한 타워의 공격을 따라 함",
+   "en": "Nearby 8 towers: ATK +50%, fire rate +20%, range +20% · Copies the strongest nearby tower's attack",
+   "ja": "周囲8マスのタワー攻撃力 +50%・連射 +20%・射程 +20% · 周りで最も強いタワーの攻撃をまねる",
+   "zh-Hans": "周围8格塔攻击力 +50%·射速 +20%·射程 +20% · 模仿周围最强塔的攻击",
+   "zh-Hant": "周圍8格塔攻擊力 +50%·射速 +20%·射程 +20% · 模仿周圍最強塔的攻擊"
+  },
+  "special": false
+ },
+ {
+  "id": 17,
+  "upper": true,
+  "name": {
+   "ko": "하트 왕",
+   "en": "The King of Hearts",
+   "ja": "ハートの王様",
+   "zh-Hans": "红心国王",
+   "zh-Hant": "紅心國王"
+  },
+  "parents": [
+   1,
+   4
+  ],
+  "recipe": {
+   "ko": "모자 장수 + 할리퀸",
+   "en": "Hatter + Harlequin",
+   "ja": "帽子屋 + ハーレクイン",
+   "zh-Hans": "帽匠 + 哈利奎恩",
+   "zh-Hant": "帽匠 + 哈利奎恩"
+  },
+  "ability": {
+   "ko": "주변 8칸 타워 공격력 +50%·연사 +20%·사거리 +20% · 판 위 같은 무늬 타워 전부 공격력 +30%",
+   "en": "Nearby 8 towers: ATK +50%, fire rate +20%, range +20% · All same-suit towers on the board ATK +30%",
+   "ja": "周囲8マスのタワー攻撃力 +50%・連射 +20%・射程 +20% · 盤上の同じスートのタワー全部 攻撃力 +30%",
+   "zh-Hans": "周围8格塔攻击力 +50%·射速 +20%·射程 +20% · 场上同花色的塔全部攻击力 +30%",
+   "zh-Hant": "周圍8格塔攻擊力 +50%·射速 +20%·射程 +20% · 場上同花色的塔全部攻擊力 +30%"
+  },
+  "special": false
+ },
+ {
+  "id": 18,
+  "upper": true,
+  "name": {
+   "ko": "하트 잭",
+   "en": "The Knave of Hearts",
+   "ja": "ハートのジャック",
+   "zh-Hans": "红心杰克",
+   "zh-Hant": "紅心傑克"
+  },
+  "parents": [
+   1,
+   6
+  ],
+  "recipe": {
+   "ko": "모자 장수 + 잭",
+   "en": "Hatter + Jack",
+   "ja": "帽子屋 + ジャック",
+   "zh-Hans": "帽匠 + 杰克",
+   "zh-Hant": "帽匠 + 傑克"
+  },
+  "ability": {
+   "ko": "주변 8칸 타워 공격력 +50%·연사 +20%·사거리 +20% · 아주 강한 한 방 (공격력 ×3, 연사 ×0.5)",
+   "en": "Nearby 8 towers: ATK +50%, fire rate +20%, range +20% · One huge hit (ATK ×3, rate ×0.5)",
+   "ja": "周囲8マスのタワー攻撃力 +50%・連射 +20%・射程 +20% · とても強い一撃 (攻撃力 ×3, 連射 ×0.5)",
+   "zh-Hans": "周围8格塔攻击力 +50%·射速 +20%·射程 +20% · 超强一击 (攻击力 ×3, 连射 ×0.5)",
+   "zh-Hant": "周圍8格塔攻擊力 +50%·射速 +20%·射程 +20% · 超強一擊 (攻擊力 ×3, 連射 ×0.5)"
+  },
+  "special": false
+ },
+ {
+  "id": 19,
+  "upper": true,
+  "name": {
+   "ko": "미친 다과회",
+   "en": "The Mad Tea Party",
+   "ja": "狂ったお茶会",
+   "zh-Hans": "疯狂茶会",
+   "zh-Hant": "瘋狂茶會"
+  },
+  "parents": [
+   1,
+   7
+  ],
+  "recipe": {
+   "ko": "모자 장수 + 체셔",
+   "en": "Hatter + Cheshire",
+   "ja": "帽子屋 + チェシャ",
+   "zh-Hans": "帽匠 + 柴郡猫",
+   "zh-Hant": "帽匠 + 柴郡貓"
+  },
+  "ability": {
+   "ko": "주변 8칸 타워 사거리 무한",
+   "en": "Infinite range for towers in the 8 cells around",
+   "ja": "周囲8マスのタワー射程無限",
+   "zh-Hans": "周围8格的塔射程无限",
+   "zh-Hant": "周圍8格的塔射程無限"
+  },
+  "special": true
+ },
+ {
+  "id": 20,
+  "upper": true,
+  "name": {
+   "ko": "흰 토끼",
+   "en": "The White Rabbit",
+   "ja": "白ウサギ",
+   "zh-Hans": "白兔",
+   "zh-Hant": "白兔"
+  },
+  "parents": [
+   1,
+   8
+  ],
+  "recipe": {
+   "ko": "모자 장수 + 방울",
+   "en": "Hatter + Bell",
+   "ja": "帽子屋 + 鈴",
+   "zh-Hans": "帽匠 + 铃铛",
+   "zh-Hant": "帽匠 + 鈴鐺"
+  },
+  "ability": {
+   "ko": "회중시계: 10초마다 판 전체 적 1초 멈춤",
+   "en": "Pocket watch: every 10s, stops every enemy for 1s",
+   "ja": "懐中時計: 10秒ごとに盤面の敵全員を1秒停止",
+   "zh-Hans": "怀表: 每10秒让全场敌人停止1秒",
+   "zh-Hant": "懷錶: 每10秒讓全場敵人停止1秒"
+  },
+  "special": true
+ },
+ {
+  "id": 21,
+  "upper": true,
+  "name": {
+   "ko": "험프티 덤프티",
+   "en": "Humpty Dumpty",
+   "ja": "ハンプティ・ダンプティ",
+   "zh-Hans": "矮胖子",
+   "zh-Hant": "矮胖子"
+  },
+  "parents": [
+   2,
+   3
+  ],
+  "recipe": {
+   "ko": "웃는 가면 + 희비극",
+   "en": "Smiling Mask + Tragicomedy",
+   "ja": "笑う仮面 + 悲喜劇",
+   "zh-Hans": "笑面具 + 悲喜剧",
+   "zh-Hant": "笑面具 + 悲喜劇"
+  },
+  "ability": {
+   "ko": "주변 가장 강한 타워의 공격을 따라 함 · 두 적을 동시에 공격",
+   "en": "Copies the strongest nearby tower's attack · Attacks two enemies at once",
+   "ja": "周りで最も強いタワーの攻撃をまねる · 2体の敵を同時に攻撃",
+   "zh-Hans": "模仿周围最强塔的攻击 · 同时攻击两个敌人",
+   "zh-Hant": "模仿周圍最強塔的攻擊 · 同時攻擊兩個敵人"
+  },
+  "special": false
+ },
+ {
+  "id": 22,
+  "upper": true,
+  "name": {
+   "ko": "붉은 여왕",
+   "en": "The Red Queen",
+   "ja": "赤の女王",
+   "zh-Hans": "红皇后",
+   "zh-Hant": "紅皇后"
+  },
+  "parents": [
+   2,
+   4
+  ],
+  "recipe": {
+   "ko": "웃는 가면 + 할리퀸",
+   "en": "Smiling Mask + Harlequin",
+   "ja": "笑う仮面 + ハーレクイン",
+   "zh-Hans": "笑面具 + 哈利奎恩",
+   "zh-Hant": "笑面具 + 哈利奎恩"
+  },
+  "ability": {
+   "ko": "판 위 같은 무늬 중 가장 강한 타워를 따라 함",
+   "en": "Copies the strongest tower of the same suit on the board",
+   "ja": "盤面の同じスートで最も強いタワーをまねる",
+   "zh-Hans": "模仿场上同花色中最强的塔",
+   "zh-Hant": "模仿場上同花色中最強的塔"
+  },
+  "special": true
+ },
+ {
+  "id": 23,
+  "upper": true,
+  "name": {
+   "ko": "가짜 거북",
+   "en": "The Mock Turtle",
+   "ja": "ニセウミガメ",
+   "zh-Hans": "假海龟",
+   "zh-Hant": "假海龜"
+  },
+  "parents": [
+   2,
+   5
+  ],
+  "recipe": {
+   "ko": "웃는 가면 + 지휘봉",
+   "en": "Smiling Mask + Baton",
+   "ja": "笑う仮面 + 指揮棒",
+   "zh-Hans": "笑面具 + 指挥棒",
+   "zh-Hant": "笑面具 + 指揮棒"
+  },
+  "ability": {
+   "ko": "주변에서 가장 빠른 타워를 따라 함",
+   "en": "Copies the fastest tower nearby",
+   "ja": "周囲で最も速いタワーをまねる",
+   "zh-Hans": "模仿周围最快的塔",
+   "zh-Hant": "模仿周圍最快的塔"
+  },
+  "special": true
+ },
+ {
+  "id": 24,
+  "upper": true,
+  "name": {
+   "ko": "그리핀",
+   "en": "The Gryphon",
+   "ja": "グリフォン",
+   "zh-Hans": "狮鹫",
+   "zh-Hant": "獅鷲"
+  },
+  "parents": [
+   2,
+   6
+  ],
+  "recipe": {
+   "ko": "웃는 가면 + 잭",
+   "en": "Smiling Mask + Jack",
+   "ja": "笑う仮面 + ジャック",
+   "zh-Hans": "笑面具 + 杰克",
+   "zh-Hant": "笑面具 + 傑克"
+  },
+  "ability": {
+   "ko": "주변 가장 강한 타워의 공격을 따라 함 · 아주 강한 한 방 (공격력 ×3, 연사 ×0.5)",
+   "en": "Copies the strongest nearby tower's attack · One huge hit (ATK ×3, rate ×0.5)",
+   "ja": "周りで最も強いタワーの攻撃をまねる · とても強い一撃 (攻撃力 ×3, 連射 ×0.5)",
+   "zh-Hans": "模仿周围最强塔的攻击 · 超强一击 (攻击力 ×3, 连射 ×0.5)",
+   "zh-Hant": "模仿周圍最強塔的攻擊 · 超強一擊 (攻擊力 ×3, 連射 ×0.5)"
+  },
+  "special": false
+ },
+ {
+  "id": 25,
+  "upper": true,
+  "name": {
+   "ko": "웃음만 남은 고양이",
+   "en": "The Grin Without a Cat",
+   "ja": "ニヤニヤ笑いだけの猫",
+   "zh-Hans": "只剩笑容的猫",
+   "zh-Hant": "只剩笑容的貓"
+  },
+  "parents": [
+   2,
+   7
+  ],
+  "recipe": {
+   "ko": "웃는 가면 + 체셔",
+   "en": "Smiling Mask + Cheshire",
+   "ja": "笑う仮面 + チェシャ",
+   "zh-Hans": "笑面具 + 柴郡猫",
+   "zh-Hant": "笑面具 + 柴郡貓"
+  },
+  "ability": {
+   "ko": "판 전체에서 가장 강한 타워를 따라 함",
+   "en": "Copies the strongest tower on the whole board",
+   "ja": "盤面全体で最も強いタワーをまねる",
+   "zh-Hans": "模仿全场最强的塔",
+   "zh-Hant": "模仿全場最強的塔"
+  },
+  "special": true
+ },
+ {
+  "id": 26,
+  "upper": true,
+  "name": {
+   "ko": "하얀 여왕",
+   "en": "The White Queen",
+   "ja": "白の女王",
+   "zh-Hans": "白皇后",
+   "zh-Hant": "白皇后"
+  },
+  "parents": [
+   3,
+   4
+  ],
+  "recipe": {
+   "ko": "희비극 + 할리퀸",
+   "en": "Tragicomedy + Harlequin",
+   "ja": "悲喜劇 + ハーレクイン",
+   "zh-Hans": "悲喜剧 + 哈利奎恩",
+   "zh-Hant": "悲喜劇 + 哈利奎恩"
+  },
+  "ability": {
+   "ko": "두 적을 동시에 공격 · 판 위 같은 무늬 타워 전부 공격력 +30%",
+   "en": "Attacks two enemies at once · All same-suit towers on the board ATK +30%",
+   "ja": "2体の敵を同時に攻撃 · 盤上の同じスートのタワー全部 攻撃力 +30%",
+   "zh-Hans": "同时攻击两个敌人 · 场上同花色的塔全部攻击力 +30%",
+   "zh-Hant": "同時攻擊兩個敵人 · 場上同花色的塔全部攻擊力 +30%"
+  },
+  "special": false
+ },
+ {
+  "id": 27,
+  "upper": true,
+  "name": {
+   "ko": "바다코끼리와 목수",
+   "en": "The Walrus and the Carpenter",
+   "ja": "セイウチと大工",
+   "zh-Hans": "海象与木匠",
+   "zh-Hant": "海象與木匠"
+  },
+  "parents": [
+   3,
+   5
+  ],
+  "recipe": {
+   "ko": "희비극 + 지휘봉",
+   "en": "Tragicomedy + Baton",
+   "ja": "悲喜劇 + 指揮棒",
+   "zh-Hans": "悲喜剧 + 指挥棒",
+   "zh-Hant": "悲喜劇 + 指揮棒"
+  },
+  "ability": {
+   "ko": "두 적을 동시에 공격 · 주변 8칸 타워 연사 +40%",
+   "en": "Attacks two enemies at once · Towers in 8 tiles around: rate +40%",
+   "ja": "2体の敵を同時に攻撃 · 周囲8マスのタワー連射 +40%",
+   "zh-Hans": "同时攻击两个敌人 · 周围8格塔连射 +40%",
+   "zh-Hant": "同時攻擊兩個敵人 · 周圍8格塔連射 +40%"
+  },
+  "special": false
+ },
+ {
+  "id": 28,
+  "upper": true,
+  "name": {
+   "ko": "하얀 기사",
+   "en": "The White Knight",
+   "ja": "白の騎士",
+   "zh-Hans": "白骑士",
+   "zh-Hant": "白騎士"
+  },
+  "parents": [
+   3,
+   6
+  ],
+  "recipe": {
+   "ko": "희비극 + 잭",
+   "en": "Tragicomedy + Jack",
+   "ja": "悲喜劇 + ジャック",
+   "zh-Hans": "悲喜剧 + 杰克",
+   "zh-Hant": "悲喜劇 + 傑克"
+  },
+  "ability": {
+   "ko": "두 적을 동시에 공격 · 아주 강한 한 방 (공격력 ×3, 연사 ×0.5)",
+   "en": "Attacks two enemies at once · One huge hit (ATK ×3, rate ×0.5)",
+   "ja": "2体の敵を同時に攻撃 · とても強い一撃 (攻撃力 ×3, 連射 ×0.5)",
+   "zh-Hans": "同时攻击两个敌人 · 超强一击 (攻击力 ×3, 连射 ×0.5)",
+   "zh-Hant": "同時攻擊兩個敵人 · 超強一擊 (攻擊力 ×3, 連射 ×0.5)"
+  },
+  "special": false
+ },
+ {
+  "id": 29,
+  "upper": true,
+  "name": {
+   "ko": "말하는 꽃들",
+   "en": "The Talking Flowers",
+   "ja": "しゃべる花たち",
+   "zh-Hans": "会说话的花",
+   "zh-Hant": "會說話的花"
+  },
+  "parents": [
+   3,
+   9
+  ],
+  "recipe": {
+   "ko": "희비극 + 스타",
+   "en": "Tragicomedy + Star",
+   "ja": "悲喜劇 + スター",
+   "zh-Hans": "悲喜剧 + 星星",
+   "zh-Hant": "悲喜劇 + 星星"
+  },
+  "ability": {
+   "ko": "두 적을 동시에 공격 · 판 전체 레이저: 모든 적에게 피해",
+   "en": "Attacks two enemies at once · Board-wide laser: hits every enemy",
+   "ja": "2体の敵を同時に攻撃 · 盤全体レーザー: 全ての敵にダメージ",
+   "zh-Hans": "同时攻击两个敌人 · 全场激光: 伤害所有敌人",
+   "zh-Hant": "同時攻擊兩個敵人 · 全場雷射: 傷害所有敵人"
+  },
+  "special": false
+ },
+ {
+  "id": 30,
+  "upper": true,
+  "name": {
+   "ko": "하트 여왕",
+   "en": "The Queen of Hearts",
+   "ja": "ハートの女王",
+   "zh-Hans": "红心皇后",
+   "zh-Hant": "紅心皇后"
+  },
+  "parents": [
+   4,
+   6
+  ],
+  "recipe": {
+   "ko": "할리퀸 + 잭",
+   "en": "Harlequin + Jack",
+   "ja": "ハーレクイン + ジャック",
+   "zh-Hans": "哈利奎恩 + 杰克",
+   "zh-Hant": "哈利奎恩 + 傑克"
+  },
+  "ability": {
+   "ko": "목을 쳐라: 체력 15% 이하 적 즉시 처치 (보스 제외)",
+   "en": "Off with their heads: instantly kills enemies at 15% HP or less (not bosses)",
+   "ja": "首をはねよ: 体力15%以下の敵を即撃破 (ボス除く)",
+   "zh-Hans": "砍掉他的头: 立即击杀生命15%以下的敌人 (首领除外)",
+   "zh-Hant": "砍掉他的頭: 立即擊殺生命15%以下的敵人 (首領除外)"
+  },
+  "special": true
+ },
+ {
+  "id": 31,
+  "upper": true,
+  "name": {
+   "ko": "홍학 크로케",
+   "en": "Flamingo Croquet",
+   "ja": "フラミンゴのクロッケー",
+   "zh-Hans": "火烈鸟槌球",
+   "zh-Hant": "火鶴槌球"
+  },
+  "parents": [
+   4,
+   8
+  ],
+  "recipe": {
+   "ko": "할리퀸 + 방울",
+   "en": "Harlequin + Bell",
+   "ja": "ハーレクイン + 鈴",
+   "zh-Hans": "哈利奎恩 + 铃铛",
+   "zh-Hant": "哈利奎恩 + 鈴鐺"
+  },
+  "ability": {
+   "ko": "판 위 같은 무늬 타워 전부 공격력 +30% · 8초마다 종: 사거리 안 적 1.5초 멈춤",
+   "en": "All same-suit towers on the board ATK +30% · Bell every 8s: freezes enemies in range for 1.5s",
+   "ja": "盤上の同じスートのタワー全部 攻撃力 +30% · 8秒ごとに鐘: 射程内の敵を1.5秒止める",
+   "zh-Hans": "场上同花色的塔全部攻击力 +30% · 每8秒敲钟: 射程内敌人停止1.5秒",
+   "zh-Hant": "場上同花色的塔全部攻擊力 +30% · 每8秒敲鐘: 射程內敵人停止1.5秒"
+  },
+  "special": false
+ },
+ {
+  "id": 32,
+  "upper": true,
+  "name": {
+   "ko": "트럼프 근위대",
+   "en": "The Card Guards",
+   "ja": "トランプの近衛兵",
+   "zh-Hans": "扑克近卫队",
+   "zh-Hant": "撲克近衛隊"
+  },
+  "parents": [
+   4,
+   9
+  ],
+  "recipe": {
+   "ko": "할리퀸 + 스타",
+   "en": "Harlequin + Star",
+   "ja": "ハーレクイン + スター",
+   "zh-Hans": "哈利奎恩 + 星星",
+   "zh-Hant": "哈利奎恩 + 星星"
+  },
+  "ability": {
+   "ko": "판 위 같은 무늬 타워 전부 공격력 +30% · 판 전체 레이저: 모든 적에게 피해",
+   "en": "All same-suit towers on the board ATK +30% · Board-wide laser: hits every enemy",
+   "ja": "盤上の同じスートのタワー全部 攻撃力 +30% · 盤全体レーザー: 全ての敵にダメージ",
+   "zh-Hans": "场上同花色的塔全部攻击力 +30% · 全场激光: 伤害所有敌人",
+   "zh-Hant": "場上同花色的塔全部攻擊力 +30% · 全場雷射: 傷害所有敵人"
+  },
+  "special": false
+ },
+ {
+  "id": 33,
+  "upper": true,
+  "name": {
+   "ko": "체스판",
+   "en": "The Chessboard",
+   "ja": "チェス盤",
+   "zh-Hans": "棋盘",
+   "zh-Hant": "棋盤"
+  },
+  "parents": [
+   5,
+   7
+  ],
+  "recipe": {
+   "ko": "지휘봉 + 체셔",
+   "en": "Baton + Cheshire",
+   "ja": "指揮棒 + チェシャ",
+   "zh-Hans": "指挥棒 + 柴郡猫",
+   "zh-Hant": "指揮棒 + 柴郡貓"
+  },
+  "ability": {
+   "ko": "주변 8칸 타워 연사 +40% · 사거리 무한: 가장 앞선 적 저격",
+   "en": "Towers in 8 tiles around: rate +40% · Infinite range: snipes the lead enemy",
+   "ja": "周囲8マスのタワー連射 +40% · 射程無限: 先頭の敵を狙撃",
+   "zh-Hans": "周围8格塔连射 +40% · 射程无限: 狙击最前面的敌人",
+   "zh-Hant": "周圍8格塔連射 +40% · 射程無限: 狙擊最前面的敵人"
+  },
+  "special": false
+ },
+ {
+  "id": 34,
+  "upper": true,
+  "name": {
+   "ko": "겨울잠쥐",
+   "en": "The Dormouse",
+   "ja": "ヤマネ",
+   "zh-Hans": "睡鼠",
+   "zh-Hant": "睡鼠"
+  },
+  "parents": [
+   5,
+   8
+  ],
+  "recipe": {
+   "ko": "지휘봉 + 방울",
+   "en": "Baton + Bell",
+   "ja": "指揮棒 + 鈴",
+   "zh-Hans": "指挥棒 + 铃铛",
+   "zh-Hant": "指揮棒 + 鈴鐺"
+  },
+  "ability": {
+   "ko": "주변 8칸 타워 연사 +80%",
+   "en": "Towers in the 8 cells around: fire rate +80%",
+   "ja": "周囲8マスのタワー連射 +80%",
+   "zh-Hans": "周围8格的塔连射 +80%",
+   "zh-Hant": "周圍8格的塔連射 +80%"
+  },
+  "special": true
+ },
+ {
+  "id": 35,
+  "upper": true,
+  "name": {
+   "ko": "유니콘",
+   "en": "The Unicorn",
+   "ja": "ユニコーン",
+   "zh-Hans": "独角兽",
+   "zh-Hant": "獨角獸"
+  },
+  "parents": [
+   5,
+   9
+  ],
+  "recipe": {
+   "ko": "지휘봉 + 스타",
+   "en": "Baton + Star",
+   "ja": "指揮棒 + スター",
+   "zh-Hans": "指挥棒 + 星星",
+   "zh-Hant": "指揮棒 + 星星"
+  },
+  "ability": {
+   "ko": "주변 8칸 타워 연사 +40% · 판 전체 레이저: 모든 적에게 피해",
+   "en": "Towers in 8 tiles around: rate +40% · Board-wide laser: hits every enemy",
+   "ja": "周囲8マスのタワー連射 +40% · 盤全体レーザー: 全ての敵にダメージ",
+   "zh-Hans": "周围8格塔连射 +40% · 全场激光: 伤害所有敌人",
+   "zh-Hant": "周圍8格塔連射 +40% · 全場雷射: 傷害所有敵人"
+  },
+  "special": false
+ },
+ {
+  "id": 36,
+  "upper": true,
+  "name": {
+   "ko": "재버워키",
+   "en": "The Jabberwock",
+   "ja": "ジャバウォック",
+   "zh-Hans": "炸脖龙",
+   "zh-Hant": "炸脖龍"
+  },
+  "parents": [
+   6,
+   7
+  ],
+  "recipe": {
+   "ko": "잭 + 체셔",
+   "en": "Jack + Cheshire",
+   "ja": "ジャック + チェシャ",
+   "zh-Hans": "杰克 + 柴郡猫",
+   "zh-Hant": "傑克 + 柴郡貓"
+  },
+  "ability": {
+   "ko": "보스를 먼저 노리고 보스에게 +50%",
+   "en": "Targets bosses first, +50% against bosses",
+   "ja": "ボスを優先して狙い、ボスに +50%",
+   "zh-Hans": "优先攻击首领，对首领 +50%",
+   "zh-Hant": "優先攻擊首領，對首領 +50%"
+  },
+  "special": true
+ },
+ {
+  "id": 37,
+  "upper": true,
+  "name": {
+   "ko": "사자",
+   "en": "The Lion",
+   "ja": "ライオン",
+   "zh-Hans": "狮子",
+   "zh-Hant": "獅子"
+  },
+  "parents": [
+   6,
+   8
+  ],
+  "recipe": {
+   "ko": "잭 + 방울",
+   "en": "Jack + Bell",
+   "ja": "ジャック + 鈴",
+   "zh-Hans": "杰克 + 铃铛",
+   "zh-Hant": "傑克 + 鈴鐺"
+  },
+  "ability": {
+   "ko": "아주 강한 한 방 (공격력 ×3, 연사 ×0.5) · 8초마다 종: 사거리 안 적 1.5초 멈춤",
+   "en": "One huge hit (ATK ×3, rate ×0.5) · Bell every 8s: freezes enemies in range for 1.5s",
+   "ja": "とても強い一撃 (攻撃力 ×3, 連射 ×0.5) · 8秒ごとに鐘: 射程内の敵を1.5秒止める",
+   "zh-Hans": "超强一击 (攻击力 ×3, 连射 ×0.5) · 每8秒敲钟: 射程内敌人停止1.5秒",
+   "zh-Hant": "超強一擊 (攻擊力 ×3, 連射 ×0.5) · 每8秒敲鐘: 射程內敵人停止1.5秒"
+  },
+  "special": false
+ },
+ {
+  "id": 38,
+  "upper": true,
+  "name": {
+   "ko": "꿈꾸는 붉은 왕",
+   "en": "The Dreaming Red King",
+   "ja": "夢見る赤の王",
+   "zh-Hans": "做梦的红国王",
+   "zh-Hant": "做夢的紅國王"
+  },
+  "parents": [
+   7,
+   9
+  ],
+  "recipe": {
+   "ko": "체셔 + 스타",
+   "en": "Cheshire + Star",
+   "ja": "チェシャ + スター",
+   "zh-Hans": "柴郡猫 + 星星",
+   "zh-Hant": "柴郡貓 + 星星"
+  },
+  "ability": {
+   "ko": "사거리 무한: 가장 앞선 적 저격 · 판 전체 레이저: 모든 적에게 피해",
+   "en": "Infinite range: snipes the lead enemy · Board-wide laser: hits every enemy",
+   "ja": "射程無限: 先頭の敵を狙撃 · 盤全体レーザー: 全ての敵にダメージ",
+   "zh-Hans": "射程无限: 狙击最前面的敌人 · 全场激光: 伤害所有敌人",
+   "zh-Hant": "射程無限: 狙擊最前面的敵人 · 全場雷射: 傷害所有敵人"
+  },
+  "special": false
+ },
+ {
+  "id": 39,
+  "upper": true,
+  "name": {
+   "ko": "반짝반짝 작은 박쥐",
+   "en": "Twinkle Twinkle Little Bat",
+   "ja": "きらきらコウモリ",
+   "zh-Hans": "一闪一闪小蝙蝠",
+   "zh-Hant": "一閃一閃小蝙蝠"
+  },
+  "parents": [
+   8,
+   9
+  ],
+  "recipe": {
+   "ko": "방울 + 스타",
+   "en": "Bell + Star",
+   "ja": "鈴 + スター",
+   "zh-Hans": "铃铛 + 星星",
+   "zh-Hant": "鈴鐺 + 星星"
+  },
+  "ability": {
+   "ko": "8초마다 종: 사거리 안 적 1.5초 멈춤 · 판 전체 레이저: 모든 적에게 피해",
+   "en": "Bell every 8s: freezes enemies in range for 1.5s · Board-wide laser: hits every enemy",
+   "ja": "8秒ごとに鐘: 射程内の敵を1.5秒止める · 盤全体レーザー: 全ての敵にダメージ",
+   "zh-Hans": "每8秒敲钟: 射程内敌人停止1.5秒 · 全场激光: 伤害所有敌人",
+   "zh-Hant": "每8秒敲鐘: 射程內敵人停止1.5秒 · 全場雷射: 傷害所有敵人"
+  },
+  "special": false
+ }
+]
