@@ -230,8 +230,8 @@ def main():
             (p1 - 0.2, bst - p1 + 0.7, 'A', top(0), False, cell('spotb')),
             (bfl - 0.9, bfh - bfl + 1.1, 'F', [], False, BOARD_C),
             (bcr - 0.1, max(1.6, bend - bcr + 0.3), 'B', bot(1), True, BOARD_C),
-            # 보스: 판 통째로, 적 · 보스가 안쪽까지 들어온 뒤
-            (cst + 5.0, min(5.0, cen - cst - 5.2), 'F', top(2), False, BOARD_C),
+            # 보스: 보스 · 적이 모인 쪽을 가까이 (게임이 c-start 7초에 남긴 spotc, 12/29 2차: 판 통째는 적이 작다)
+            (cst + 4.5, min(5.0, cen - cst - 4.7), 'A', top(2), False, cell('spotc', (COLS * 0.3, ROWS / 2))),
         ]
         segs_end = cst + 5.0  # 끝 화면 뒤판 (녹화는 end 직후 끝나서 그 앞 3초를 쓴다)
         end_len = 3.0

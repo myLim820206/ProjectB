@@ -361,6 +361,7 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 	Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 	Game.Phase = EPDPhase::Build;
 	Game.StartWave();
+	if (Scene == 2) Game.PendingBossFirst(); // 찍는 12초 안에 최종 보스가 나오게 (12/29 2차: 보스 없음)
 	ShortMark(Scene == 0 ? TEXT("a-start") : Scene == 1 ? TEXT("b-start") : TEXT("c-start"));
 }
 
@@ -389,6 +390,20 @@ void SPDBoardWidget::TickShortTrailer()
 	}
 	else if (ShortStep == 3 && !CineActive()) { ShortMark(TEXT("b-cine-end")); ShortNextT = ShortT + 1.2f; ShortStep = 4; }
 	else if (ShortStep == 4 && GTrailerScene == 1 && ShortT >= ShortNextT) { ShortStageTrailer(2); }
+	// 보스 장면 7초: 보스(없으면 적들 가운데) 자리를 남긴다 → 편집이 그쪽을 가까이 잡는다 (12/29 2차: 판 통째는 적이 작다)
+	if (ShortStep == 4 && GTrailerScene == 2 && ShortNextT > 0.f && ShortT >= GTrailerAt + 7.f)
+	{
+		ShortNextT = -1.f;
+		float SX = 0.f, SY = 0.f; int32 N = 0;
+		for (const FPDEnemy& E : Game.Enemies)
+		{
+			if (E.bDead) continue;
+			const FPDPoint P = Game.Path.At(E.D);
+			const float Wt = EnemyDef(E.Type).bBoss ? 20.f : 1.f;
+			SX += P.X * Wt; SY += P.Y * Wt; N += (int32)Wt;
+		}
+		if (N > 0) UE_LOG(LogTemp, Display, TEXT("PDSHORT spotc %.1f %.1f"), SX / N, SY / N);
+	}
 	// 끝: 보스 장면 길이만큼, 또는 보스를 잡아 판이 끝나면 (30 웨이브 클리어 화면이 뜨기 전에)
 	else if (ShortStep == 4 && GTrailerScene == 2 && (ShortT >= GTrailerAt + ShortTrailerBossLen || Game.Phase == EPDPhase::Clear || Game.Phase == EPDPhase::Over)) { ShortStep = 5; bShortDone = true; ShortMark(TEXT("end")); }
 }
