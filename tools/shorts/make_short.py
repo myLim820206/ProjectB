@@ -157,6 +157,12 @@ def layout_filter(lay, sw, sh, where):
         fh = int(W * bh / cw) // 2 * 2
         return (f'[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.22:saturation=0.8[bg];'
                 f'[b]crop={cw}:{bh}:{cx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{min(470, H - fh - 300)}[v]')  # 판 위끝 470 (위는 자막, 12/28: 아래가 비어 보임)
+    if lay == 'F':
+        # 판 통째 (트레일러 보스 · 바쁜 판, 12/29: 60% 자르기는 왼쪽 입구의 적 · 보스를 놓침)
+        bx, by, bw, bh = (int(BOARD[0] * sw), int(BOARD[1] * sh), int(BOARD[2] * sw), int(BOARD[3] * sh))
+        fh = int(W * bh / bw) // 2 * 2
+        return (f'[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.22:saturation=0.8[bg];'
+                f'[b]crop={bw}:{bh}:{bx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{(H - fh) // 2 + 40}[v]')
     # B: 조커 가까이. 세로 조각 높이 = 화면 높이의 2/3
     ch = int(sh * 2 / 3) // 2 * 2
     cw = int(ch * 9 / 16) // 2 * 2
@@ -215,17 +221,19 @@ def main():
         acr, aend = m.get('craft', 2.0), m.get('a-cine-end', 5.5)
         p1, bst, bfl, bfh = m.get('b-place1', 7.4), m.get('b-straight', 8.6), m.get('b-flush', 10.3), m.get('b-fullhouse', 11.8)
         bcr, bend, cst = m.get('b-craft', 12.6), m.get('b-cine-end', 14.0), m.get('c-start', 15.2)
-        cen = m.get('end', cst + 9.0)
+        cen = m.get('end', cst + 12.0)
         top = lambda i: [('', 50, 255, 'sub'), (T[i], 76, 370, 'main')]
         bot = lambda i: [('', 48, 1290, 'sub'), (T[i], 80, 1390, 'main')]
         segs = [
-            (acr - 0.1, min(2.4, aend - acr + 0.2), 'B', [], True, BOARD_C),
+            # 훅: 깨우기 연출의 밝은 순간부터 (12/29 1차: 첫 1초는 어둡고 뒤 글자가 비침)
+            (acr + 1.2, min(2.2, aend - acr - 1.0), 'B', [], True, BOARD_C),
             (p1 - 0.2, bst - p1 + 0.7, 'A', top(0), False, cell('spotb')),
-            (bfl - 0.9, bfh - bfl + 1.1, 'A', [], False, BOARD_C),
+            (bfl - 0.9, bfh - bfl + 1.1, 'F', [], False, BOARD_C),
             (bcr - 0.1, max(1.6, bend - bcr + 0.3), 'B', bot(1), True, BOARD_C),
-            (cst + 0.6, min(4.8, cen - cst - 0.8), 'A', top(2), False, BOARD_C),
+            # 보스: 판 통째로, 적 · 보스가 안쪽까지 들어온 뒤
+            (cst + 5.0, min(5.0, cen - cst - 5.2), 'F', top(2), False, BOARD_C),
         ]
-        segs_end = cst + 5.6
+        segs_end = cst + 5.0  # 끝 화면 뒤판 (녹화는 end 직후 끝나서 그 앞 3초를 쓴다)
         end_len = 3.0
     elif rule:
         R = RULE.get(L, RULE['en'])

@@ -25,7 +25,7 @@ constexpr float ShortRuleDelay = 6.f; // 규칙편 첫 카드 전 빈 판 (판�
 constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
 constexpr int32 ShortRuleId = 50, ShortRuleWave = 6; // 규칙편: 빈 판에서 시작하니 약한 웨이브
 constexpr int32 ShortTrailerId = 60;
-constexpr float ShortTrailerBossLen = 9.f; // 트레일러 C 장면 (보스) 길이
+constexpr float ShortTrailerBossLen = 12.f; // 트레일러 C 장면 (보스) 길이: 적 · 보스가 판 안쪽까지 들어오게 (12/29 1차: 9초 내내 입구 근처)
 
 int32 PathNearShort(const FPDGame& G, int32 X, int32 Y)
 {
@@ -338,14 +338,14 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 		for (int32 I = 0; I < 5; ++I) GShortPuts.Add({T0 + 2.0f + 0.22f * I, FC[I], Fl[I], I == 4 ? TEXT("b-flush") : nullptr});
 		for (int32 I = 0; I < 5; ++I) GShortPuts.Add({T0 + 3.5f + 0.22f * I, HC[I], Fh[I], I == 4 ? TEXT("b-fullhouse") : nullptr});
 		UE_LOG(LogTemp, Display, TEXT("PDSHORT spotb %d %d"), SC[2] % Cols, SC[2] / Cols);
-		Game.Wave = 8 - 1;
+		Game.Wave = 14 - 1; // 적이 줄지어 오게 (12/29 1차: 웨이브 8 은 적이 거의 없음)
 	}
 	else
 	{
 		// C: 30 웨이브 최종 보스. 센 족보로 꽉 찬 판 + 조커 · 상위 조커 (레벨 20)
 		int32 Idx = 0;
 		for (const EPDHand Hd : {EPDHand::StraightFlush, EPDHand::Four, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Straight, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Triple})
-			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, Idx++ % 2))) Game.Towers[K].Mult = 4.f;
+			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, Idx++ % 2))) Game.Towers[K].Mult = 1.5f; // 너무 세면 적이 입구에서 다 녹는다 (12/29 1차)
 		const int32 Jk[5] = {(int32)EPDJoker::Bell, (int32)EPDJoker::Star, UpperBase + GTrailerUpper, (int32)EPDJoker::Cheshire, UpperBase + (GTrailerUpper + 7) % UpperJokerCount};
 		int32 N = 0;
 		for (const int32 Sp : ShortSpots())
@@ -353,7 +353,7 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 			if (N >= 5) break;
 			const int32 X = Sp % Cols, Y = Sp / Cols;
 			if (!ShortFree(Game, {}, X, Y)) continue;
-			FPDTower T; T.Card = {14, EPDSuit::Spade}; T.X = X; T.Y = Y; T.Joker = Jk[N++]; T.JLevel = 20; T.Mult = 14.f;
+			FPDTower T; T.Card = {14, EPDSuit::Spade}; T.X = X; T.Y = Y; T.Joker = Jk[N++]; T.JLevel = 20; T.Mult = 5.f;
 			Game.Towers[Sp] = T;
 		}
 		Game.Wave = 30 - 1;
