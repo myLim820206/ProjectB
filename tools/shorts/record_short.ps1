@@ -1,4 +1,4 @@
-﻿# 홍보 쇼츠 촬영 (DOC/design/67, 이슈 #275): -pdshort=N 게임을 4K 창으로 띄워 찍는다. N = 0~9 기본 조커, 10~39 상위 조커, 50 규칙편.
+﻿# 홍보 쇼츠 촬영 (DOC/design/67, 이슈 #275): -pdshort=N 게임을 4K 창으로 띄워 찍는다. N = 0~9 기본 조커, 10~39 상위 조커, 50 규칙편, 60 트레일러편(-TrailerUpper 로 상위 조커 0~29).
 # 기본은 고정 프레임 촬영(-pdshortframes): 게임이 1/60초씩 한 장씩 그리고, 그린 창 화면을 게임이 직접 ffmpeg 으로 넘겨 mp4 를 만들고,
 #   효과음도 게임 시각에 맞춰 섞어 같은 이름 .wav 로 쓴다. PC 가 느려도 끊기지 않고, 스피커는 쓰지 않는다 (12/28: 실시간 녹화는 끊김).
 #   찍는 동안 게임 창은 실제보다 느리게 돌 수 있다. 창을 최소화하지 말 것 (그려지지 않은 장은 빠진다 → 로그 PDSHORTCAP fail).
@@ -13,7 +13,7 @@
 # 화면과 소리를 차지한다. 다른 프로세스는 건드리지 않고, 이 스크립트가 띄운 게임 · ffmpeg 만 다룬다.
 [CmdletBinding(DefaultParameterSetName = 'One')]
 param(
-    [Parameter(Mandatory, ParameterSetName = 'One', Position = 0)][ValidateScript({ ($_ -ge 0 -and $_ -le 39) -or $_ -eq 50 })][int]$N,
+    [Parameter(Mandatory, ParameterSetName = 'One', Position = 0)][ValidateScript({ ($_ -ge 0 -and $_ -le 39) -or $_ -eq 50 -or $_ -eq 60 })][int]$N,
     [Parameter(Mandatory, ParameterSetName = 'Range')][ValidateRange(0, 39)][int]$From,
     [Parameter(Mandatory, ParameterSetName = 'Range')][ValidateRange(0, 39)][int]$To,
     [ValidateSet('ko', 'en')][string]$Lang = 'ko',
@@ -24,6 +24,7 @@ param(
     [int]$Height = 2160,
     [int]$WindowTimeout = 180,   # 창이 뜰 때까지 (첫 실행은 셰이더 준비로 오래 걸릴 수 있다)
     [int]$RunTimeout = 0,        # 창이 뜬 뒤 게임이 스스로 꺼질 때까지 (0 = 고정 프레임 900초, 실시간 120초)
+    [ValidateRange(0, 29)][int]$TrailerUpper = 0,
     [switch]$Realtime,
     [switch]$Force,
     [switch]$DryRun
@@ -110,6 +111,7 @@ function Invoke-Short([int]$Id) {
     # r.SetRes: 12/1 촬영 때 -ResX 만으로는 1080 창이 떴다 (DOC/design/46 7절)
     $gameArgs = "`"$Project`" -game -pdshort=$Id -pdlang=$(if ($Lang -eq 'en') { 1 } else { 0 }) -pdnosplash -nosplash -windowed -ResX=$Width -ResY=$Height -ForceRes " +
         "-ExecCmds=`"r.SetRes ${Width}x${Height}w`" -abslog=`"$log`""
+    if ($Id -eq 60) { $gameArgs += " -pdtrailerupper=$TrailerUpper" }
     if (-not $Realtime) { $gameArgs += " -pdshortframes -pdshortout=`"$mp4`" -pdshortffmpeg=`"$ffmpeg`"" }
     # 창은 핸들로 고른다: 실행 파일 이름(UnrealEditor.exe)으로 고르면 다른 언리얼 창이 잡힐 수 있다
     $ffArgs = '-hide_banner -loglevel warning -nostats -y -filter_complex ' +

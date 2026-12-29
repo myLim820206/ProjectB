@@ -143,6 +143,8 @@ private:
 	void ShortMark(const TCHAR* Name);
 	void ShortStageRule();
 	bool TickShortRule();
+	void ShortStageTrailer(int32 Scene);
+	void TickShortTrailer();
 	int32 DemoCard = -1;                   // -1 없음, 0 정식판 안내 창, 1 데모 종료 화면
 	bool bDemoCleared = false;             // 종료 화면 위에 '30 모드 클리어!'
 	void OpenDemoCard(int32 Kind);

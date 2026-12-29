@@ -33,6 +33,9 @@ RULE = {'ko': [('', '카드 한 장 = 타워 하나'), ('', '붙여 놓으면 �
                ('', '족보를 모으면 조커'), ('', '조커 40종,\n매 판 다른 빌드')],
         'en': [('', 'One card. One tower.'), ('', 'Side by side makes a poker hand'), ('Flush · Full House', 'Better hands hit harder'),
                ('', 'Collect hands, make a Joker'), ('', '40 Jokers, a new build every run')]}
+# 트레일러편 (-pdshort=60, 12/29 임씨: 연작 1번) 자막: 두세 줄만 (카드 · 조커 · 보스 장면)
+TRAILER = {'ko': ['카드를 붙이면 포커 족보', '족보를 모아 조커로', '포커로 막는 디펜스'],
+           'en': ['Line up cards, make poker hands', 'Collect hands, craft Jokers', 'Defend with poker']}
 TITLE = {'ko': '바 앨리스: 늦은 밤의 포커', 'en': 'Bar Alice: Late Night Poker'}
 
 
@@ -182,7 +185,8 @@ def main():
     a = ap.parse_args()
 
     rule = a.joker == 50
-    J = None if rule else json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jokers.json'), encoding='utf-8'))[a.joker]
+    trailer = a.joker == 60
+    J = None if rule or trailer else json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jokers.json'), encoding='utf-8'))[a.joker]
     L = a.lang
     lab = LABEL[L]
     sw, sh = probe(a.video)
@@ -192,7 +196,7 @@ def main():
     craft = m.get('craft', 2.5)
     if rule:
         craft = m.get('craft', 15.8)
-    cend = m.get('cine-end', craft + (1.4 if rule or not J['upper'] else 3.0))
+    cend = m.get('cine-end', craft + (1.4 if rule or trailer or not J['upper'] else 3.0))
     sx, sy = m.get('spot', (COLS / 2, ROWS / 2))
     spot = ((FX + (sx + 0.5) * CS) / DW, (FY + (sy + 0.5) * CS) / DH)
     s2 = m.get('spot2', (sx, sy))
@@ -201,7 +205,29 @@ def main():
     print(f't0 {t0:.2f}s craft {craft} cine-end {cend} spot {sx},{sy}')
 
     # (게임 시각 시작, 길이, 칸, 자막 블록, 뒤판[, 가까이 볼 자리])
-    if rule:
+    def cell(name, dflt=None):
+        x, y = m.get(name, dflt or (COLS / 2, ROWS / 2))
+        return ((FX + (x + 0.5) * CS) / DW, (FY + (y + 0.5) * CS) / DH)
+    end_len = 2.6
+    if trailer:
+        # 훅(상위 조커 깨우기, 자막 없음) → 카드 놓기 → 플러시 · 풀하우스 → 조커 만들기 → 보스 → 끝 화면 3초
+        T = TRAILER.get(L, TRAILER['en'])
+        acr, aend = m.get('craft', 2.0), m.get('a-cine-end', 5.5)
+        p1, bst, bfl, bfh = m.get('b-place1', 7.4), m.get('b-straight', 8.6), m.get('b-flush', 10.3), m.get('b-fullhouse', 11.8)
+        bcr, bend, cst = m.get('b-craft', 12.6), m.get('b-cine-end', 14.0), m.get('c-start', 15.2)
+        cen = m.get('end', cst + 9.0)
+        top = lambda i: [('', 50, 255, 'sub'), (T[i], 76, 370, 'main')]
+        bot = lambda i: [('', 48, 1290, 'sub'), (T[i], 80, 1390, 'main')]
+        segs = [
+            (acr - 0.1, min(2.4, aend - acr + 0.2), 'B', [], True, BOARD_C),
+            (p1 - 0.2, bst - p1 + 0.7, 'A', top(0), False, cell('spotb')),
+            (bfl - 0.9, bfh - bfl + 1.1, 'A', [], False, BOARD_C),
+            (bcr - 0.1, max(1.6, bend - bcr + 0.3), 'B', bot(1), True, BOARD_C),
+            (cst + 0.6, min(4.8, cen - cst - 0.8), 'A', top(2), False, BOARD_C),
+        ]
+        segs_end = cst + 5.6
+        end_len = 3.0
+    elif rule:
         R = RULE.get(L, RULE['en'])
         p1, s5, fh = m.get('place1', 1.0), m.get('straight5', 5.0), m.get('fullhouse', 11.1)
         def cap(i, back=False):
@@ -246,7 +272,6 @@ def main():
         run(cmd)
         parts.append(out.replace('.mp4', '.mov'))
     # 끝 화면: 판 화면을 흐리게 깔고 로고 + 이름 + 위시리스트
-    end_len = 2.6
     st = segs_end
     endpng = os.path.join(tmp, 'end.png')
     caption_png(endpng, [(TITLE.get(L, TITLE['en']), 58, 1170, 'main'), (lab[3], 50, 1290, 'sub')], a.font)
