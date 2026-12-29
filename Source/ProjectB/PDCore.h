@@ -5,6 +5,7 @@
 // 좌표는 모두 칸 단위 (칸 중심 = x + 0.5). 화면 픽셀 변환은 위젯이 한다.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <bitset>
 #include <cstdint>
@@ -634,6 +635,8 @@ public:
 	FPDEnemy SpawnTestEnemy(EPDEnemy T, float BaseHp, int W) { return MakeEnemy(T, BaseHp, W); } // 시험용
 	void UpdateProjectilesForTest(float Dt) { UpdateProjectiles(Dt); } // 시험용: 발사체만 움직인다
 	const std::vector<FPDEnemy>& PendingForTest() const { return Pending; } // 시험용
+	// 홍보 쇼츠 촬영 (-pdshort=60): 이번 웨이브 보스를 맨 앞으로 (최종 보스는 웨이브 맨 끝이라 약 44초 뒤에 나온다, 12/29)
+	void PendingBossFirst() { std::stable_partition(Pending.begin(), Pending.end(), [](const FPDEnemy& E) { return EnemyDef(E.Type).bBoss; }); }
 	void ClearWaveForTest() { Pending.clear(); Enemies.clear(); } // 시험용: 이번 웨이브 적을 모두 없앰
 	void HitTest(FPDEnemy& E, float Dmg) { Hit(E, Dmg, 0.f); } // 시험용
 	void HitTestFrom(int SrcKey, FPDEnemy& E, float Dmg) { auto It = Towers.find(SrcKey); HitSrc = SrcKey; bHitJoker = It != Towers.end() && It->second.IsJoker(); Hit(E, Dmg, 0.f); HitSrc = -1; bHitJoker = false; } // 시험용: 이 칸 타워가 때림
