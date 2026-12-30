@@ -25,7 +25,6 @@ constexpr float ShortRuleDelay = 6.f; // 규칙편 첫 카드 전 빈 판 (판�
 constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
 constexpr int32 ShortRuleId = 50, ShortRuleWave = 6; // 규칙편: 빈 판에서 시작하니 약한 웨이브
 constexpr int32 ShortTrailerId = 60;
-constexpr float ShortTrailerBossLen = 12.f; // 트레일러 C 장면 (보스) 길이: 적 · 보스가 판 안쪽까지 들어오게 (12/29 1차: 9초 내내 입구 근처)
 
 int32 PathNearShort(const FPDGame& G, int32 X, int32 Y)
 {
@@ -360,27 +359,21 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 	}
 	else
 	{
-		// C: 30 웨이브 최종 보스. 센 족보로 꽉 찬 판 + 조커 · 상위 조커 (레벨 20)
-		// 적이 먼저 지나는 길 앞쪽 양옆에 몰아서 (12/29 2차: 오른쪽 카드는 쏠 적이 없었다). 졸병은 죽어 나가고 보스만 버티는 세기 (12/30 임씨: 디펜스 느낌)
+		// C: 위기 → 한 방에 뒤집기 (12/30 임씨: "쇼츠가 재미가 없다"). 30 웨이브 최종 보스 + 졸병 떼가 약한 판을 밀고 들어오다가,
+		// 상위 조커가 깨어나면 판 전체가 세져 졸병이 우르르 쓰러진다. 재료 조커 둘은 ShortStage 가 세우고, 족보는 길 앞쪽 양옆에 몬다
+		ShortJoker = UpperBase + GTrailerUpper;
+		ShortStage();
+		ShortJoker = ShortTrailerId;
+		for (auto& KV : Game.Towers) KV.second.Mult = 0.5f;
 		int32 Idx = 0;
 		for (const EPDHand Hd : {EPDHand::StraightFlush, EPDHand::Four, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Straight, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Triple, EPDHand::TwoPair, EPDHand::Straight, EPDHand::Triple, EPDHand::Pair})
-			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, Idx++ % 2), -1, -1, true)) Game.Towers[K].Mult = 3.f;
-		const int32 Jk[5] = {(int32)EPDJoker::Bell, (int32)EPDJoker::Star, UpperBase + GTrailerUpper, (int32)EPDJoker::Cheshire, UpperBase + (GTrailerUpper + 7) % UpperJokerCount};
-		int32 N = 0;
-		for (const int32 Sp : ShortSpots())
-		{
-			if (N >= 5) break;
-			const int32 X = Sp % Cols, Y = Sp / Cols;
-			if (!ShortFree(Game, {}, X, Y)) continue;
-			FPDTower T; T.Card = {14, EPDSuit::Spade}; T.X = X; T.Y = Y; T.Joker = Jk[N++]; T.JLevel = 20; T.Mult = 8.f;
-			Game.Towers[Sp] = T;
-		}
+			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, Idx++ % 2), -1, -1, true)) Game.Towers[K].Mult = 0.3f; // 위기: 약해서 졸병이 판 안쪽까지 들어온다
 		Game.Wave = 30 - 1;
 	}
 	Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 	Game.Phase = EPDPhase::Build;
 	Game.StartWave();
-	if (Scene == 2) { Game.PendingBossFirst(); Game.PendingScaleMobHp(0.004f); } // 찍는 12초 안에 최종 보스가 나오게 (12/29 2차), 졸병은 웨이브 14쯤 체력이라 쓰러져 나간다 (12/30 3차: 처치 0)
+	if (Scene == 2) { Game.PendingBossFirst(); Game.PendingScaleMobHp(0.003f); } // 최종 보스가 바로 나오게 (12/29 2차), 졸병은 뒤집은 뒤 쓰러질 체력 (12/30 3차: 처치 0)
 	ShortMark(Scene == 0 ? TEXT("a-start") : Scene == 1 ? TEXT("b-start") : TEXT("c-start"));
 }
 
@@ -395,10 +388,21 @@ void SPDBoardWidget::TickShortTrailer()
 		Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 		if (P.Mark) ShortMark(P.Mark);
 	}
-	if (ShortStep == 0 && ShortT >= GTrailerAt + 2.0f) { ShortStep = 1; ShortJoker = UpperBase + GTrailerUpper; ShortCraft(); ShortJoker = ShortTrailerId; }
-	else if (ShortStep == 1 && !CineActive()) { ShortMark(TEXT("a-cine-end")); ShortNextT = ShortT + 1.5f; ShortStep = 2; }
-	else if (ShortStep == 2 && GTrailerScene == 0 && ShortT >= ShortNextT) { ShortStageTrailer(1); }
-	else if (ShortStep == 2 && GTrailerScene == 1 && GShortPuts.Num() == 0 && ShortT >= GTrailerAt + 5.6f)
+	auto LogCrowd = [this](const TCHAR* Name)
+	{
+		// 보스(가중 60) · 졸병 가운데 자리 → 편집이 그쪽을 가까이 잡는다
+		float SX = 0.f, SY = 0.f, N = 0.f;
+		for (const FPDEnemy& E : Game.Enemies)
+		{
+			if (E.bDead) continue;
+			const FPDPoint P = Game.Path.At(E.D);
+			const float Wt = EnemyDef(E.Type).bBoss ? 60.f : 1.f;
+			SX += P.X * Wt; SY += P.Y * Wt; N += Wt;
+		}
+		if (N > 0.f) UE_LOG(LogTemp, Display, TEXT("PDSHORT %s %.1f %.1f"), Name, SX / N, SY / N);
+	};
+	// ShortStep: 2 B 카드 · 3 B 조커 연출 · 4 C 기다림 · 5 C 위기 · 6 C 깨우기 연출 · 7 C 뒤집기 · 8 끝
+	if (ShortStep == 2 && GShortPuts.Num() == 0 && ShortT >= GTrailerAt + 5.6f)
 	{
 		ShortStep = 3;
 		const std::vector<int> Picks = Game.BestJokerPicks(EPDJoker::Bell);
@@ -407,24 +411,36 @@ void SPDBoardWidget::TickShortTrailer()
 		UE_LOG(LogTemp, Display, TEXT("PDSHORT spotb2 %d %d"), ShortSpot % Cols, ShortSpot / Cols);
 		ShortMark(TEXT("b-craft"));
 	}
-	else if (ShortStep == 3 && !CineActive()) { ShortMark(TEXT("b-cine-end")); ShortNextT = ShortT + 1.2f; ShortStep = 4; }
-	else if (ShortStep == 4 && GTrailerScene == 1 && ShortT >= ShortNextT) { ShortStageTrailer(2); }
-	// 보스 장면 7초: 보스(없으면 적들 가운데) 자리를 남긴다 → 편집이 그쪽을 가까이 잡는다 (12/29 2차: 판 통째는 적이 작다)
-	if (ShortStep == 4 && GTrailerScene == 2 && ShortNextT > 0.f && ShortT >= GTrailerAt + 7.f)
+	else if (ShortStep == 3 && !CineActive()) { ShortMark(TEXT("b-cine-end")); ShortNextT = ShortT + 1.0f; ShortStep = 4; }
+	else if (ShortStep == 4 && ShortT >= ShortNextT) { ShortStageTrailer(2); ShortStep = 5; }
+	else if (ShortStep == 5)
 	{
-		ShortNextT = -1.f;
-		float SX = 0.f, SY = 0.f; int32 N = 0;
-		for (const FPDEnemy& E : Game.Enemies)
+		Game.Speed = 2; // 위기: 졸병 떼가 빠르게 밀려든다
+		if (ShortT >= GTrailerAt + 6.5f)
 		{
-			if (E.bDead) continue;
-			const FPDPoint P = Game.Path.At(E.D);
-			const float Wt = EnemyDef(E.Type).bBoss ? 60.f : 1.f; // 보스 쪽을 잡는다 (12/30 3차: 보스가 졸병에 묻힘)
-			SX += P.X * Wt; SY += P.Y * Wt; N += (int32)Wt;
+			LogCrowd(TEXT("spotc1"));
+			ShortStep = 6;
+			ShortJoker = UpperBase + GTrailerUpper;
+			ShortCraft(); // 상위 조커 깨우기 (연출 동안 게임이 멈춘다). 표시 craft = 뒤집는 순간
+			ShortJoker = ShortTrailerId;
+			ShortMark(TEXT("c-turn"));
 		}
-		if (N > 0) UE_LOG(LogTemp, Display, TEXT("PDSHORT spotc %.1f %.1f"), SX / N, SY / N);
 	}
-	// 끝: 보스 장면 길이만큼, 또는 보스를 잡아 판이 끝나면 (30 웨이브 클리어 화면이 뜨기 전에)
-	else if (ShortStep == 4 && GTrailerScene == 2 && (ShortT >= GTrailerAt + ShortTrailerBossLen || Game.Phase == EPDPhase::Clear || Game.Phase == EPDPhase::Over)) { ShortStep = 5; bShortDone = true; ShortMark(TEXT("end")); }
+	else if (ShortStep == 6 && !CineActive())
+	{
+		// 뒤집기: 판 전체가 세지고 깨어난 상위 조커는 레벨 20
+		for (auto& KV : Game.Towers) { KV.second.Mult = KV.second.IsJoker() ? 20.f : 6.f; if (KV.second.IsJoker()) KV.second.JLevel = 20; }
+		Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
+		ShortMark(TEXT("c-cine-end"));
+		ShortNextT = ShortT + 6.f;
+		ShortStep = 7;
+	}
+	else if (ShortStep == 7)
+	{
+		static bool bLogged = false;
+		if (!bLogged && ShortT >= ShortNextT - 5.f) { bLogged = true; LogCrowd(TEXT("spotc2")); }
+		if (ShortT >= ShortNextT || Game.Phase == EPDPhase::Clear || Game.Phase == EPDPhase::Over) { ShortStep = 8; bShortDone = true; ShortMark(TEXT("end")); }
+	}
 }
 
 void SPDBoardWidget::TickShort(float InDeltaTime)
@@ -456,7 +472,8 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 			FParse::Value(FCommandLine::Get(), TEXT("pdtrailerupper="), GTrailerUpper);
 			GTrailerUpper = FMath::Clamp(GTrailerUpper, 0, UpperJokerCount - 1);
 			ShortT = 0.f;
-			ShortStageTrailer(0); // 판을 세우고 웨이브까지 시작한다
+			ShortStageTrailer(1); // 판을 세우고 웨이브까지 시작한다 (12/30: A 장면은 빼고 위기 → 뒤집기로)
+			ShortStep = 2;
 		}
 		else
 		{

@@ -34,8 +34,8 @@ RULE = {'ko': [('', '카드 한 장 = 타워 하나'), ('', '붙여 놓으면 �
         'en': [('', 'One card. One tower.'), ('', 'Side by side makes a poker hand'), ('Flush · Full House', 'Better hands hit harder'),
                ('', 'Collect hands, make a Joker'), ('', '40 Jokers, a new build every run')]}
 # 트레일러편 (-pdshort=60, 12/29 임씨: 연작 1번) 자막: 두세 줄만 (카드 · 조커 · 보스 장면)
-TRAILER = {'ko': ['카드를 붙이면 포커 족보', '족보를 모아 조커로', '포커로 막는 디펜스'],
-           'en': ['Line up cards, make poker hands', 'Collect hands, craft Jokers', 'Defend with poker']}
+TRAILER = {'ko': ['카드를 붙이면 포커 족보', '족보를 모아 조커로', '몰려오는 적', '포커 한 방으로 뒤집기'],
+           'en': ['Line up cards, make poker hands', 'Collect hands, craft Jokers', 'Here they come', 'Turn it around with poker']}
 TITLE = {'ko': '바 앨리스: 늦은 밤의 포커', 'en': 'Bar Alice: Late Night Poker'}
 
 
@@ -188,6 +188,7 @@ def main():
     ap.add_argument('--nvenc', action='store_true')
     ap.add_argument('--game-vol', type=float, default=1.0)
     ap.add_argument('--music-vol', type=float, default=0.45)
+    ap.add_argument('--bpm', type=float, default=104.0, help='트레일러편 컷 길이 박자 (인게임 음악 music_ingame.wav = 104)')
     a = ap.parse_args()
 
     rule = a.joker == 50
@@ -216,27 +217,27 @@ def main():
         return ((FX + (x + 0.5) * CS) / DW, (FY + (y + 0.5) * CS) / DH)
     end_len = 2.6
     if trailer:
-        # 훅(상위 조커 깨우기, 자막 없음) → 카드 놓기 → 플러시 · 풀하우스 → 조커 만들기 → 보스 → 끝 화면 3초
+        # 12/30 임씨 "쇼츠가 재미가 없다" → 위기에서 한 방에 뒤집는 흐름, 빠른 컷, 음악 박자(인게임 재즈 펑크 104 BPM)에 맞춘 길이.
+        # 훅(뒤집은 뒤 졸병이 쓰러지는 순간) → 카드 → 플러시 · 풀하우스 → 조커 → 위기 → 깨우기 → 뒤집기 → 끝 화면
         T = TRAILER.get(L, TRAILER['en'])
-        acr, aend = m.get('craft', 2.0), m.get('a-cine-end', 5.5)
-        p1, bst, bfl, bfh = m.get('b-place1', 7.4), m.get('b-straight', 8.6), m.get('b-flush', 10.3), m.get('b-fullhouse', 11.8)
-        bcr, bend, cst = m.get('b-craft', 12.6), m.get('b-cine-end', 14.0), m.get('c-start', 15.2)
-        cen = m.get('end', cst + 12.0)
+        beat = 60.0 / a.bpm
+        p1, bst, bfl = m.get('b-place1', 0.8), m.get('b-straight', 2.0), m.get('b-flush', 3.7)
+        bcr, bend = m.get('b-craft', 6.0), m.get('b-cine-end', 7.4)
+        turn, cend2 = m.get('c-turn', 15.0), m.get('c-cine-end', 18.0)
         top = lambda i: [('', 50, 255, 'sub'), (T[i], 76, 370, 'main')]
         bot = lambda i: [('', 48, 1290, 'sub'), (T[i], 80, 1390, 'main')]
+        c1, c2 = cell('spotc1', (COLS * 0.3, ROWS / 2)), cell('spotc2', (COLS * 0.3, ROWS / 2))
         segs = [
-            # 훅: 깨우기 연출의 밝은 순간부터 (12/29 1차: 첫 1초는 어둡고 뒤 글자가 비침)
-            (acr + 1.2, min(2.2, aend - acr - 1.0), 'B', [], True, BOARD_C),
-            (p1 - 0.2, bst - p1 + 0.7, 'A', top(0), False, cell('spotb')),
-            (bfl - 0.9, bfh - bfl + 1.1, 'F', [], False, BOARD_C),
-            # 새 조커 칸 쪽으로 (12/30 3차: 판 가운데로 자르면 방울 조커가 화면 오른쪽 밖)
-            (bcr - 0.1, max(1.6, bend - bcr + 0.3), 'B', bot(1), True, ((BOARD_C[0] + cell('spotb2')[0]) / 2, BOARD_C[1])),  # 연출은 판 가운데, 조커는 칸으로 돌아감: 그 사이
-            # 보스: 보스 · 적이 모인 쪽을 가까이 (게임이 c-start 7초에 남긴 spotc, 12/29 2차: 판 통째는 적이 작다)
-            # 3차(12/30): 60% 자르기도 보스가 졸병 · 얼음에 묻혀 세로 조각(B)으로 더 가까이, 자막은 아래
-            (cst + 4.5, min(5.0, cen - cst - 4.7), 'B', bot(2), True, cell('spotc', (COLS * 0.3, ROWS / 2))),
+            (cend2 + 3.6, 3 * beat, 'B', [], True, c2),  # 뒤 장면(뒤집기 0~3.5초)과 안 겹치게
+            (p1 - 0.1, 3 * beat, 'A', top(0), False, cell('spotb')),
+            (bfl - 0.3, 2 * beat, 'F', [], False, BOARD_C),
+            (bcr - 0.05, 3 * beat, 'B', bot(1), True, ((BOARD_C[0] + cell('spotb2')[0]) / 2, BOARD_C[1])),
+            (turn - 3 * beat - 0.1, 3 * beat, 'A', top(2), False, c1),
+            (turn + 0.8, 2 * beat, 'B', [], True, BOARD_C),
+            (cend2 + 0.05, 6 * beat, 'A', top(3), False, c2),
         ]
-        segs_end = cst + 5.0  # 끝 화면 뒤판 (녹화는 end 직후 끝나서 그 앞 3초를 쓴다)
-        end_len = 3.0
+        segs_end = cend2 + 1.0
+        end_len = 5 * beat
     elif rule:
         R = RULE.get(L, RULE['en'])
         p1, s5, fh = m.get('place1', 1.0), m.get('straight5', 5.0), m.get('fullhouse', 11.1)
