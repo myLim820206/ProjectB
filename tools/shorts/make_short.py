@@ -173,9 +173,10 @@ def layout_filter(lay, sw, sh, where, wide=0.60):
         fh = int(W * bh / bw) // 2 * 2
         return (f'[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.22:saturation=0.8[bg];'
                 f'[b]crop={bw}:{bh}:{bx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{(H - fh) // 2 + 40}[v]')
-    if lay == 'M':
+    if lay.startswith('M'):
         # 조커 등장 중간 너비 (12/30: W 는 간판이 작고 HUD 가 보임, B 는 긴 이름 간판이 잘림) = W 폭의 약 58%
-        cw, ch = int(sw * 0.33) // 2 * 2, int(sh * 0.62) // 2 * 2
+        frac = float(lay[1:]) if len(lay) > 1 else 0.33  # 'M0.47' = 화면 폭의 47%
+        cw, ch = int(sw * frac) // 2 * 2, int(sh * 0.62) // 2 * 2
         x = int(min(max(where[0] * sw - cw / 2, 0), sw - cw))
         y = int(min(max(where[1] * sh - ch / 2, 0), sh - ch))
         fh = min(int(W * ch / cw) // 2 * 2, H - 200)
@@ -309,7 +310,7 @@ def main():
       TAG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'joker_tag.json'), encoding='utf-8'))[L][a.joker]
       segs = [
         (craft - 4.6, 4.45, 'A', [(lab[2], 46, 255, 'sub'), (J['recipe'][L], 58 if len(J['recipe'][L]) <= 16 else 46, 360, 'main')], False),
-        (craft - 0.15, cend - craft + 0.45, 'M' if len(J['name'][L]) > (6 if L == 'ko' else 12) else 'B', [(J['name'][L], 100 if len(J['name'][L]) <= 8 else 76, 1380, 'main')], True, (0.5, 0.5) if len(J['name'][L]) > (6 if L == 'ko' else 12) else BOARD_C),  # 이름이 길면 넓게 (12/30: 이름 간판이 세로 조각보다 넓어 테두리 · 글자가 잘림)
+        (craft - 0.15, cend - craft + 0.45, (f"M{max(0.33, (len(J['name'][L]) * 26 + 60) * 1.08 / 1280):.3f}" if L == 'en' else 'M') if len(J['name'][L]) > (6 if L == 'ko' else 8) else 'B', [(J['name'][L], 100 if len(J['name'][L]) <= 8 else 76, 1380, 'main')], True, (0.5, 0.5) if len(J['name'][L]) > (6 if L == 'ko' else 8) else BOARD_C),  # 이름이 길면 넓게 (12/30: 이름 간판이 세로 조각보다 넓어 테두리 · 글자가 잘림)
         (cend + 0.3, 4.1, 'A', [(TAG, 62, 345, 'main')], False),
         (cend + 4.4, max(2.5, segs_end - (cend + 4.4)), 'A', [(J['name'][L], 64, 330, 'main')], False, spot),
     ]
