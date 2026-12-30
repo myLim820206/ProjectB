@@ -128,7 +128,7 @@ void SPDBoardWidget::HandleEvents()
 		case FPDEvent::EKind::Kill:
 		{
 			DeathFx(P, E.Enemy);
-			if (EnemyDef(E.Enemy).bBoss) Floats.Add({TrF(TEXT("+%d 경험치"), E.A), P - FVector2f(0.f, 40.f), 0.f, 1.4f, 22.f, Hex(TEXT("ffd96a"))});
+			if (EnemyDef(E.Enemy).bBoss && ShortT < 0.f) Floats.Add({TrF(TEXT("+%d 경험치"), E.A), P - FVector2f(0.f, 40.f), 0.f, 1.4f, 22.f, Hex(TEXT("ffd96a"))});
 			break;
 		}
 		case FPDEvent::EKind::Leak:
