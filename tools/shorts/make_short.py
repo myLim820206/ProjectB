@@ -246,7 +246,7 @@ def main():
             (turn - 2 * beat - 0.1, 2 * beat, 'B', bot(3), True, ex),     # 목숨 1
             (turn - 0.25, 2 * beat, 'B', bot(4), True, sf),               # 전: 딱 한 장!
             (turn + 2 * beat - 0.25, 3 * beat, 'A', top(5), False, ex),   # 우르르 쓸려 나간다
-            (foc - 0.1, max(2 * beat, bk + 0.9 - (foc - 0.1)), 'A', top(6), False, bs),  # 결: 남은 보스에 집중 공격 → 격파
+            (foc - 0.1, max(2 * beat, min(bk + 0.9, clr - 0.05) - (foc - 0.1)), 'A', top(6), False, bs),  # 결: 남은 보스에 집중 공격 → 격파
             (clr + 0.2, 4 * beat, 'C', [], False, BOARD_C),               # CHEERS
         ]
         segs_end = clr + 0.2 + 4 * beat
