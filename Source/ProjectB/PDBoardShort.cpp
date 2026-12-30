@@ -364,9 +364,7 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 		// C (12/30 임씨와 정한 흐름): 적이 출구 코앞까지 몰아치고 목숨 1 → 스트레이트 플러시에 딱 한 장이 비어 있다가
 		// 그 카드가 들어가며 판이 세져 적이 우르르 쓸려 나가고(몰아치는 적을 때려잡는 맛) → 이어서 최종 보스 등장.
 		// 카드는 출구 쪽 길 옆에 몰고, 위기 동안은 약하게 (적이 출구까지 온다. 빠져나가도 목숨은 그대로 1)
-		int32 Idx = 0;
-		for (const EPDHand Hd : {EPDHand::Four, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Straight, EPDHand::FullHouse, EPDHand::Triple, EPDHand::TwoPair, EPDHand::Straight, EPDHand::Triple, EPDHand::Pair})
-			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, Idx++ % 2), -1, -1, 2)) Game.Towers[K].Mult = 0.05f;
+		// 스트레이트 플러시를 먼저 출구 쪽 길 옆 좋은 자리에 (12/30 4차: 마지막에 깔아 맨 윗줄로 밀려 WAVE 간판과 겹침)
 		const std::vector<FPDCard> Sf = ShortHandCards(EPDHand::StraightFlush, 0);
 		const std::vector<int32> SfC = ShortLay(Game, Sf, -1, -1, 2);
 		GTrailerSfCell = -1;
@@ -374,10 +372,13 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 		{
 			for (const int32 K : SfC) Game.Towers[K].Mult = 0.05f;
 			GTrailerSfCell = SfC[4]; GTrailerSfCard = Sf[4];
-			Game.Towers.erase(SfC[4]); // 딱 한 장 빈 자리
 			UE_LOG(LogTemp, Display, TEXT("PDSHORT spotsf %d %d"), SfC[4] % Cols, SfC[4] / Cols);
 		}
 		else UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer lay-fail sf"));
+		int32 Idx = 0;
+		for (const EPDHand Hd : {EPDHand::Four, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Straight, EPDHand::FullHouse, EPDHand::Triple, EPDHand::TwoPair, EPDHand::Straight, EPDHand::Triple, EPDHand::Pair})
+			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, Idx++ % 2), -1, -1, 2)) Game.Towers[K].Mult = 0.05f;
+		if (GTrailerSfCell >= 0) Game.Towers.erase(GTrailerSfCell); // 딱 한 장 빈 자리 (다른 카드를 다 깐 뒤에 비워야 그 칸을 안 뺏긴다)
 		const FPDPoint Ex = Game.Path.At(Game.Path.Length - 2.5f);
 		UE_LOG(LogTemp, Display, TEXT("PDSHORT spotexit %.1f %.1f"), Ex.X, Ex.Y);
 		Game.Lives = 1;
@@ -448,8 +449,8 @@ void SPDBoardWidget::TickShortTrailer()
 		static int32 Sub = 0;
 		if (Sub == 0 && ShortT >= ShortNextT + 1.0f) { Sub = 1; LogCrowd(TEXT("spotc2")); }
 		if (Sub == 1 && ShortT >= ShortNextT + 3.0f) { Sub = 2; Game.PendingBossFirst(); ShortMark(TEXT("c-boss")); }
-		if (Sub == 2 && ShortT >= ShortNextT + 5.5f) { Sub = 3; LogCrowd(TEXT("spotboss")); }
-		if ((Sub == 3 && ShortT >= ShortNextT + 7.0f) || Game.Phase == EPDPhase::Clear || Game.Phase == EPDPhase::Over) { ShortStep = 8; bShortDone = true; ShortMark(TEXT("end")); }
+		if (Sub == 2 && ShortT >= ShortNextT + 6.5f) { Sub = 3; LogCrowd(TEXT("spotboss")); } // 보스가 판 안쪽으로 좀 들어온 뒤 (12/30 4차: 입구에 걸려 잘림)
+		if ((Sub == 3 && ShortT >= ShortNextT + 8.0f) || Game.Phase == EPDPhase::Clear || Game.Phase == EPDPhase::Over) { ShortStep = 8; bShortDone = true; ShortMark(TEXT("end")); }
 	}
 }
 

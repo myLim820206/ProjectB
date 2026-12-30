@@ -232,13 +232,13 @@ def main():
             (cst + 1.0, 2 * beat, 'B', bot(0), True, ex),                 # 훅: 출구 코앞까지 몰아치는 적 + "목숨 1"
             (p1 - 0.1, 3 * beat, 'A', top(1), False, cell('spotb')),     # 카드를 붙이면 포커 족보
             (bfl - 0.3, 2 * beat, 'F', [], False, BOARD_C),
-            (bcr - 0.05, 3 * beat, 'B', bot(2), True, ((BOARD_C[0] + cell('spotb2')[0]) / 2, BOARD_C[1])),
+            (bcr - 0.05, 3 * beat, 'B', bot(2), True, (0.5, BOARD_C[1])),  # 조커 합성 연출은 화면 가운데 (12/30 4차: 왼쪽 잘림)
             (turn - 3 * beat, 3 * beat, 'A', top(3), False, ex),         # 몰려오는 적, 한 칸이 빈 스트레이트 플러시
             (turn - 0.25, 2 * beat, 'B', bot(4), True, sf),              # 딱 한 장!
             (turn + 2 * beat - 0.25, 5 * beat, 'A', top(5), False, ex),  # 우르르 쓸려 나간다
-            (boss + 1.0, 3 * beat, 'A', [], False, bs),                  # 그리고 최종 보스
+            (boss + 2.2, 3 * beat, 'A', [], False, bs),                  # 그리고 최종 보스
         ]
-        segs_end = boss + 3.0
+        segs_end = boss + 4.2
         end_len = 5 * beat
     elif rule:
         R = RULE.get(L, RULE['en'])
