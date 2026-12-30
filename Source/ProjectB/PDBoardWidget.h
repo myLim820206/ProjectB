@@ -132,6 +132,7 @@ private:
 	void ShowShot(const TCHAR* Scene);
 	// 홍보 쇼츠 촬영 (-pdshort=N, PDBoardShort.cpp, DOC/design/67): 조커 한 종을 판에 세워 만들기 · 능력 장면. 개발 빌드만
 	float ShortT = -1.f, ShortNextT = 0.f;
+	float ShortTimeScale = 1.f; // 고정 프레임 촬영의 느린 화면: 한 프레임에 게임이 1/60 × 이만큼 간다 (ShortT 는 영상 시각 그대로, 12/30 6차)
 	double ShortStartSec = 0.0;
 	int32 ShortJoker = -1, ShortSpot = -1, ShortStep = 0, ShortSupportN = 0;
 	bool bShortDone = false, bShortMute = false, bShortFrames = false;

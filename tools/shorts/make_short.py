@@ -147,16 +147,16 @@ def caption_png(path, blocks, font_path, backing=False):
     img.save(path)
 
 
-def layout_filter(lay, sw, sh, where):
+def layout_filter(lay, sw, sh, where, wide=0.60):
     """[0:v] → [v] 1080×1920"""
     if lay == 'A':
         # 판의 60% 폭만 (카드 놓는 쪽을 가운데로): 판 통째는 카드가 너무 작았다 (12/28 시안)
         bx, by, bw, bh = (int(BOARD[0] * sw), int(BOARD[1] * sh), int(BOARD[2] * sw), int(BOARD[3] * sh))
-        cw = int(bw * 0.60) // 2 * 2
+        cw = int(bw * wide) // 2 * 2
         cx = int(min(max(where[0] * sw - cw / 2, bx), bx + bw - cw))
         fh = int(W * bh / cw) // 2 * 2
         return (f'[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.22:saturation=0.8[bg];'
-                f'[b]crop={cw}:{bh}:{cx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{min(470, H - fh - 300)}[v]')  # 판 위끝 470 (위는 자막, 12/28: 아래가 비어 보임)
+                f'[b]crop={cw}:{bh}:{cx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{min(470, H - fh - 300) if wide >= 0.6 else min(420, H - fh)}[v]')  # 판 위끝 470 (위는 자막, 12/28: 아래가 비어 보임)
     if lay == 'F':
         # 판 통째 (트레일러 보스 · 바쁜 판, 12/29: 60% 자르기는 왼쪽 입구의 적 · 보스를 놓침)
         bx, by, bw, bh = (int(BOARD[0] * sw), int(BOARD[1] * sh), int(BOARD[2] * sw), int(BOARD[3] * sh))
@@ -238,15 +238,17 @@ def main():
         ex, sf = cell('spotexit', (COLS * 0.8, ROWS * 0.2)), cell('spotsf', (COLS * 0.7, ROWS / 2))
         bs = cell('spotboss', (COLS * 0.4, ROWS / 2))
         # 12/30 임씨 "기승전결": 기 = 카드·족보·조커 → 승 = 몰아치는 적, 목숨 1 까지 → 전 = 딱 한 장, 싹쓸이 → 결 = 보스 격파, CHEERS
+        kl = cell('spotkill', m.get('spotboss', (COLS * 0.4, ROWS / 2)))
         segs = [
+            (cst + 3.0, 2 * beat, 'B', [], True, ex),                     # 훅 (12/30 6차): 첫 1초는 출구까지 몰려온 적부터
             (p1 - 0.1, 3 * beat, 'A', top(0), False, cell('spotb')),      # 기: 카드를 붙이면 포커 족보
             (bfl - 0.3, 2 * beat, 'F', [], False, BOARD_C),
             (bcr - 0.05, 3 * beat, 'B', bot(1), True, (0.5, BOARD_C[1])),  # 조커 합성 연출은 화면 가운데
             (cst + 0.6, 3 * beat, 'A', top(2), False, ex),                # 승: 몰아치는 적 (보스도 같이)
             (turn - 2 * beat - 0.1, 2 * beat, 'B', bot(3), True, ex),     # 목숨 1
-            (turn - 0.25, 2 * beat, 'B', bot(4), True, sf),               # 전: 딱 한 장!
-            (turn + 2 * beat - 0.25, 3 * beat, 'A', top(5), False, ex),   # 우르르 쓸려 나간다
-            (foc - 0.1, max(2 * beat, min(bk + 0.9, clr - 0.05) - (foc - 0.1)), 'A', top(6), False, bs),  # 결: 남은 보스에 집중 공격 → 격파
+            (turn - 0.3, 1.5, 'B', bot(4), True, sf),                     # 전: 딱 한 장! (게임이 0.7초 느린 화면 → 터짐 c-burst)
+            (turn + 1.2, 3 * beat, 'A', top(5), False, ex),               # 우르르 쓸려 나간다
+            (foc - 0.1, max(2 * beat, min(bk + 0.9, clr - 0.05) - (foc - 0.1)), 'B', bot(6), True, kl),  # 결: 보스 격파를 가까이
             (clr + 0.2, 4 * beat, 'C', [], False, BOARD_C),               # CHEERS
         ]
         segs_end = clr + 0.2 + 4 * beat
@@ -283,8 +285,9 @@ def main():
         png = os.path.join(tmp, f'c{i}.png')
         caption_png(png, blocks, a.font, backing=back)
         out = os.path.join(tmp, f's{i}.mp4')
-        fade = f'fade=t=in:st=0:d=0.12,fade=t=out:st={du - 0.12:.3f}:d=0.12'
-        vf = layout_filter(lay, sw, sh, where) + f';[v][1:v]overlay=0:0,fps={a.fps},format=yuv420p,{fade}[o]'
+        fd = 0.05 if trailer else 0.12  # 트레일러는 컷이 짧아 0.12초 검은 틈이 깜빡임으로 보였다 (12/30 6차)
+        fade = f'fade=t=in:st=0:d={fd},fade=t=out:st={du - fd:.3f}:d={fd}'
+        vf = layout_filter(lay, sw, sh, where, 0.48 if trailer else 0.60) + f';[v][1:v]overlay=0:0,fps={a.fps},format=yuv420p,{fade}[o]'
         cmd = ['ffmpeg', '-y', '-v', 'error', '-ss', f'{t0 + st:.3f}', '-t', f'{du:.3f}', '-i', a.video, '-loop', '1', '-t', f'{du:.3f}', '-i', png]
         if a.wav and os.path.exists(a.wav):
             cmd += ['-ss', f'{max(0.0, st):.3f}', '-t', f'{du:.3f}', '-i', a.wav]

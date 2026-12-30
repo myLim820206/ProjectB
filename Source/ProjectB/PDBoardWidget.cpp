@@ -622,7 +622,7 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 {
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InRealDelta);
 #if !UE_BUILD_SHIPPING
-	const float InDeltaTime = bShortFrames && ShortT >= 0.f ? 1.f / 60.f : InRealDelta; // 쇼츠 고정 프레임 촬영 (-pdshortframes): 한 프레임 = 게임 1/60초 (PC 가 느려도 영상이 끊기지 않게, 12/28)
+	const float InDeltaTime = bShortFrames && ShortT >= 0.f ? ShortTimeScale / 60.f : InRealDelta; // 쇼츠 고정 프레임 촬영 (-pdshortframes): 한 프레임 = 게임 1/60초 (PC 가 느려도 영상이 끊기지 않게, 12/28)
 #else
 	const float InDeltaTime = InRealDelta;
 #endif
