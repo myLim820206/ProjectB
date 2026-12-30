@@ -349,6 +349,7 @@ template <typename WidgetType> class TFakeSlateDecl;
 class SWidget : public TSharedFromThis<SWidget>
 {
 public:
+	FName Tag; // 실제 SWidget 멤버 (SWidget.h): 지역 변수 Tag 는 MSVC C4458 로 빌드가 깨진다 (12/30)
 	SWidget() = default;
 	virtual ~SWidget() = default;
 	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) { (void)AllottedGeometry; (void)InCurrentTime; (void)InDeltaTime; }

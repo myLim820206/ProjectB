@@ -191,10 +191,10 @@ void SPDBoardWidget::HandleEvents()
 			if (E.Hand == EPDHand::Flush || E.Hand == EPDHand::Straight) Label += FString::FromInt(E.A);
 			// 같은 족보가 근처에서 자라면 (스트레이트 3 → 4 → 5) 앞 글자를 지우고 새 글자만 (12/30 트레일러 시안: 글자가 서로 겹침)
 			{
-				const int32 Tag = (int32)E.Hand;
-				Floats.RemoveAll([Tag, P](const FFloatText& Ft) { return Ft.HandTag == Tag && FVector2f::Distance(Ft.P, P - FVector2f(0.f, 24.f)) < CS * 3.f; });
+				const int32 HandNow = (int32)E.Hand;
+				Floats.RemoveAll([HandNow, P](const FFloatText& Ft) { return Ft.HandTag == HandNow && FVector2f::Distance(Ft.P, P - FVector2f(0.f, 24.f)) < CS * 3.f; });
 				FFloatText Ft{Label + TEXT("!"), P - FVector2f(0.f, 24.f), 0.f, 1.4f, Val >= 80 ? 30.f : 22.f, Col};
-				Ft.HandTag = Tag;
+				Ft.HandTag = HandNow;
 				Floats.Add(Ft);
 			}
 			if (E.B >= 2)
