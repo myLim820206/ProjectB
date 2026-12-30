@@ -25,6 +25,7 @@ param(
     [int]$WindowTimeout = 180,   # 창이 뜰 때까지 (첫 실행은 셰이더 준비로 오래 걸릴 수 있다)
     [int]$RunTimeout = 0,        # 창이 뜬 뒤 게임이 스스로 꺼질 때까지 (0 = 고정 프레임 900초, 실시간 120초)
     [ValidateRange(0, 29)][int]$TrailerUpper = 28,
+    [int]$Seed = -1,             # 조커편 · 규칙편 길 씨앗 (기본 1000+N, 12/30). 길이 안 좋으면 다른 값으로
     [switch]$Realtime,
     [switch]$Force,
     [switch]$DryRun
@@ -112,6 +113,7 @@ function Invoke-Short([int]$Id) {
     $gameArgs = "`"$Project`" -game -pdshort=$Id -pdlang=$(if ($Lang -eq 'en') { 1 } else { 0 }) -pdnosplash -nosplash -windowed -ResX=$Width -ResY=$Height -ForceRes " +
         "-ExecCmds=`"r.SetRes ${Width}x${Height}w`" -abslog=`"$log`""
     if ($Id -eq 60) { $gameArgs += " -pdtrailerupper=$TrailerUpper" }
+    if ($Seed -ge 0 -and $Id -ne 60) { $gameArgs += " -pdshortseed=$Seed" }
     if (-not $Realtime) { $gameArgs += " -pdshortframes -pdshortout=`"$mp4`" -pdshortffmpeg=`"$ffmpeg`"" }
     # 창은 핸들로 고른다: 실행 파일 이름(UnrealEditor.exe)으로 고르면 다른 언리얼 창이 잡힐 수 있다
     $ffArgs = '-hide_banner -loglevel warning -nostats -y -filter_complex ' +
