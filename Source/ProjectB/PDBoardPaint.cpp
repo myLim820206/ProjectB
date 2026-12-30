@@ -396,7 +396,7 @@ void SPDBoardWidget::PaintAll(FCanvas& C, FCanvas& F) const
 	}
 	PaintRecipe(C); // 조커 레시피 창 (D-535, PDBoardRecipe.cpp)
 	if (G.Phase == EPDPhase::Title && LoadT <= 0.f) { PaintTitle(C); if (bModeSel) PaintModeSel(C); if (bUpg) PaintUpgrades(C); if (bUnlock) PaintCodexBook(C); } // 잠금 해제도 책자 (D-356)
-	else if (G.Phase == EPDPhase::Clear) // 클리어 (D-229 → D-293): 'CHEERS!' 간판 + 잔 부딪치기 불꽃 + 영수증 + [시작 화면으로]
+	else if (G.Phase == EPDPhase::Clear && !(ShortT >= 0.f && ShortT < ShortClearShowT)) // 클리어 (D-229 → D-293): 'CHEERS!' 간판 + 잔 부딪치기 불꽃 + 영수증 + [시작 화면으로]
 	{
 		static const TCHAR* ModeNames[(int32)EPDMode::Count] = {TEXT("30 웨이브"), TEXT("60 웨이브"), TEXT("100 웨이브"), TEXT("무한")};
 		const FLinearColor GoldC = Hex(TEXT("ffd26e")), PinkC = Hex(TEXT("ff6aaa")), CyanC = Hex(TEXT("6edcff")), FgC = Hex(TEXT("cfd8e6"));

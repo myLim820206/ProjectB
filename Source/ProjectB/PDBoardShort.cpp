@@ -541,8 +541,9 @@ void SPDBoardWidget::TickShortTrailer()
 			for (const FPDEnemy& E : Game.Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) { const FPDPoint P = Game.Path.At(E.D); BossX = P.X; BossY = P.Y; } // 터지는 자리 (편집이 크게 잡는다)
 		}
 		if (Sub == 2 && !Game.BossAlive()) { Sub = 3; KillT = ShortT; Shake = FMath::Max(Shake, 0.9f); FlashT = 0.35f; FlashCol = FLinearColor(1.f, 0.9f, 0.7f); UE_LOG(LogTemp, Display, TEXT("PDSHORT spotkill %.1f %.1f"), BossX, BossY); ShortMark(TEXT("c-bosskill")); }
-		if (Sub == 3 && Game.Phase == EPDPhase::Clear) { Sub = 4; ClearT = ShortT; ShortMark(TEXT("c-clear")); }
-		if (Sub == 3 && ShortT >= KillT + 4.0f) { Sub = 4; ClearT = ShortT; UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer no-clear")); }
+		if (Sub == 3 && Game.Phase == EPDPhase::Clear && ShortClearShowT < 0.f) ShortClearShowT = ShortT + 1.3f; // 보스가 터지는 1.3초 뒤에 CHEERS (12/30 7차: 격파와 클리어가 같은 순간)
+		if (Sub == 3 && ShortClearShowT >= 0.f && ShortT >= ShortClearShowT) { Sub = 4; ClearT = ShortT; ShortMark(TEXT("c-clear")); }
+		if (Sub == 3 && ShortT >= KillT + 5.0f) { Sub = 4; ClearT = ShortT; UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer no-clear")); }
 		if (Sub < 4 && ShortT >= ShortNextT + 14.0f) UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer no-clear (timeout, boss %s)"), Game.BossAlive() ? TEXT("alive") : TEXT("dead"));
 		if ((Sub == 4 && ShortT >= ClearT + 3.2f) || ShortT >= ShortNextT + 14.0f || Game.Phase == EPDPhase::Over) { ShortStep = 8; bShortDone = true; ShortMark(TEXT("end")); }
 	}
