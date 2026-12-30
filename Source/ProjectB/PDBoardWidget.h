@@ -397,6 +397,7 @@ private:
 		float T, MaxT, Size;
 		FLinearColor Col;
 		float Sum = 0.f; // 쌓이는 "+N 경험치" 글자의 합 (D-497)
+		int32 HandTag = -1; // 족보 글자 (EPDHand): 같은 자리에서 자라는 족보는 새 글자로 바꾼다 (스트레이트 3! 4! 5! 겹침, 12/30)
 	};
 	struct FCellFlash
 	{

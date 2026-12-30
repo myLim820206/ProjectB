@@ -380,7 +380,7 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 	Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 	Game.Phase = EPDPhase::Build;
 	Game.StartWave();
-	if (Scene == 2) Game.PendingBossFirst(); // 찍는 12초 안에 최종 보스가 나오게 (12/29 2차: 보스 없음)
+	if (Scene == 2) { Game.PendingBossFirst(); Game.PendingScaleMobHp(0.004f); } // 찍는 12초 안에 최종 보스가 나오게 (12/29 2차), 졸병은 웨이브 14쯤 체력이라 쓰러져 나간다 (12/30 3차: 처치 0)
 	ShortMark(Scene == 0 ? TEXT("a-start") : Scene == 1 ? TEXT("b-start") : TEXT("c-start"));
 }
 
@@ -418,7 +418,7 @@ void SPDBoardWidget::TickShortTrailer()
 		{
 			if (E.bDead) continue;
 			const FPDPoint P = Game.Path.At(E.D);
-			const float Wt = EnemyDef(E.Type).bBoss ? 20.f : 1.f;
+			const float Wt = EnemyDef(E.Type).bBoss ? 60.f : 1.f; // 보스 쪽을 잡는다 (12/30 3차: 보스가 졸병에 묻힘)
 			SX += P.X * Wt; SY += P.Y * Wt; N += (int32)Wt;
 		}
 		if (N > 0) UE_LOG(LogTemp, Display, TEXT("PDSHORT spotc %.1f %.1f"), SX / N, SY / N);
