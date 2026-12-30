@@ -301,7 +301,7 @@ def main():
       TAG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'joker_tag.json'), encoding='utf-8'))[L][a.joker]
       segs = [
         (craft - 4.6, 4.45, 'A', [(lab[2], 46, 255, 'sub'), (J['recipe'][L], 58 if len(J['recipe'][L]) <= 16 else 46, 360, 'main')], False),
-        (craft - 0.15, cend - craft + 0.45, 'B', [(J['name'][L], 100, 1380, 'main')], True, BOARD_C),
+        (craft - 0.15, cend - craft + 0.45, 'W' if len(J['name'][L]) > (6 if L == 'ko' else 12) else 'B', [(J['name'][L], 100 if len(J['name'][L]) <= 8 else 76, 1380, 'main')], True, (0.5, 0.5) if len(J['name'][L]) > (6 if L == 'ko' else 12) else BOARD_C),  # 이름이 길면 넓게 (12/30: 이름 간판이 세로 조각보다 넓어 테두리 · 글자가 잘림)
         (cend + 0.3, 4.1, 'A', [(TAG, 62, 345, 'main')], False),
         (cend + 4.4, max(2.5, segs_end - (cend + 4.4)), 'A', [(J['name'][L], 64, 330, 'main')], False, spot),
     ]
