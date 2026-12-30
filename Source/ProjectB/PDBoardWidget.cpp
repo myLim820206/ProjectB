@@ -651,13 +651,13 @@ void SPDBoardWidget::Tick(const FGeometry& AllottedGeometry, const double InCurr
 		SaveCooldown -= InDeltaTime;
 		if (SaveCooldown <= 0.f) { SaveCooldown = 1.f; WriteRunSave(Game.SaveRun()); }
 	}
-	else if ((Game.Phase == EPDPhase::Over || Game.Phase == EPDPhase::Clear) && bHasRunSave) DeleteRunSave();
+	else if ((Game.Phase == EPDPhase::Over || Game.Phase == EPDPhase::Clear) && bHasRunSave && !bShowcase) DeleteRunSave(); // 촬영 · 쇼케이스 판은 이어하기 저장을 안 지운다 (12/30 트레일러가 클리어까지 감)
 	// 개인 랭킹 (D-168): 판 위력 최고값을 따라가고, 게임 오버가 되면 한 번 기록
 	if (Game.Phase == EPDPhase::Build || Game.Phase == EPDPhase::Wave) { PeakPower = FMath::Max(PeakPower, PowerSum); bRankRecorded = false; }
 	if ((Game.Phase == EPDPhase::Over || Game.Phase == EPDPhase::Clear) && !bRankRecorded)
 	{
 		bRankRecorded = true;
-		RecordRun();
+		if (!bShowcase) RecordRun(); // 촬영 · 쇼케이스 판은 랭킹에 안 남긴다
 		NewlyOpened = -1;
 		const TArray<FString> CouldBuy = AffordableNames(); // 판 전에 살 수 있던 것 (D-321 ③)
 		LastChips = Game.RunChips(); // 영구 강화용 칩 (D-230)
