@@ -655,6 +655,11 @@ public:
 		}
 		Pending = Keep;
 	}
+	void EnemiesPullNear(int N, float DFrom, float DTo) // 같은 촬영: 이미 길에 나온 졸병 중 DFrom 보다 뒤에 있는 것을 [DFrom, DTo] 로 당긴다 (조커 앞 떼, 12/30 거울 나라)
+	{
+		int Done = 0;
+		for (FPDEnemy& E : Enemies) if (!E.bDead && !EnemyDef(E.Type).bBoss && E.D < DFrom && Done < N) { E.D = DFrom + (DTo - DFrom) * (N > 1 ? (float)Done / (N - 1) : 0.f); ++Done; }
+	}
 	bool bNoLeakLoss = false; // 같은 촬영: 빠져나가면 목숨이 줄되 1 에서 멈춘다 (게임 오버 없이 목숨 1 까지 몰리는 위기, 12/30)
 	void PendingClear() { Pending.clear(); } // 같은 촬영: 남은 졸병을 안 내보낸다 (보스만 남기고 웨이브를 끝내기)
 	void BossHpCap(float Frac) { for (FPDEnemy& E : Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) E.Hp = std::min(E.Hp, E.MaxHp * Frac); } // 같은 촬영: 보스가 집중 공격에 쓰러지는 시각을 맞춘다
