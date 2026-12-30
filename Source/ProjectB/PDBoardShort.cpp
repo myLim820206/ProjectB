@@ -606,7 +606,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	if (!(bTrailer && GTrailerScene == 2)) Game.Lives = 999; // 트레일러 위기 장면은 목숨이 실제로 줄어 1 에서 멈춘다
 	// 화면을 가리는 알림은 끈다 (PDBoardFx.cpp 에서도 ShortT 로 막음): 웨이브 띠, 웨이브 끝 띠, 플레이어 레벨업 간판 (12/28 시안). 조커 이름 · ★ 스킬 띠는 둔다
 	if (BannerT > 0.f && (BannerText.StartsWith(TEXT("WAVE")) || (!bTrailer && BannerText.StartsWith(TEXT("BOSS"))) || BannerText.StartsWith(TEXT("PHASE")))) BannerT = 0.f;
-	if (!bTrailer && !bRule) BannerT = 0.f; // 조커편: 게임 띠(조커 이름 · 능력 설명)는 끈다. 이름 · 능력은 편집 자막 한 줄씩만 (12/30 임씨 "이것저것 설명이 나오냐")
+	if (!bTrailer) BannerT = 0.f; // 조커편: 게임 띠(조커 이름 · 능력 설명)는 끈다. 이름 · 능력은 편집 자막 한 줄씩만 (12/30 임씨 "이것저것 설명이 나오냐")
 	if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);
 	if (Game.Phase == EPDPhase::Build && !CineActive() && !GShortCleared) { Game.Hand.clear(); Game.StartWave(); } // 조커편: 다음 웨이브도 계속 몰려오고 쓰러지게 // 조커편 끝에 판을 비우면 다음 웨이브를 안 부른다
 	if (bTrailer) TickShortTrailer();
@@ -621,7 +621,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		{
 			if (KV.second.IsJoker()) ShortRealJoker(KV.second);
 		}
-		Game.PendingAdvance(25, 0.15f, 0.8f); // 적 배치 연출: 조커가 나올 때 길 위에 떼가 있게 (12/30 거울 나라 · 흰 토끼: 입구에서 바로 죽어 빈 판)
+		// (적 떼 배치는 첫 공격 직전으로 옮김, 아래 bKick) 적 배치 연출: 조커가 나올 때 길 위에 떼가 있게 (12/30 거울 나라 · 흰 토끼: 입구에서 바로 죽어 빈 판)
 		Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 		Shake = FMath::Max(Shake, 0.6f); FlashT = 0.25f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
 	}
@@ -629,9 +629,10 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	if (!bTrailer && !bRule)
 	{
 		Game.Speed = (ShortStep >= 1 && (GShortCineEnd < 0.f || ShortT < GShortCineEnd + 3.5f)) ? 1 : 2; // ×2 배속, 합치기 · 능력이 처음 나오는 3.5초는 보통 속도 (12/30 임씨 "너무 빠르다")
-		if (ShortStep == 1) for (auto& KV : Game.Towers) if (KV.second.IsJoker() && KV.first == ShortSpot) KV.second.Cd = FMath::Max(KV.second.Cd, 0.2f); // 첫 공격은 등장 연출이 끝난 뒤 (12/30 거울 나라: 연출에 가려 한 방에 쓸어버리는 장면이 안 보임). 위력은 그대로, 발사 시점만
+		if (ShortStep == 1 || (GShortCineEnd >= 0.f && ShortT < GShortCineEnd + 1.3f)) for (auto& KV : Game.Towers) if (KV.second.IsJoker() && KV.first == ShortSpot) KV.second.Cd = FMath::Max(KV.second.Cd, 0.2f); // 능력 자막이 뜨고 1초 뒤 (12/30 거울 나라: 0.2초 만에 컷이 바뀌어 놓침)
+		static bool bSwarm = false; if (GShortCineEnd >= 0.f && !bSwarm && ShortT >= GShortCineEnd + 1.1f) { bSwarm = true; Game.PendingAdvance(25, 0.15f, 0.8f); } // 적 배치 연출: 첫 공격 직전에 길 위에 떼 // 첫 공격은 등장 연출이 끝난 뒤 (12/30 거울 나라: 연출에 가려 한 방에 쓸어버리는 장면이 안 보임). 위력은 그대로, 발사 시점만
 		static bool bKick = false; // 주기 능력(종 · 회중시계)은 조커 등장 1초 뒤에 한 번 (12/30 흰 토끼: 등장 직후엔 화면이 조커만 잡아 멈춘 적이 안 보임). 시작점만 맞춤
-		if (GShortCineEnd >= 0.f && !bKick && ShortT >= GShortCineEnd + 1.f) { bKick = true; for (auto& KV : Game.Towers) if (KV.second.IsJoker()) KV.second.Timer = 1000.f; }
+		if (GShortCineEnd >= 0.f && !bKick && ShortT >= GShortCineEnd + 1.3f) { bKick = true; for (auto& KV : Game.Towers) if (KV.second.IsJoker()) KV.second.Timer = 1000.f; }
 		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 9.f) { GShortCleared = true; Game.PendingClear(); ShortMark(TEXT("clear")); }
 		if (GShortCineEnd >= 0.f && ShortT >= GShortCineEnd + 12.f && !bShortDone) { bShortDone = true; ShortMark(TEXT("end")); }
 	}
