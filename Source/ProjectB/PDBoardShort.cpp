@@ -449,6 +449,7 @@ void SPDBoardWidget::TickShortTrailer()
 			Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 			ShortMark(TEXT("c-turn"));
 			ShortNextT = ShortT;
+			if (bShortFrames) ShortTimeScale = 0.25f; // 카드가 들어간 순간 잠깐 느리게 → 터질 때 제 속도 (12/30 임씨 "아직 아쉽다": 한 방에 힘이 약함)
 		}
 	}
 	else if (ShortStep == 7)
@@ -456,6 +457,7 @@ void SPDBoardWidget::TickShortTrailer()
 		// 12/30 임씨 "마무리가 없어, 기승전결": 전 = 졸병 싹쓸이, 보스만 남음 → 결 = 집중 공격에 보스가 터지고 CHEERS(클리어) 화면 → 끝
 		static int32 Sub = 0;
 		static float KillT = -1.f, ClearT = -1.f;
+		if (ShortTimeScale < 1.f && ShortT >= ShortNextT + 0.7f) { ShortTimeScale = 1.f; Shake = FMath::Max(Shake, 0.8f); FlashT = 0.3f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f); ShortMark(TEXT("c-burst")); }
 		if (Sub == 0 && ShortT >= ShortNextT + 1.0f) { Sub = 1; LogCrowd(TEXT("spotc2")); }
 		if (Sub == 1 && ShortT >= ShortNextT + 2.6f)
 		{
@@ -468,15 +470,16 @@ void SPDBoardWidget::TickShortTrailer()
 		}
 		// 12/30 5차: 보스 체력 바탕이 커서 4% 로도 5만이 남고, 1/3 아래 기절에 카드가 멈춰 11초를 때려도 안 쓰러졌다
 		// → 1.8초에 걸쳐 체력 상한을 0 쪽으로 내리고(맞는 대로 줄어 보이게), 촬영 중엔 카드 기절을 바로 푼다
-		static float FocusHp = 0.f;
+		static float FocusHp = 0.f, BossX = -1.f, BossY = -1.f;
 		if (Sub == 2)
 		{
 			if (FocusHp <= 0.f) FocusHp = FMath::Max(1.f, Game.BossHp());
 			const float K = FMath::Clamp((ShortT - (ShortNextT + 2.6f)) / 1.8f, 0.f, 1.f);
 			Game.BossHpCapAbs(FocusHp * (1.f - K));
 			for (auto& KV : Game.Towers) KV.second.StunT = 0.f;
+			for (const FPDEnemy& E : Game.Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) { const FPDPoint P = Game.Path.At(E.D); BossX = P.X; BossY = P.Y; } // 터지는 자리 (편집이 크게 잡는다)
 		}
-		if (Sub == 2 && !Game.BossAlive()) { Sub = 3; KillT = ShortT; ShortMark(TEXT("c-bosskill")); }
+		if (Sub == 2 && !Game.BossAlive()) { Sub = 3; KillT = ShortT; Shake = FMath::Max(Shake, 0.9f); FlashT = 0.35f; FlashCol = FLinearColor(1.f, 0.9f, 0.7f); UE_LOG(LogTemp, Display, TEXT("PDSHORT spotkill %.1f %.1f"), BossX, BossY); ShortMark(TEXT("c-bosskill")); }
 		if (Sub == 3 && Game.Phase == EPDPhase::Clear) { Sub = 4; ClearT = ShortT; ShortMark(TEXT("c-clear")); }
 		if (Sub == 3 && ShortT >= KillT + 4.0f) { Sub = 4; ClearT = ShortT; UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer no-clear")); }
 		if (Sub < 4 && ShortT >= ShortNextT + 14.0f) UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer no-clear (timeout, boss %s)"), Game.BossAlive() ? TEXT("alive") : TEXT("dead"));
@@ -532,7 +535,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		return;
 	}
 	// 고정 프레임이면 게임 시각 (프레임마다 1/60초), 실시간 녹화면 실제 시각 (녹화 · 녹음과 맞춘다, 12/28 시험 녹화)
-	ShortT = bShortFrames ? ShortT + InDeltaTime : (float)(FPlatformTime::Seconds() - ShortStartSec);
+	ShortT = bShortFrames ? ShortT + 1.f / 60.f : (float)(FPlatformTime::Seconds() - ShortStartSec); // 영상 시각 (느린 화면이어도 한 프레임 = 1/60초)
 	bCleanShot = true; Mouse = FVector2f(-500.f, -500.f); HoverX = HoverY = -1;
 	Game.Speed = 1;
 	if (!(bTrailer && GTrailerScene == 2)) Game.Lives = 999; // 트레일러 위기 장면은 목숨이 실제로 줄어 1 에서 멈춘다
