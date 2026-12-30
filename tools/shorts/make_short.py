@@ -34,8 +34,8 @@ RULE = {'ko': [('', '카드 한 장 = 타워 하나'), ('', '붙여 놓으면 �
         'en': [('', 'One card. One tower.'), ('', 'Side by side makes a poker hand'), ('Flush · Full House', 'Better hands hit harder'),
                ('', 'Collect hands, make a Joker'), ('', '40 Jokers, a new build every run')]}
 # 트레일러편 (-pdshort=60, 12/29 임씨: 연작 1번) 자막: 두세 줄만 (카드 · 조커 · 보스 장면)
-TRAILER = {'ko': ['카드를 붙이면 포커 족보', '족보를 모아 조커로', '몰아치는 적', '목숨 1', '딱 한 장!', '포커 한 방으로 싹쓸이', '보스까지 끝장'],
-           'en': ['Line up cards, make poker hands', 'Collect hands, craft Jokers', 'Here they come', '1 life left', 'Just one card!', 'Sweep them with poker', 'Finish the boss']}
+TRAILER = {'ko': ['카드를 붙이면 포커 족보', '족보를 모아 조커로', '몰아치는 적', '버텨!', '딱 한 장!', '포커 한 방으로 싹쓸이', '보스까지 끝장'],
+           'en': ['Line up cards, make poker hands', 'Collect hands, craft Jokers', 'Here they come', 'Hold on!', 'Just one card!', 'Sweep them with poker', 'Finish the boss']}
 TITLE = {'ko': '바 앨리스: 늦은 밤의 포커', 'en': 'Bar Alice: Late Night Poker'}
 
 
@@ -242,13 +242,13 @@ def main():
         segs = [
             (cst + 3.0, 2 * beat, 'B', [], True, ex),                     # 훅 (12/30 6차): 첫 1초는 출구까지 몰려온 적부터
             (p1 - 0.1, 3 * beat, 'A', top(0), False, cell('spotb')),      # 기: 카드를 붙이면 포커 족보
-            (bfl - 0.3, 2 * beat, 'F', [], False, BOARD_C),
+            (bfl - 0.3, 2 * beat, 'A', [], False, cell('spotb')),        # 플러시 (12/30 6차: 판 통째는 작고 어두웠다)
             (bcr - 0.05, 3 * beat, 'B', bot(1), True, (0.5, BOARD_C[1])),  # 조커 합성 연출은 화면 가운데
             (cst + 0.6, 3 * beat, 'A', top(2), False, ex),                # 승: 몰아치는 적 (보스도 같이)
-            (turn - 2 * beat - 0.1, 2 * beat, 'B', bot(3), True, ex),     # 목숨 1
+            (turn - 2 * beat - 0.1, 2 * beat, 'B', [('', 50, 255, 'sub'), (T[3], 80, 330, 'main')], True, ex),  # 버텨! (위 자막: 아래는 카드를 가렸다)
             (turn - 0.3, 1.5, 'B', bot(4), True, sf),                     # 전: 딱 한 장! (게임이 0.7초 느린 화면 → 터짐 c-burst)
             (turn + 1.2, 3 * beat, 'A', top(5), False, ex),               # 우르르 쓸려 나간다
-            (foc - 0.1, max(2 * beat, min(bk + 0.9, clr - 0.05) - (foc - 0.1)), 'B', bot(6), True, kl),  # 결: 보스 격파를 가까이
+            (foc - 0.1, max(2 * beat, min(bk + 0.9, clr - 0.05) - (foc - 0.1)), 'A', top(6), False, kl),  # 결: 보스 격파 (A 48%: B 는 아래 손패 숫자가 크게 걸렸다)
             (clr + 0.2, 4 * beat, 'C', [], False, BOARD_C),               # CHEERS
         ]
         segs_end = clr + 0.2 + 4 * beat

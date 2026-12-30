@@ -194,7 +194,7 @@ void SPDBoardWidget::HandleEvents()
 			{
 				const int32 HandNow = (int32)E.Hand;
 				Floats.RemoveAll([HandNow, P](const FFloatText& Ft) { return Ft.HandTag == HandNow && FVector2f::Distance(Ft.P, P - FVector2f(0.f, 24.f)) < CS * 3.f; });
-				FFloatText Ft{Label + TEXT("!"), P - FVector2f(0.f, 24.f), 0.f, 1.4f, Val >= 80 ? 30.f : 22.f, Col};
+				FFloatText Ft{Label + TEXT("!"), P - FVector2f(0.f, 24.f), 0.f, 1.4f, (Val >= 80 ? 30.f : 22.f) * (ShortT >= 0.f ? 0.7f : 1.f), Col}; // 쇼츠는 가까이 잘라 크게 보여서 작게 (12/30 6차: 스트레이트 플러시 글자가 양쪽 잘림)
 				Ft.HandTag = HandNow;
 				Floats.Add(Ft);
 			}
