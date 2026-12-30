@@ -126,6 +126,12 @@ def caption_png(path, blocks, font_path, backing=False):
             lines = [ln for part in text.split('\n') for ln in wrap(part, f, W - 120, d)]
         else:
             lines = wrap(text, f, W - 120, d)
+        if len(lines) == 2 and '\n' not in text and kind == 'main':  # 조금만 넘치면 글자를 줄여 한 줄로 (12/30 영어 "Side by side makes a poker hand": 아랫줄이 판 테두리에 걸침)
+            for s2 in range(size - 2, int(size * 0.7) - 1, -2):
+                f2 = ImageFont.truetype(font_path, s2)
+                if d.textlength(text, font=f2) <= W - 120:
+                    f, size, lines = f2, s2, [text]
+                    break
         if len(lines) > 1 and '\n' not in text:  # 줄 길이를 고르게: 같은 줄 수가 되는 가장 좁은 폭으로 다시 (한 낱말만 떨어지지 않게)
             lo, hi = 200, W - 120
             while hi - lo > 4:
@@ -269,7 +275,7 @@ def main():
         ex, sf = cell('spotexit', (COLS * 0.8, ROWS * 0.2)), cell('spotsf', (COLS * 0.7, ROWS / 2))
         bs = cell('spotboss', (COLS * 0.4, ROWS / 2))
         # 12/30 임씨 "기승전결": 기 = 카드·족보·조커 → 승 = 몰아치는 적, 목숨 1 까지 → 전 = 딱 한 장, 싹쓸이 → 결 = 보스 격파, CHEERS
-        cine, cine_y = ('W', 0.5) if L == 'en' else ('B', BOARD_C[1])  # 영어판은 조커 이름이 길어 넓게
+        cine, cine_y = ('M', 0.5) if L == 'en' else ('B', BOARD_C[1])  # 12/30: W 는 조커가 작고 아래 "0 / 7" HUD 가 보임 → 조커편 긴 이름과 같은 M 컷  # 영어판은 조커 이름이 길어 넓게
         kl = cell('spotkill', m.get('spotboss', (COLS * 0.4, ROWS / 2)))
         segs = [
             (cst + 3.0, 2 * beat, 'B', [], True, ex),                     # 훅 (12/30 6차): 첫 1초는 출구까지 몰려온 적부터
