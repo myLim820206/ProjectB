@@ -270,10 +270,11 @@ void SPDBoardWidget::PaintCineOne(FCanvas& C, const FCine& Cn, bool bTail) const
 			if (Back < 0.2f && IsUpperJoker(Cn.Joker))
 			{
 				const FString Nm = UpperName(Ui);
+				float NmW = 70.f; for (const TCHAR Ch : Nm) NmW += Ch < 128 ? 15.f : 26.f; // 실제 글자 폭 (영문 약 15, 한글 · 한자 26), 12/30 영어 긴 이름 간판 양옆이 비어 쇼츠에서 조커가 작게 보임
 				TArray<float> LB;
 				const float Lit = CineSeg(U, 0.55f, 0.75f) * Nm.Len();
 				for (int32 K = 0; K < Nm.Len(); ++K) LB.Add(K < Lit ? (FMath::Abs(Lit - K - 0.6f) < 0.3f ? 0.3f : 1.f) : 0.08f); // 켜지며 한 번 지직
-				BulbSign(C, Ctr.X, Ctr.Y + 78.f, FMath::Max(260.f, Nm.Len() * 26.f + 60.f), 56.f, Nm, CGold, 24.f, Clock, &LB, false);
+				BulbSign(C, Ctr.X, Ctr.Y + 78.f, FMath::Max(260.f, NmW), 56.f, Nm, CGold, 24.f, Clock, &LB, false);
 				if (Cn.bNew) C.Badge(TEXT("NEW"), Ctr.X + 70.f, Ctr.Y - 70.f, CGold, 1.f);
 			}
 			for (int32 K = 0; K < 8; ++K) // 금색 폭죽 여러 발 (화면 전체)
