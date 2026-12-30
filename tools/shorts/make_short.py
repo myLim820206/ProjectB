@@ -295,6 +295,8 @@ def main():
       kind = lab[1] if J['upper'] else lab[0]
       hook_len = max(1.6, cend - craft + 0.5)
       segs_end = m.get('clear', cend + 9.0) + 1.6
+      if 'empty' in m:  # 판이 일찍 비면 빈 판 꼬리를 자른다 (사냥 컷 최소 2.5초)
+          segs_end = max(cend + 4.4 + 2.5, min(segs_end, m['empty'] + 1.0))
       # 12/30 임씨 "이것저것 설명" · "너무 빠르다": 시간 순서대로 한 장면에 하나 (몰려오는 적 + 만드는 법 → 조커 등장(이름만) → 능력 한 줄 → 사냥), 컷 4개
       TAG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'joker_tag.json'), encoding='utf-8'))[L][a.joker]
       segs = [

@@ -5,7 +5,7 @@
 # 디스크: 남은 공간이 -MinFreeGB 보다 적으면 멈춘다. 원본(PDShort_NN*.mp4)은 편집이 끝나면 -KeepRaw 가 없을 때 지운다.
 # 화면을 쓰니 임씨가 PC 를 써야 하면 Ctrl+C 로 멈춘다 (지금 편만 버려지고, 끝난 편은 남는다).
 param(
-    [int[]]$List,
+    [int[]]$List = @(),
     [int]$From = -1,
     [int]$To = -1,
     [int[]]$Skip = @(),
@@ -19,7 +19,7 @@ param(
     [switch]$KeepRaw
 )
 $ErrorActionPreference = 'Continue'
-if (-not $List) {
+if ($List.Count -eq 0) {
     if ($From -lt 0 -or $To -lt $From) { throw '-List 또는 -From/-To 가 필요' }
     $List = $From..$To
 }
@@ -56,7 +56,7 @@ foreach ($n in $List) {
         else {
             $sec = & ffprobe -v error -show_entries format=duration -of csv=p=0 $dst
             $sm = & python (Join-Path $tools 'check_smooth.py') $dst 2>&1 | Out-String
-            $m = [regex]::Match($sm, '(\d+)\s*(곳|runs?)')
+            $m = [regex]::Match($sm, '이어진 곳 (\d+)')
             $runs = if ($m.Success) { $m.Groups[1].Value } else { '?' }
             if (-not $KeepRaw) { Remove-Item -ErrorAction SilentlyContinue "$raw.mp4" }
         }

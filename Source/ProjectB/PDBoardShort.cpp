@@ -642,6 +642,8 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		} // 적 배치 연출: 첫 공격 직전에 길 위에 떼 // 첫 공격은 등장 연출이 끝난 뒤 (12/30 거울 나라: 연출에 가려 한 방에 쓸어버리는 장면이 안 보임). 위력은 그대로, 발사 시점만
 		static bool bKick = false; // 주기 능력(종 · 회중시계)은 조커 등장 1초 뒤에 한 번 (12/30 흰 토끼: 등장 직후엔 화면이 조커만 잡아 멈춘 적이 안 보임). 시작점만 맞춤
 		if (GShortCineEnd >= 0.f && !bKick && ShortT >= GShortCineEnd + 1.3f) { bKick = true; for (auto& KV : Game.Towers) if (KV.second.IsJoker()) KV.second.Timer = 1000.f; }
+		static bool bEmpty = false; // 판이 빈 순간 (편집이 판 전체 조커의 빈 판 꼬리를 자른다, 12/30 스타 · 거울 나라)
+		if (GShortCineEnd >= 0.f && !bEmpty && ShortT >= GShortCineEnd + 2.f) { bool bAny = false; for (const FPDEnemy& E : Game.Enemies) if (!E.bDead) { bAny = true; break; } if (!bAny) { bEmpty = true; ShortMark(TEXT("empty")); } }
 		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 9.f) { GShortCleared = true; Game.PendingClear(); ShortMark(TEXT("clear")); }
 		if (GShortCineEnd >= 0.f && ShortT >= GShortCineEnd + 12.f && !bShortDone) { bShortDone = true; ShortMark(TEXT("end")); }
 	}
