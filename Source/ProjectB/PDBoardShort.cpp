@@ -618,7 +618,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		// 조커가 주인공 (12/30 임씨 트레일러: 특수 타워처럼 시원하게 사냥): 조커만 아주 세게, 나머지는 거들기
 		for (auto& KV : Game.Towers)
 		{
-			if (KV.second.IsJoker()) { ShortRealJoker(KV.second); KV.second.Timer = 1000.f; } // 실제 판 웨이브 11 조커 값. Timer: 주기 능력이 조커가 나오자마자 (시작점만 맞춤)
+			if (KV.second.IsJoker()) ShortRealJoker(KV.second); // 실제 판 웨이브 11 조커 값. Timer: 주기 능력이 조커가 나오자마자 (시작점만 맞춤)
 		}
 		Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 		Shake = FMath::Max(Shake, 0.6f); FlashT = 0.25f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
@@ -627,6 +627,8 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	if (!bTrailer && !bRule)
 	{
 		Game.Speed = 2; // 게임의 ×2 배속 (조커 전엔 몰아치고, 뒤엔 사냥이 빠르게)
+		static bool bKick = false; // 주기 능력(종 · 회중시계)은 조커 등장 1초 뒤에 한 번 (12/30 흰 토끼: 등장 직후엔 화면이 조커만 잡아 멈춘 적이 안 보임). 시작점만 맞춤
+		if (GShortCineEnd >= 0.f && !bKick && ShortT >= GShortCineEnd + 1.f) { bKick = true; for (auto& KV : Game.Towers) if (KV.second.IsJoker()) KV.second.Timer = 1000.f; }
 		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 6.f) { GShortCleared = true; Game.PendingClear(); ShortMark(TEXT("clear")); }
 		if (GShortCineEnd >= 0.f && ShortT >= GShortCineEnd + 9.f && !bShortDone) { bShortDone = true; ShortMark(TEXT("end")); }
 	}
