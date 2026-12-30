@@ -666,6 +666,7 @@ public:
 	void BossHpCapAbs(float V) { for (FPDEnemy& E : Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) E.Hp = std::min(E.Hp, std::max(1.f, V)); }
 	float BossHp() const { for (const FPDEnemy& E : Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) return E.Hp; return 0.f; }
 	void SeedRng(uint32_t S) { Rng.seed(S); } // 같은 촬영: 길 · 덱을 매번 같게 (12/30 5차: 찍을 때마다 길이 달라 컷이 흔들림)
+	void BossPullNear(float D) { for (FPDEnemy& E : Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss && E.D < D) E.D = D; } // 쇼츠 배치 연출: 길에 나온 보스를 D 까지
 	bool BossAlive() const { for (const FPDEnemy& E : Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) return true; return false; }
 	void PendingScaleMobHp(float K) { for (FPDEnemy& E : Pending) if (!EnemyDef(E.Type).bBoss) { E.Hp *= K; E.MaxHp *= K; E.BaseHp *= K; } }
 	void ClearWaveForTest() { Pending.clear(); Enemies.clear(); } // 시험용: 이번 웨이브 적을 모두 없앰

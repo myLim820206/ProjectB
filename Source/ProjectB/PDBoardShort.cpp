@@ -22,6 +22,7 @@ constexpr float ShortLen = 29.f;     // 이만큼 찍고 끈다
 constexpr float ShortRuleLen = 38.f; // 12/30 임씨 "너무 빠르다": 카드 · 족보 · 조커를 하나씩 천천히 (32 → 38)
 constexpr float ShortRuleDelay = 6.f; // 규칙편 첫 카드 전 빈 판 (판이 서고 3~5초는 녹화가 끊긴다, 12/28)
 // 흰 시작 표는 ShortT 3초 (PDBoardPaint.cpp, make_short.py SYNC_AT): 판이 선 직후는 녹화가 끊겨 표를 놓친다 (12/28 3차 녹화)
+constexpr int32 ShortBossJoker = 36, ShortBossWave = 10; // 재버워키편은 5웨이브마다 오는 보스 웨이브(보스 체력 그대로)
 constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
 constexpr int32 ShortRuleId = 50, ShortRuleWave = 10; // 12/30: 적이 더 몰려오게 (6 → 10) // 규칙편: 빈 판에서 시작하니 약한 웨이브
 constexpr int32 ShortTrailerId = 60;
@@ -574,7 +575,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		LoadT = -1.f;
 		Game.Hand.clear();
 		Game.Lives = 999;
-		Game.Wave = bRule ? ShortRuleWave - 1 : ShortWave - 1;
+		Game.Wave = bRule ? ShortRuleWave - 1 : (ShortJoker == ShortBossJoker ? ShortBossWave - 1 : ShortWave - 1); // 재버워키: "보스부터 노린다" → 실제 보스 웨이브 10 (12/30)
 		if (bTrailer)
 		{
 			FParse::Value(FCommandLine::Get(), TEXT("pdtrailerupper="), GTrailerUpper);
@@ -589,6 +590,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 			// 조커편: 타워 위력은 판 그대로 (12/30: 게임에 없는 약화 · 강화 안 씀)
 			Game.Phase = EPDPhase::Build;
 			Game.StartWave();
+			if (ShortJoker == ShortBossJoker) Game.PendingBossFirst(); // 보스가 졸병 뒤에 숨지 않게 먼저 나온다
 			if (!bRule) Game.PendingAdvance(20, 0.15f, 0.7f); // 졸병 체력은 게임 그대로
 			else Game.PendingAdvance(12, 0.1f, 0.5f); // 규칙편: 첫 카드 때 이미 적이 길 위에 (12/30 시안: 앞쪽이 빈 길) // 적 떼가 처음부터 길 위에, 조커가 나오면 우르르 쓰러질 체력
 		}
@@ -637,6 +639,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 			if (Game.Towers.count(ShortSpot)) { const FPDTower& J = Game.Towers[ShortSpot]; for (float D = 0.f; D < Game.Path.Length; D += 0.25f) { const FPDPoint P = Game.Path.At(D); const float Q = FMath::Square(P.X - (J.X + 0.5f)) + FMath::Square(P.Y - (J.Y + 0.5f)); if (Q < Best) { Best = Q; Dj = D; } } }
 			const float L = FMath::Max(1.f, Game.Path.Length);
 			const float A = FMath::Max(0.f, Dj - 3.5f), B = FMath::Min(L - 1.f, Dj + 3.5f);
+			if (ShortJoker == ShortBossJoker) Game.BossPullNear(A + (B - A) * 0.5f); // 보스도 떼 한가운데로 (배치 연출, 체력 그대로)
 			Game.EnemiesPullNear(25, A, B); // 이미 길에 나온 적도 (12/30 4e1014b: 대기 적이 없어 떼가 입구에 그대로)
 			Game.PendingAdvance(25, FMath::Clamp(A / L, 0.02f, 0.9f), FMath::Clamp(B / L, 0.05f, 0.95f));
 		} // 적 배치 연출: 첫 공격 직전에 길 위에 떼 // 첫 공격은 등장 연출이 끝난 뒤 (12/30 거울 나라: 연출에 가려 한 방에 쓸어버리는 장면이 안 보임). 위력은 그대로, 발사 시점만
