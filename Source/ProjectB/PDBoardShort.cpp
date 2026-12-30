@@ -72,9 +72,22 @@ bool ShortFree(const FPDGame& G, const std::vector<int32>& Self, int32 X, int32 
 	return true;
 }
 
+// 길 앞쪽 가까운 정도 0~1 (1 = 입구 바로 옆): 칸 둘레 1칸 안 길 칸 중 가장 앞선 거리로. 길 옆이 아니면 0
+float EarlyPath(const FPDGame& G, int32 X, int32 Y)
+{
+	float Best = -1.f;
+	for (float D = 0.f; D < G.Path.Length; D += 0.5f)
+	{
+		const FPDPoint P = G.Path.At(D);
+		if (FMath::Abs(P.X - X) <= 1.2f && FMath::Abs(P.Y - Y) <= 1.2f) { Best = D; break; }
+	}
+	return Best < 0.f || G.Path.Length <= 0.f ? 0.f : 1.f - Best / G.Path.Length;
+}
+
 // 카드 묶음을 한 줄(가로 또는 세로)로 다른 묶음과 맞닿지 않게 깐다. Start 가 있으면 거기서만 시작.
 // 아니면 놓을 수 있는 자리 중 길에 가깝고 판 위 두 줄이 아닌 곳 (위 두 줄은 족보 글자가 WAVE 간판과 겹친다, 12/28 시험 녹화). 놓은 칸들, 못 놓으면 빈 목록
-std::vector<int32> ShortLay(FPDGame& G, const std::vector<FPDCard>& Cards, int32 StartX = -1, int32 StartY = -1)
+// bEarly: 적이 먼저 지나가는 길 앞쪽 옆을 더 좋아한다 (트레일러: 싸움이 카드 옆에서 나게, 12/29 2차)
+std::vector<int32> ShortLay(FPDGame& G, const std::vector<FPDCard>& Cards, int32 StartX = -1, int32 StartY = -1, bool bEarly = false)
 {
 	const int32 L = (int32)Cards.size();
 	std::vector<int32> Best;
@@ -91,7 +104,7 @@ std::vector<int32> ShortLay(FPDGame& G, const std::vector<FPDCard>& Cards, int32
 				{
 					const int32 CX = X + (Dir == 0 ? I : 0), CY = Y + (Dir == 1 ? I : 0);
 					bOk = ShortFree(G, Cells, CX, CY);
-					if (bOk) { Cells.push_back(CellKey(CX, CY)); V += FMath::Min(PathNearShort(G, CX, CY), 6) - (CY < 2 ? 20 : 0); }
+					if (bOk) { Cells.push_back(CellKey(CX, CY)); V += FMath::Min(PathNearShort(G, CX, CY), 6) - (CY < 2 ? 20 : 0) + (bEarly ? FMath::RoundToInt(8.f * EarlyPath(G, CX, CY)) : 0); }
 				}
 				if (bOk && V > BestV) { BestV = V; Best = Cells; }
 			}
@@ -329,8 +342,13 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 		const std::vector<FPDCard> St = {C(5, EPDSuit::Club), C(6, EPDSuit::Diamond), C(7, EPDSuit::Spade), C(8, EPDSuit::Heart), C(9, EPDSuit::Spade)};
 		const std::vector<FPDCard> Fl = ShortHandCards(EPDHand::Flush, 0), Fh = ShortHandCards(EPDHand::FullHouse, 1);
 		const std::vector<int32> SC = ShortLay(Game, St), FC = ShortLay(Game, Fl), HC = ShortLay(Game, Fh);
-		Game.Towers.clear();
-		if (SC.size() < 5 || FC.size() < 5 || HC.size() < 5) { UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer lay-fail")); return; }
+		if (SC.size() < 5 || FC.size() < 5 || HC.size() < 5) { Game.Towers.clear(); UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer lay-fail")); return; }
+		// 이미 깔린 족보 몇 개 (길 앞쪽 옆): 빈 판이 아니라 막고 있는 판에 카드를 더하는 그림 (12/30 임씨: 카드가 더 있어야 디펜스 느낌)
+		std::vector<int32> Pre;
+		for (const EPDHand Hd : {EPDHand::TwoPair, EPDHand::Triple, EPDHand::Straight, EPDHand::Pair, EPDHand::Triple, EPDHand::Flush})
+			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, 1), -1, -1, true)) Pre.push_back(K);
+		for (const std::vector<int32>* V : {&SC, &FC, &HC}) for (const int32 K : *V) Game.Towers.erase(K); // 시간표로 놓을 칸은 비운다
+		for (const int32 K : Pre) if (Game.Towers.count(K)) Game.Towers[K].Mult = 4.f;
 		ShortSpot = SC[2];
 		const float T0 = ShortT + 0.4f;
 		const int32 Order[5] = {2, 3, 1, 0, 4};
@@ -343,9 +361,10 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 	else
 	{
 		// C: 30 웨이브 최종 보스. 센 족보로 꽉 찬 판 + 조커 · 상위 조커 (레벨 20)
+		// 적이 먼저 지나는 길 앞쪽 양옆에 몰아서 (12/29 2차: 오른쪽 카드는 쏠 적이 없었다). 졸병은 죽어 나가고 보스만 버티는 세기 (12/30 임씨: 디펜스 느낌)
 		int32 Idx = 0;
-		for (const EPDHand Hd : {EPDHand::StraightFlush, EPDHand::Four, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Straight, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Triple})
-			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, Idx++ % 2))) Game.Towers[K].Mult = 1.5f; // 너무 세면 적이 입구에서 다 녹는다 (12/29 1차)
+		for (const EPDHand Hd : {EPDHand::StraightFlush, EPDHand::Four, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Straight, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Triple, EPDHand::TwoPair, EPDHand::Straight, EPDHand::Triple, EPDHand::Pair})
+			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, Idx++ % 2), -1, -1, true)) Game.Towers[K].Mult = 3.f;
 		const int32 Jk[5] = {(int32)EPDJoker::Bell, (int32)EPDJoker::Star, UpperBase + GTrailerUpper, (int32)EPDJoker::Cheshire, UpperBase + (GTrailerUpper + 7) % UpperJokerCount};
 		int32 N = 0;
 		for (const int32 Sp : ShortSpots())
@@ -353,7 +372,7 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 			if (N >= 5) break;
 			const int32 X = Sp % Cols, Y = Sp / Cols;
 			if (!ShortFree(Game, {}, X, Y)) continue;
-			FPDTower T; T.Card = {14, EPDSuit::Spade}; T.X = X; T.Y = Y; T.Joker = Jk[N++]; T.JLevel = 20; T.Mult = 5.f;
+			FPDTower T; T.Card = {14, EPDSuit::Spade}; T.X = X; T.Y = Y; T.Joker = Jk[N++]; T.JLevel = 20; T.Mult = 8.f;
 			Game.Towers[Sp] = T;
 		}
 		Game.Wave = 30 - 1;
