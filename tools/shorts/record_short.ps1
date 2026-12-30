@@ -24,7 +24,7 @@ param(
     [int]$Height = 2160,
     [int]$WindowTimeout = 180,   # 창이 뜰 때까지 (첫 실행은 셰이더 준비로 오래 걸릴 수 있다)
     [int]$RunTimeout = 0,        # 창이 뜬 뒤 게임이 스스로 꺼질 때까지 (0 = 고정 프레임 900초, 실시간 120초)
-    [ValidateRange(0, 29)][int]$TrailerUpper = 19,
+    [ValidateRange(0, 29)][int]$TrailerUpper = 28,
     [switch]$Realtime,
     [switch]$Force,
     [switch]$DryRun

@@ -314,7 +314,7 @@ bool SPDBoardWidget::TickShortRule()
 // 트레일러편 (N = 60)
 namespace
 {
-int32 GTrailerUpper = 19; // 트레일러 C 의 상위 조커 (기본 19 = 말하는 꽃들: 두 적 동시 + 판 전체 레이저, 12/30 임씨 "조커가 시원시원하게 사냥")
+int32 GTrailerUpper = 28; // 트레일러 C 의 상위 조커. 12/30 임씨 "제일 강한 조커": 28 꿈꾸는 붉은 왕 = 웨이브 30 졸병 처치 1등 (Lv20, 씨앗 6: 386 · 2등 거울 나라 295 · 말하는 꽃들 244)
 float GTrailerAt = 0.f; // 지금 장면이 시작한 ShortT
 int32 GTrailerScene = 0;
 int32 GTrailerSfCell = -1;
