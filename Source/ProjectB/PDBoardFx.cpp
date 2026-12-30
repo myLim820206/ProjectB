@@ -261,7 +261,7 @@ void SPDBoardWidget::HandleEvents()
 			Burst(P, 40, FLinearColor::White, 60.f, 240.f, 0.9f, 2.4f, false, 60.f);
 			// 이름은 띠에만 (12/30 임씨: 떠오르는 "조커: 이름!" 이 띠와 겹침). 띠는 조커 칸을 피한다
 			BannerAvoidY = P.Y;
-			if (E.B) Floats.Add({KeyT(TEXT("새로 발견! (J: 도감)"), TEXT("새로 발견! ({MENU} 메뉴 → 도감)")), P + FVector2f(0.f, 2.f), 0.f, 2.f, 16.f, FLinearColor::White});
+			if (E.B && (ShortT < 0.f || ShortJoker == 60)) Floats.Add({KeyT(TEXT("새로 발견! (J: 도감)"), TEXT("새로 발견! ({MENU} 메뉴 → 도감)")), P + FVector2f(0.f, 2.f), 0.f, 2.f, 16.f, FLinearColor::White});
 			FlashT = 0.45f;
 			FlashCol = JokerPink;
 			Shake = FMath::Max(Shake, 0.55f);
