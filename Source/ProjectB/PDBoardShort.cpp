@@ -25,7 +25,8 @@ constexpr float ShortRuleDelay = 6.f; // 규칙편 첫 카드 전 빈 판 (판�
 constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
 constexpr int32 ShortRuleId = 50, ShortRuleWave = 10; // 12/30: 적이 더 몰려오게 (6 → 10) // 규칙편: 빈 판에서 시작하니 약한 웨이브
 constexpr int32 ShortTrailerId = 60;
-constexpr float ShortMobHp = 0.0592f; // 조커편 졸병 체력 = 30 모드 웨이브 3 체력 (1.37^-9). 12/30: 게임에 없는 성능은 안 씀 (조커 위력 · 속도는 실제 값, 배속 ×2)
+// 실제 판 값 (12/30, 봇 30 모드 16판 웨이브 11 중앙값): 기본 조커 Lv5 위력 450, 상위 조커 Lv6 위력 1300. 졸병 체력은 게임 그대로
+inline void ShortRealJoker(FPDTower& T) { const bool bUp = IsUpperJoker(T.Joker); T.JLevel = bUp ? 6 : 5; T.Mult = bUp ? 1300.f : 450.f; }
 
 int32 PathNearShort(const FPDGame& G, int32 X, int32 Y)
 {
@@ -302,7 +303,7 @@ bool SPDBoardWidget::TickShortRule()
 	{
 		ShortStep = 3;
 		ShortMark(TEXT("cine-end"));
-		for (auto& KV : Game.Towers) if (KV.second.IsJoker()) KV.second.JLevel = FMath::Max(KV.second.JLevel, 30); // 규칙편: 실제로 키울 수 있는 레벨 30 (12/30: 위력 배율 조작 안 함)
+		for (auto& KV : Game.Towers) if (KV.second.IsJoker()) ShortRealJoker(KV.second); // 규칙편: 실제 판 웨이브 11 조커 값
 		Shake = FMath::Max(Shake, 0.6f); FlashT = 0.25f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
 		// 재료가 빠진 자리를 새 족보로 다시 채운다: 조커 옆에서 판이 다시 바빠지게 (12/28 시험 녹화: 조커 하나만 남아 적이 샘)
 		auto C = [](int R, EPDSuit Su) { FPDCard Cd; Cd.Rank = R; Cd.Suit = Su; return Cd; };
@@ -387,7 +388,7 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 		GTrailerSfCell = -1;
 		if (SfC.size() == 5)
 		{
-			for (const int32 K : SfC) Game.Towers[K].Mult = 0.05f;
+			for (const int32 K : SfC) Game.Towers[K].Mult = 2.f; // 실제 판 보통 카드 위력 (봇 30 모드 웨이브 29 평균 1~2.5, 12/30: 게임에 없는 약화 없앰)
 			GTrailerSfCell = SfC[4]; GTrailerSfCard = Sf[4];
 			UE_LOG(LogTemp, Display, TEXT("PDSHORT spotsf %d %d"), SfC[4] % Cols, SfC[4] / Cols);
 		}
@@ -407,7 +408,7 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 			GTrailerJokerA = AK;
 			if (AK >= 0)
 			{
-				FPDTower A; A.Card = {14, EPDSuit::Spade}; A.X = AK % Cols; A.Y = AK / Cols; A.Joker = (int)D.A; A.JLevel = 10; A.Mult = 0.05f;
+				FPDTower A; A.Card = {14, EPDSuit::Spade}; A.X = AK % Cols; A.Y = AK / Cols; A.Joker = (int)D.A; A.JLevel = 1; A.Mult = 400.f; // 갓 만든 기본 조커 (봇 실제 판 Lv1 위력 280~460)
 				Game.Towers[AK] = A;
 				int32 BK = -1, BD = -1;
 				for (int32 Y = 2; Y < Rows; ++Y)
@@ -425,18 +426,17 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 		}
 		int32 Idx = 0;
 		for (const EPDHand Hd : {EPDHand::Four, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Straight, EPDHand::FullHouse, EPDHand::Triple, EPDHand::TwoPair, EPDHand::Straight, EPDHand::Triple, EPDHand::Pair})
-			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, Idx++ % 2), -1, -1, 2)) Game.Towers[K].Mult = 0.05f;
+			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, Idx++ % 2), -1, -1, 2)) Game.Towers[K].Mult = 2.f;
 		if (GTrailerSfCell >= 0) Game.Towers.erase(GTrailerSfCell); // 딱 한 장 빈 자리 (다른 카드를 다 깐 뒤에 비워야 그 칸을 안 뺏긴다)
 		const FPDPoint Ex = Game.Path.At(Game.Path.Length - 2.5f);
 		UE_LOG(LogTemp, Display, TEXT("PDSHORT spotexit %.1f %.1f"), Ex.X, Ex.Y);
-		Game.Lives = 4; // 몰려 새면서 1 까지 줄어든다 (12/30 임씨: 기승전결의 '승'). 씨앗 7 길에선 3 이 샌다 (5차: 6 → 3)
-		Game.bNoLeakLoss = true;
+		Game.Lives = 20; // 처음 목숨 그대로, 새는 만큼 실제로 준다 (12/30: 1 에서 멈추던 것 없앰). 예전: 몰려 새면서 1 까지 줄어든다 (12/30 임씨: 기승전결의 '승'). 씨앗 7 길에선 3 이 샌다 (5차: 6 → 3)
 		Game.Wave = 30 - 1;
 	}
 	Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 	Game.Phase = EPDPhase::Build;
 	Game.StartWave();
-	if (Scene == 2) { Game.PendingScaleMobHp(0.0008f); Game.PendingAdvance(36, 0.2f, 0.85f); Game.PendingBossFirst(); } // 졸병은 카드 한 장에 우르르 쓰러질 체력 (12/30 4차 시험: ×0.003 은 6초에 걸쳐 45마리), 36마리는 출구 쪽 길에 바로
+	if (Scene == 2) { Game.PendingAdvance(36, 0.2f, 0.85f); Game.PendingBossFirst(); } // 12/30: 졸병 · 보스 체력은 게임 그대로 (예전 ×0.0008 은 게임에 없는 성능) // 졸병은 카드 한 장에 우르르 쓰러질 체력 (12/30 4차 시험: ×0.003 은 6초에 걸쳐 45마리), 36마리는 출구 쪽 길에 바로
 	ShortMark(Scene == 0 ? TEXT("a-start") : Scene == 1 ? TEXT("b-start") : TEXT("c-start"));
 }
 
@@ -510,8 +510,7 @@ void SPDBoardWidget::TickShortTrailer()
 			// 깨어난 조커가 주인공: 조커만 아주 세게, 나머지 카드는 거들기만 (특수 타워가 혼자 쓸어버리는 맛)
 			for (auto& KV : Game.Towers)
 			{
-				if (KV.second.IsJoker()) { KV.second.Mult = 30.f; KV.second.JLevel = FMath::Max(KV.second.JLevel, 20); }
-				else KV.second.Mult = 1.f;
+				if (KV.second.IsJoker()) { KV.second.Mult = 3914.f; KV.second.JLevel = 15; } // 봇 실제 판(30 모드 씨앗 7) 웨이브 29 꿈꾸는 붉은 왕 그대로 (12/30: 게임에 없는 성능 금지)
 			}
 			Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 			Shake = FMath::Max(Shake, 0.8f); FlashT = 0.3f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
@@ -531,28 +530,22 @@ void SPDBoardWidget::TickShortTrailer()
 		{
 			Sub = 2;
 			Game.PendingClear(); // 이제 보스만
-			for (auto& KV : Game.Towers) if (!KV.second.IsJoker()) KV.second.Mult = 6.f;
-			Game.BossHpCap(0.3f);
 			LogCrowd(TEXT("spotboss"));
 			ShortMark(TEXT("c-focus"));
 		}
 		// 12/30 5차: 보스 체력 바탕이 커서 4% 로도 5만이 남고, 1/3 아래 기절에 카드가 멈춰 11초를 때려도 안 쓰러졌다
 		// → 1.8초에 걸쳐 체력 상한을 0 쪽으로 내리고(맞는 대로 줄어 보이게), 촬영 중엔 카드 기절을 바로 푼다
-		static float FocusHp = 0.f, BossX = -1.f, BossY = -1.f;
+		static float BossX = -1.f, BossY = -1.f; // 12/30: 보스는 실제 공격으로만 쓰러진다 (체력 상한 · 기절 풀기 없앰), 편집이 마지막 몇 초만 자른다
 		if (Sub == 2)
 		{
-			if (FocusHp <= 0.f) FocusHp = FMath::Max(1.f, Game.BossHp());
-			const float K = FMath::Clamp((ShortT - (ShortNextT + 4.0f)) / 1.8f, 0.f, 1.f);
-			Game.BossHpCapAbs(FocusHp * (1.f - K));
-			for (auto& KV : Game.Towers) KV.second.StunT = 0.f;
 			for (const FPDEnemy& E : Game.Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) { const FPDPoint P = Game.Path.At(E.D); BossX = P.X; BossY = P.Y; } // 터지는 자리 (편집이 크게 잡는다)
 		}
 		if (Sub == 2 && !Game.BossAlive()) { Sub = 3; KillT = ShortT; Shake = FMath::Max(Shake, 0.9f); FlashT = 0.35f; FlashCol = FLinearColor(1.f, 0.9f, 0.7f); UE_LOG(LogTemp, Display, TEXT("PDSHORT spotkill %.1f %.1f"), BossX, BossY); ShortMark(TEXT("c-bosskill")); }
 		if (Sub == 3 && Game.Phase == EPDPhase::Clear && ShortClearShowT < 0.f) ShortClearShowT = ShortT + 1.3f; // 보스가 터지는 1.3초 뒤에 CHEERS (12/30 7차: 격파와 클리어가 같은 순간)
 		if (Sub == 3 && ShortClearShowT >= 0.f && ShortT >= ShortClearShowT) { Sub = 4; ClearT = ShortT; ShortMark(TEXT("c-clear")); }
 		if (Sub == 3 && ShortT >= KillT + 5.0f) { Sub = 4; ClearT = ShortT; UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer no-clear")); }
-		if (Sub < 4 && ShortT >= ShortNextT + 14.0f) UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer no-clear (timeout, boss %s)"), Game.BossAlive() ? TEXT("alive") : TEXT("dead"));
-		if ((Sub == 4 && ShortT >= ClearT + 3.2f) || ShortT >= ShortNextT + 14.0f || Game.Phase == EPDPhase::Over) { ShortStep = 8; bShortDone = true; ShortMark(TEXT("end")); }
+		if (Sub < 4 && ShortT >= ShortNextT + 45.0f) UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer no-clear (timeout, boss %s)"), Game.BossAlive() ? TEXT("alive") : TEXT("dead"));
+		if ((Sub == 4 && ShortT >= ClearT + 3.2f) || ShortT >= ShortNextT + 45.0f || Game.Phase == EPDPhase::Over) { ShortStep = 8; bShortDone = true; ShortMark(TEXT("end")); }
 	}
 }
 
@@ -595,7 +588,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 			// 조커편: 타워 위력은 판 그대로 (12/30: 게임에 없는 약화 · 강화 안 씀)
 			Game.Phase = EPDPhase::Build;
 			Game.StartWave();
-			if (!bRule) { Game.PendingScaleMobHp(ShortMobHp); Game.PendingAdvance(20, 0.15f, 0.7f); }
+			if (!bRule) Game.PendingAdvance(20, 0.15f, 0.7f); // 졸병 체력은 게임 그대로
 			else Game.PendingAdvance(12, 0.1f, 0.5f); // 규칙편: 첫 카드 때 이미 적이 길 위에 (12/30 시안: 앞쪽이 빈 길) // 적 떼가 처음부터 길 위에, 조커가 나오면 우르르 쓰러질 체력
 		}
 		bShortFrames = FParse::Param(FCommandLine::Get(), TEXT("pdshortframes"));
@@ -614,7 +607,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	// 화면을 가리는 알림은 끈다 (PDBoardFx.cpp 에서도 ShortT 로 막음): 웨이브 띠, 웨이브 끝 띠, 플레이어 레벨업 간판 (12/28 시안). 조커 이름 · ★ 스킬 띠는 둔다
 	if (BannerT > 0.f && (BannerText.StartsWith(TEXT("WAVE")) || (!bTrailer && BannerText.StartsWith(TEXT("BOSS"))) || BannerText.StartsWith(TEXT("PHASE")))) BannerT = 0.f;
 	if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);
-	if (Game.Phase == EPDPhase::Build && !CineActive() && !GShortCleared) { Game.Hand.clear(); Game.StartWave(); if (!bTrailer && !bRule) Game.PendingScaleMobHp(ShortMobHp); } // 조커편: 다음 웨이브도 계속 몰려오고 쓰러지게 // 조커편 끝에 판을 비우면 다음 웨이브를 안 부른다
+	if (Game.Phase == EPDPhase::Build && !CineActive() && !GShortCleared) { Game.Hand.clear(); Game.StartWave(); } // 조커편: 다음 웨이브도 계속 몰려오고 쓰러지게 // 조커편 끝에 판을 비우면 다음 웨이브를 안 부른다
 	if (bTrailer) TickShortTrailer();
 	else if (bRule) TickShortRule();
 	else if (ShortStep == 0 && ShortT >= ShortCraftAt) { ShortStep = 1; ShortCraft(); }
@@ -625,7 +618,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		// 조커가 주인공 (12/30 임씨 트레일러: 특수 타워처럼 시원하게 사냥): 조커만 아주 세게, 나머지는 거들기
 		for (auto& KV : Game.Towers)
 		{
-			if (KV.second.IsJoker()) { KV.second.JLevel = FMath::Max(KV.second.JLevel, 30); KV.second.Timer = 1000.f; } // 실제로 키울 수 있는 레벨 30 (위력 ×15.5 · 강화 능력). Timer: 주기 능력이 조커가 나오자마자 (주기 시작점만 맞춤)
+			if (KV.second.IsJoker()) { ShortRealJoker(KV.second); KV.second.Timer = 1000.f; } // 실제 판 웨이브 11 조커 값. Timer: 주기 능력이 조커가 나오자마자 (시작점만 맞춤)
 		}
 		Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 		Shake = FMath::Max(Shake, 0.6f); FlashT = 0.25f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
