@@ -282,12 +282,12 @@ def main():
     else:
       kind = lab[1] if J['upper'] else lab[0]
       hook_len = max(1.6, cend - craft + 0.5)
-      segs_end = cend + 10.6
+      segs_end = m.get('clear', cend + 6.0) + 1.6
       segs = [
         (craft - 0.15, hook_len, 'B', [(kind, 48, 1270, 'sub'), (J['name'][L], 100, 1380, 'main')], True, BOARD_C),
         (craft - 2.6, 2.3, 'A', [(lab[2], 50, 255, 'sub'), (J['recipe'][L], 66, 370, 'main')], False),
-        (cend + 0.35, 6.5, 'A', [(J['name'][L], 50, 255, 'sub'), (J['ability'][L], 56, 375, 'main')], False),
-        (cend + 6.85, 3.6, 'B', [(J['name'][L], 64, 1390, 'main')], True),
+        (cend + 0.05, 4.6, 'A', [(J['name'][L], 50, 255, 'sub'), (J['ability'][L], 56, 375, 'main')], False),  # 조커가 몰아치는 적을 사냥 (12/30 트레일러 틀)
+        (cend + 4.7, max(2.0, m.get('clear', cend + 6.0) + 1.6 - (cend + 4.7)), 'A', [(J['name'][L], 64, 330, 'main')], False, BOARD_C),  # 남은 적까지 쓸고 판이 빈다
     ]
     tmp = tempfile.mkdtemp(prefix='short_')
     parts = []
@@ -297,9 +297,9 @@ def main():
         png = os.path.join(tmp, f'c{i}.png')
         caption_png(png, blocks, a.font, backing=back)
         out = os.path.join(tmp, f's{i}.mp4')
-        fd = 0.05 if trailer else 0.12  # 트레일러는 컷이 짧아 0.12초 검은 틈이 깜빡임으로 보였다 (12/30 6차)
+        fd = 0.05  # 12/30: 모든 편 판 자르기 48% · 컷 틈 0.05초 (트레일러 틀). 트레일러는 컷이 짧아 0.12초 검은 틈이 깜빡임으로 보였다 (12/30 6차)
         fade = f'fade=t=in:st=0:d={fd},fade=t=out:st={du - fd:.3f}:d={fd}'
-        vf = layout_filter(lay, sw, sh, where, 0.48 if trailer else 0.60) + f';[v][1:v]overlay=0:0,fps={a.fps},format=yuv420p,{fade}[o]'
+        vf = layout_filter(lay, sw, sh, where, 0.48) + f';[v][1:v]overlay=0:0,fps={a.fps},format=yuv420p,{fade}[o]'
         cmd = ['ffmpeg', '-y', '-v', 'error', '-ss', f'{t0 + st:.3f}', '-t', f'{du:.3f}', '-i', a.video, '-loop', '1', '-t', f'{du:.3f}', '-i', png]
         if a.wav and os.path.exists(a.wav):
             cmd += ['-ss', f'{max(0.0, st):.3f}', '-t', f'{du:.3f}', '-i', a.wav]

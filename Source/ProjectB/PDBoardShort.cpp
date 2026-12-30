@@ -23,7 +23,7 @@ constexpr float ShortRuleLen = 32.f;
 constexpr float ShortRuleDelay = 6.f; // 규칙편 첫 카드 전 빈 판 (판이 서고 3~5초는 녹화가 끊긴다, 12/28)
 // 흰 시작 표는 ShortT 3초 (PDBoardPaint.cpp, make_short.py SYNC_AT): 판이 선 직후는 녹화가 끊겨 표를 놓친다 (12/28 3차 녹화)
 constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
-constexpr int32 ShortRuleId = 50, ShortRuleWave = 6; // 규칙편: 빈 판에서 시작하니 약한 웨이브
+constexpr int32 ShortRuleId = 50, ShortRuleWave = 10; // 12/30: 적이 더 몰려오게 (6 → 10) // 규칙편: 빈 판에서 시작하니 약한 웨이브
 constexpr int32 ShortTrailerId = 60;
 
 int32 PathNearShort(const FPDGame& G, int32 X, int32 Y)
@@ -299,6 +299,8 @@ bool SPDBoardWidget::TickShortRule()
 	{
 		ShortStep = 3;
 		ShortMark(TEXT("cine-end"));
+		for (auto& KV : Game.Towers) KV.second.Mult = KV.second.IsJoker() ? 20.f : 6.f; // 조커가 나오면 판이 확 세져 몰려온 적을 쓸어 낸다 (12/30 트레일러 틀)
+		Shake = FMath::Max(Shake, 0.6f); FlashT = 0.25f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
 		// 재료가 빠진 자리를 새 족보로 다시 채운다: 조커 옆에서 판이 다시 바빠지게 (12/28 시험 녹화: 조커 하나만 남아 적이 샘)
 		auto C = [](int R, EPDSuit Su) { FPDCard Cd; Cd.Rank = R; Cd.Suit = Su; return Cd; };
 		const FPDCard St2[5] = {C(10, EPDSuit::Spade), C(11, EPDSuit::Heart), C(12, EPDSuit::Diamond), C(13, EPDSuit::Club), C(14, EPDSuit::Spade)};
@@ -317,6 +319,8 @@ namespace
 int32 GTrailerUpper = 28; // 트레일러 C 의 상위 조커. 12/30 임씨 "제일 강한 조커": 28 꿈꾸는 붉은 왕 = 웨이브 30 졸병 처치 1등 (Lv20, 씨앗 6: 386 · 2등 거울 나라 295 · 말하는 꽃들 244)
 float GTrailerAt = 0.f; // 지금 장면이 시작한 ShortT
 int32 GTrailerScene = 0;
+float GShortCineEnd = -1.f; // 조커편: 조커 연출이 끝난 시각
+bool GShortCleared = false;
 int32 GTrailerSfCell = -1;
 int32 GTrailerJokerA = -1; // 트레일러 C: 상위 조커가 깨어날 칸 // 트레일러 C: 스트레이트 플러시의 빈 칸과 들어갈 카드
 FPDCard GTrailerSfCard;
@@ -585,8 +589,10 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		else
 		{
 			if (bRule) ShortStageRule(); else ShortStage();
+			if (!bRule) for (auto& KV : Game.Towers) KV.second.Mult = 0.15f; // 조커편 (12/30 트레일러 틀): 조커가 나오기 전엔 약하게 → 적이 몰아친다
 			Game.Phase = EPDPhase::Build;
 			Game.StartWave();
+			if (!bRule) { Game.PendingScaleMobHp(0.15f); Game.PendingAdvance(20, 0.15f, 0.7f); } // 적 떼가 처음부터 길 위에, 조커가 나오면 우르르 쓰러질 체력
 		}
 		bShortFrames = FParse::Param(FCommandLine::Get(), TEXT("pdshortframes"));
 		if (bShortFrames) { FApp::SetUseFixedTimeStep(true); FApp::SetFixedDeltaTime(1.0 / 60.0); } // 엔진(월드)도 같은 걸음으로
@@ -604,12 +610,30 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	// 화면을 가리는 알림은 끈다 (PDBoardFx.cpp 에서도 ShortT 로 막음): 웨이브 띠, 웨이브 끝 띠, 플레이어 레벨업 간판 (12/28 시안). 조커 이름 · ★ 스킬 띠는 둔다
 	if (BannerT > 0.f && (BannerText.StartsWith(TEXT("WAVE")) || (!bTrailer && BannerText.StartsWith(TEXT("BOSS"))) || BannerText.StartsWith(TEXT("PHASE")))) BannerT = 0.f;
 	if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);
-	if (Game.Phase == EPDPhase::Build && !CineActive()) { Game.Hand.clear(); Game.StartWave(); }
+	if (Game.Phase == EPDPhase::Build && !CineActive() && !GShortCleared) { Game.Hand.clear(); Game.StartWave(); } // 조커편 끝에 판을 비우면 다음 웨이브를 안 부른다
 	if (bTrailer) TickShortTrailer();
 	else if (bRule) TickShortRule();
 	else if (ShortStep == 0 && ShortT >= ShortCraftAt) { ShortStep = 1; ShortCraft(); }
-	else if (ShortStep == 1 && !CineActive()) { ShortStep = 2; ShortNextT = ShortT + 0.8f; ShortMark(TEXT("cine-end")); }
+	else if (ShortStep == 1 && !CineActive())
+	{
+		ShortStep = 2; ShortNextT = ShortT + 0.8f; ShortMark(TEXT("cine-end"));
+		GShortCineEnd = ShortT;
+		// 조커가 주인공 (12/30 임씨 트레일러: 특수 타워처럼 시원하게 사냥): 조커만 아주 세게, 나머지는 거들기
+		for (auto& KV : Game.Towers)
+		{
+			if (KV.second.IsJoker()) { KV.second.Mult = 25.f; KV.second.JLevel = FMath::Max(KV.second.JLevel, 20); }
+			else KV.second.Mult = 1.f;
+		}
+		Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
+		Shake = FMath::Max(Shake, 0.6f); FlashT = 0.25f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
+	}
 	else if (ShortStep == 2 && ShortT >= ShortNextT) { ShortNextT = ShortT + 0.35f; if (!ShortPlaceSupport()) { ShortStep = 3; ShortMark(TEXT("support")); } }
+	if (!bTrailer && !bRule)
+	{
+		if (ShortStep == 0) Game.Speed = 2; // 조커 전: 적이 빠르게 몰아친다
+		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 6.f) { GShortCleared = true; Game.PendingClear(); ShortMark(TEXT("clear")); } // 남은 적만 쓸고 판이 비게 (결)
+		if (GShortCineEnd >= 0.f && ShortT >= GShortCineEnd + 9.f && !bShortDone) { bShortDone = true; ShortMark(TEXT("end")); }
+	}
 	if (!bTrailer && ShortStep >= 3 && ShortT > (bRule ? ShortRuleLen : ShortLen)) { if (!bShortDone) { bShortDone = true; ShortMark(TEXT("end")); } }
 	// 3초: 녹음 파일을 다 쓸 시간. 고정 프레임이면 게임 모드가 영상 · 소리를 다 쓰고 끈다 (못 끄면 30초 뒤 여기서)
 	static float DoneAt = -1.f;
