@@ -1,0 +1,11 @@
+{
+ "_note": "조커편 쇼츠 능력 자막 한 줄 (12/30 임씨: 설명이 너무 많음). 영상 속 조커는 기본 Lv5 · 상위 Lv6 이라 Lv10 강화 능력은 쓰지 않는다. 번호 = -pdshort=N",
+ "ko": ["무늬 넷을 번갈아 쏜다", "주변 카드를 강하게", "옆 타워 공격을 따라 한다", "두 적을 동시에", "같은 무늬 카드 전부 강화", "주변 카드가 더 빨리", "아주 강한 한 방", "어디서든 맨 앞 적 저격", "종소리에 적이 멈춘다", "판 전체 레이저",
+        "네 무늬 공격 + 주변 강화", "두 적을 다른 무늬로", "네 무늬 공격 + 주변 연사", "네 무늬로 맨 앞 적 저격", "네 무늬 공격 + 종소리 멈춤", "판 전체 공격, 하트 차례엔 두 배", "주변 강화 + 공격 따라 하기", "주변 강화 + 같은 무늬 강화", "주변 강화 + 강한 한 방", "주변 카드 사거리 무한",
+        "판 전체를 멈춘다", "따라 하고 두 적을 동시에", "같은 무늬 최강 타워를 따라 한다", "가장 빠른 타워를 따라 한다", "따라 하고 강한 한 방", "판에서 가장 강한 타워를 따라 한다", "두 적 동시 + 같은 무늬 강화", "두 적 동시 + 주변 연사", "두 적에게 강한 한 방", "판 전체 레이저 + 두 적 동시",
+        "목을 쳐라! 약한 적 즉시 처치", "같은 무늬 강화 + 종소리 멈춤", "판 전체 레이저 + 같은 무늬 강화", "맨 앞 적 저격 + 주변 연사", "주변 카드 연사 크게", "판 전체 레이저 + 주변 연사", "보스부터 노린다", "강한 한 방 + 종소리 멈춤", "저격 + 판 전체 레이저", "판 전체 레이저 + 종소리 멈춤"],
+ "en": ["Cycles all four suits", "Powers up nearby cards", "Copies a nearby tower", "Hits two enemies at once", "Boosts every same-suit card", "Nearby cards fire faster", "One massive hit", "Snipes the lead enemy", "Its bell freezes enemies", "Board-wide laser",
+        "Four suits, boosts neighbors", "Two enemies, two suits", "Four suits, faster neighbors", "Four-suit sniper", "Four suits, freezing bell", "Board-wide hits, double on Hearts", "Boosts and copies neighbors", "Boosts neighbors and its suit", "Boosts neighbors, hits hard", "Neighbors reach everywhere",
+        "Stops the whole board", "Copies, then hits two", "Copies its suit's best tower", "Copies the fastest tower", "Copies, then one huge hit", "Copies the board's best tower", "Hits two, boosts its suit", "Hits two, speeds neighbors", "Huge hits on two enemies", "Board-wide laser, two targets",
+        "Off with their heads!", "Boosts its suit, freezing bell", "Board-wide laser, boosts its suit", "Sniper, faster neighbors", "Neighbors fire much faster", "Board-wide laser, faster neighbors", "Hunts bosses first", "Huge hits, freezing bell", "Sniper plus board-wide laser", "Board-wide laser, freezing bell"]
+}

@@ -19,7 +19,7 @@ namespace
 {
 constexpr float ShortCraftAt = 7.5f; // 조커 만들기 · 합치기 시각 (판이 보이고 나서. 처음 3초는 녹화가 끊기기 쉬워 비워 둔다, 12/28)
 constexpr float ShortLen = 29.f;     // 이만큼 찍고 끈다
-constexpr float ShortRuleLen = 32.f;
+constexpr float ShortRuleLen = 38.f; // 12/30 임씨 "너무 빠르다": 카드 · 족보 · 조커를 하나씩 천천히 (32 → 38)
 constexpr float ShortRuleDelay = 6.f; // 규칙편 첫 카드 전 빈 판 (판이 서고 3~5초는 녹화가 끊긴다, 12/28)
 // 흰 시작 표는 ShortT 3초 (PDBoardPaint.cpp, make_short.py SYNC_AT): 판이 선 직후는 녹화가 끊겨 표를 놓친다 (12/28 3차 녹화)
 constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
@@ -271,11 +271,11 @@ void SPDBoardWidget::ShortStageRule()
 	UE_LOG(LogTemp, Display, TEXT("PDSHORT spotfl %d %d"), FC[2] % Cols, FC[2] / Cols); // 편집: 플러시 · 풀하우스 장면이 둘을 잡게 (12/30 시안)
 	UE_LOG(LogTemp, Display, TEXT("PDSHORT spotfh %d %d"), HC[2] % Cols, HC[2] / Cols);
 	const int32 Order[5] = {2, 3, 1, 0, 4}; // 7 → 8 → 6 (3장 스트레이트) → 5 → 9
-	const float StT[5] = {ShortRuleDelay + 1.0f, ShortRuleDelay + 3.0f, ShortRuleDelay + 3.6f, ShortRuleDelay + 4.4f, ShortRuleDelay + 5.0f};
+	const float StT[5] = {ShortRuleDelay + 1.0f, ShortRuleDelay + 3.0f, ShortRuleDelay + 4.2f, ShortRuleDelay + 5.6f, ShortRuleDelay + 6.8f};
 	const TCHAR* StM[5] = {TEXT("place1"), TEXT("place2"), TEXT("straight3"), TEXT("place4"), TEXT("straight5")};
 	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({StT[I], SC[Order[I]], St[Order[I]], StM[I]});
-	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({ShortRuleDelay + 6.5f + 0.4f * I, FC[I], Fl[I], I == 4 ? TEXT("flush") : nullptr});
-	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({ShortRuleDelay + 9.5f + 0.4f * I, HC[I], Fh[I], I == 4 ? TEXT("fullhouse") : nullptr});
+	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({ShortRuleDelay + 9.0f + 0.5f * I, FC[I], Fl[I], I == 4 ? TEXT("flush") : nullptr});
+	for (int32 I = 0; I < 5; ++I) GShortPuts.Add({ShortRuleDelay + 13.5f + 0.5f * I, HC[I], Fh[I], I == 4 ? TEXT("fullhouse") : nullptr});
 }
 
 bool SPDBoardWidget::TickShortRule()
@@ -289,7 +289,7 @@ bool SPDBoardWidget::TickShortRule()
 		Game.Hand.clear();
 		if (P.Mark) { if (FCString::Strcmp(P.Mark, TEXT("place1")) == 0) UE_LOG(LogTemp, Display, TEXT("PDSHORT spot %d %d"), P.Cell % Cols, P.Cell / Cols); ShortMark(P.Mark); }
 	}
-	if (ShortStep == 0 && ShortT >= ShortRuleDelay + 12.8f)
+	if (ShortStep == 0 && ShortT >= ShortRuleDelay + 18.5f)
 	{
 		ShortStep = 1;
 		const std::vector<int> Picks = Game.BestJokerPicks(EPDJoker::Bell);
@@ -606,6 +606,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	if (!(bTrailer && GTrailerScene == 2)) Game.Lives = 999; // 트레일러 위기 장면은 목숨이 실제로 줄어 1 에서 멈춘다
 	// 화면을 가리는 알림은 끈다 (PDBoardFx.cpp 에서도 ShortT 로 막음): 웨이브 띠, 웨이브 끝 띠, 플레이어 레벨업 간판 (12/28 시안). 조커 이름 · ★ 스킬 띠는 둔다
 	if (BannerT > 0.f && (BannerText.StartsWith(TEXT("WAVE")) || (!bTrailer && BannerText.StartsWith(TEXT("BOSS"))) || BannerText.StartsWith(TEXT("PHASE")))) BannerT = 0.f;
+	if (!bTrailer && !bRule) BannerT = 0.f; // 조커편: 게임 띠(조커 이름 · 능력 설명)는 끈다. 이름 · 능력은 편집 자막 한 줄씩만 (12/30 임씨 "이것저것 설명이 나오냐")
 	if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);
 	if (Game.Phase == EPDPhase::Build && !CineActive() && !GShortCleared) { Game.Hand.clear(); Game.StartWave(); } // 조커편: 다음 웨이브도 계속 몰려오고 쓰러지게 // 조커편 끝에 판을 비우면 다음 웨이브를 안 부른다
 	if (bTrailer) TickShortTrailer();
@@ -627,12 +628,12 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	else if (ShortStep == 2 && ShortT >= ShortNextT) { ShortNextT = ShortT + 0.35f; if (!ShortPlaceSupport()) { ShortStep = 3; ShortMark(TEXT("support")); } }
 	if (!bTrailer && !bRule)
 	{
-		Game.Speed = 2; // 게임의 ×2 배속 (조커 전엔 몰아치고, 뒤엔 사냥이 빠르게)
+		Game.Speed = (ShortStep >= 1 && (GShortCineEnd < 0.f || ShortT < GShortCineEnd + 3.5f)) ? 1 : 2; // ×2 배속, 합치기 · 능력이 처음 나오는 3.5초는 보통 속도 (12/30 임씨 "너무 빠르다")
 		if (ShortStep == 1) for (auto& KV : Game.Towers) if (KV.second.IsJoker() && KV.first == ShortSpot) KV.second.Cd = FMath::Max(KV.second.Cd, 0.2f); // 첫 공격은 등장 연출이 끝난 뒤 (12/30 거울 나라: 연출에 가려 한 방에 쓸어버리는 장면이 안 보임). 위력은 그대로, 발사 시점만
 		static bool bKick = false; // 주기 능력(종 · 회중시계)은 조커 등장 1초 뒤에 한 번 (12/30 흰 토끼: 등장 직후엔 화면이 조커만 잡아 멈춘 적이 안 보임). 시작점만 맞춤
 		if (GShortCineEnd >= 0.f && !bKick && ShortT >= GShortCineEnd + 1.f) { bKick = true; for (auto& KV : Game.Towers) if (KV.second.IsJoker()) KV.second.Timer = 1000.f; }
-		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 6.f) { GShortCleared = true; Game.PendingClear(); ShortMark(TEXT("clear")); }
-		if (GShortCineEnd >= 0.f && ShortT >= GShortCineEnd + 9.f && !bShortDone) { bShortDone = true; ShortMark(TEXT("end")); }
+		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 9.f) { GShortCleared = true; Game.PendingClear(); ShortMark(TEXT("clear")); }
+		if (GShortCineEnd >= 0.f && ShortT >= GShortCineEnd + 12.f && !bShortDone) { bShortDone = true; ShortMark(TEXT("end")); }
 	}
 	if (!bTrailer && ShortStep >= 3 && ShortT > (bRule ? ShortRuleLen : ShortLen)) { if (!bShortDone) { bShortDone = true; ShortMark(TEXT("end")); } }
 	// 3초: 녹음 파일을 다 쓸 시간. 고정 프레임이면 게임 모드가 영상 · 소리를 다 쓰고 끈다 (못 끄면 30초 뒤 여기서)
