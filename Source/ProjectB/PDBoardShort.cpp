@@ -218,7 +218,7 @@ void SPDBoardWidget::ShortCraft()
 	// 조커 자리가 바뀌었으면 (기본 칸) 따라간다
 	if (!Game.Towers.count(ShortSpot) || !Game.Towers[ShortSpot].IsJoker())
 		for (const auto& KV : Game.Towers) if (KV.second.Joker == ShortJoker) { ShortSpot = KV.first; break; }
-	if (Game.Towers.count(ShortSpot)) Game.Towers[ShortSpot].JLevel = FMath::Max(Game.Towers[ShortSpot].JLevel, 10); // 레벨 10: 강화 능력 · ★ 첫 스킬이 보이게
+	if (Game.Towers.count(ShortSpot)) ShortRealJoker(Game.Towers[ShortSpot]); // 만들자마자 실제 판 값 (12/30 흰 토끼: Lv10 로 올려 "10초 → 7초" 띠가 자막과 달랐음)
 	Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 	UE_LOG(LogTemp, Display, TEXT("PDSHORT spot %d %d"), ShortSpot % Cols, ShortSpot / Cols); // 편집이 조커 칸을 가까이 잡는 기준 (make_short.py)
 	ShortMark(TEXT("craft"));
@@ -295,7 +295,7 @@ bool SPDBoardWidget::TickShortRule()
 		const std::vector<int> Picks = Game.BestJokerPicks(EPDJoker::Bell);
 		const bool bOk = !Picks.empty() && (Game.JokerCraft(Picks, ShortSpot) || Game.JokerCraft(Picks, -1));
 		if (!bOk) UE_LOG(LogTemp, Warning, TEXT("PDSHORT craft-fail rule"));
-		for (auto& KV : Game.Towers) if (KV.second.IsJoker()) { ShortSpot = KV.first; KV.second.JLevel = FMath::Max(KV.second.JLevel, 10); break; }
+		for (auto& KV : Game.Towers) if (KV.second.IsJoker()) { ShortSpot = KV.first; ShortRealJoker(KV.second); break; }
 		UE_LOG(LogTemp, Display, TEXT("PDSHORT spot2 %d %d"), ShortSpot % Cols, ShortSpot / Cols);
 		ShortMark(TEXT("craft"));
 	}
