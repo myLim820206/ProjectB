@@ -363,6 +363,7 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 		const int32 Order[5] = {2, 3, 1, 0, 4};
 		for (int32 I = 0; I < 5; ++I) GShortPuts.Add({T0 + 0.3f * I, SC[Order[I]], St[Order[I]], I == 0 ? TEXT("b-place1") : I == 4 ? TEXT("b-straight") : nullptr});
 		for (int32 I = 0; I < 5; ++I) GShortPuts.Add({T0 + 2.0f + 0.22f * I, FC[I], Fl[I], I == 4 ? TEXT("b-flush") : nullptr});
+		if (FC.size() >= 5) UE_LOG(LogTemp, Display, TEXT("PDSHORT spotfl %d %d"), FC[2] % Cols, FC[2] / Cols); // 플러시 가운데 칸 (편집이 그쪽을 잡는다, 12/30 6차)
 		for (int32 I = 0; I < 5; ++I) GShortPuts.Add({T0 + 3.5f + 0.22f * I, HC[I], Fh[I], I == 4 ? TEXT("b-fullhouse") : nullptr});
 		UE_LOG(LogTemp, Display, TEXT("PDSHORT spotb %d %d"), SC[2] % Cols, SC[2] / Cols);
 		Game.Wave = 14 - 1; // 적이 줄지어 오게 (12/29 1차: 웨이브 8 은 적이 거의 없음)
