@@ -83,6 +83,14 @@ float EarlyPath(const FPDGame& G, int32 X, int32 Y)
 	return Best < 0.f || G.Path.Length <= 0.f ? 0.f : 1.f - Best / G.Path.Length;
 }
 
+// 출구에 가까울수록 높게 (0~12, 길 옆일 때만): 12/30 5차 spotsf 3 6 vs 출구 14 4.5 — 길 순서(EarlyPath)는 앞쪽 길이 옆을 지나면 앞쪽으로 쳐서 출구 반대편에 깔렸다
+int32 ExitBias(const FPDGame& G, int32 X, int32 Y)
+{
+	if (PathNearShort(G, X, Y) <= 0 || G.Path.Length <= 0.f) return 0;
+	const FPDPoint E = G.Path.At(G.Path.Length - 1.5f);
+	return FMath::Max(0, 12 - FMath::RoundToInt(1.5f * FMath::Sqrt((X + 0.5f - E.X) * (X + 0.5f - E.X) + (Y + 0.5f - E.Y) * (Y + 0.5f - E.Y))));
+}
+
 // 카드 묶음을 한 줄(가로 또는 세로)로 다른 묶음과 맞닿지 않게 깐다. Start 가 있으면 거기서만 시작.
 // 아니면 놓을 수 있는 자리 중 길에 가깝고 판 위 두 줄이 아닌 곳 (위 두 줄은 족보 글자가 WAVE 간판과 겹친다, 12/28 시험 녹화). 놓은 칸들, 못 놓으면 빈 목록
 // Bias: 1 = 적이 먼저 지나가는 길 앞쪽 옆, 2 = 출구 쪽 길 옆을 더 좋아한다 (트레일러: 싸움이 카드 옆에서 나게, 12/29 2차 · 12/30)
@@ -103,7 +111,7 @@ std::vector<int32> ShortLay(FPDGame& G, const std::vector<FPDCard>& Cards, int32
 				{
 					const int32 CX = X + (Dir == 0 ? I : 0), CY = Y + (Dir == 1 ? I : 0);
 					bOk = ShortFree(G, Cells, CX, CY);
-					if (bOk) { Cells.push_back(CellKey(CX, CY)); V += FMath::Min(PathNearShort(G, CX, CY), 6) - (CY < 2 ? 20 : 0) + (Bias == 1 ? FMath::RoundToInt(8.f * EarlyPath(G, CX, CY)) : Bias == 2 && PathNearShort(G, CX, CY) > 0 ? FMath::RoundToInt(8.f * (1.f - EarlyPath(G, CX, CY))) : 0); }
+					if (bOk) { Cells.push_back(CellKey(CX, CY)); V += FMath::Min(PathNearShort(G, CX, CY), 6) - (CY < 2 ? 20 : 0) + (Bias == 1 ? FMath::RoundToInt(8.f * EarlyPath(G, CX, CY)) : Bias == 2 ? ExitBias(G, CX, CY) : 0); }
 				}
 				if (bOk && V > BestV) { BestV = V; Best = Cells; }
 			}
@@ -458,10 +466,20 @@ void SPDBoardWidget::TickShortTrailer()
 			LogCrowd(TEXT("spotboss"));
 			ShortMark(TEXT("c-focus"));
 		}
-		if (Sub == 2 && ShortT >= ShortNextT + 4.0f) Game.BossHpCap(0.04f); // 늦어도 1초 안에 쓰러지게
+		// 12/30 5차: 보스 체력 바탕이 커서 4% 로도 5만이 남고, 1/3 아래 기절에 카드가 멈춰 11초를 때려도 안 쓰러졌다
+		// → 1.8초에 걸쳐 체력 상한을 0 쪽으로 내리고(맞는 대로 줄어 보이게), 촬영 중엔 카드 기절을 바로 푼다
+		static float FocusHp = 0.f;
+		if (Sub == 2)
+		{
+			if (FocusHp <= 0.f) FocusHp = FMath::Max(1.f, Game.BossHp());
+			const float K = FMath::Clamp((ShortT - (ShortNextT + 2.6f)) / 1.8f, 0.f, 1.f);
+			Game.BossHpCapAbs(FocusHp * (1.f - K));
+			for (auto& KV : Game.Towers) KV.second.StunT = 0.f;
+		}
 		if (Sub == 2 && !Game.BossAlive()) { Sub = 3; KillT = ShortT; ShortMark(TEXT("c-bosskill")); }
 		if (Sub == 3 && Game.Phase == EPDPhase::Clear) { Sub = 4; ClearT = ShortT; ShortMark(TEXT("c-clear")); }
 		if (Sub == 3 && ShortT >= KillT + 4.0f) { Sub = 4; ClearT = ShortT; UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer no-clear")); }
+		if (Sub < 4 && ShortT >= ShortNextT + 14.0f) UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer no-clear (timeout, boss %s)"), Game.BossAlive() ? TEXT("alive") : TEXT("dead"));
 		if ((Sub == 4 && ShortT >= ClearT + 3.2f) || ShortT >= ShortNextT + 14.0f || Game.Phase == EPDPhase::Over) { ShortStep = 8; bShortDone = true; ShortMark(TEXT("end")); }
 	}
 }
@@ -485,6 +503,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		Game.JokerUnlocked = 0x3FFu;
 		Game.CharmUnlocked = ~FPDCharmBits(0);
 		for (int& U : Game.Upg) U = 10;
+		if (bTrailer) { int32 Seed = 7; FParse::Value(FCommandLine::Get(), TEXT("pdtrailerseed="), Seed); Game.SeedRng((uint32_t)Seed); } // 길을 매번 같게
 		RestartRun();
 		LoadT = -1.f;
 		Game.Hand.clear();

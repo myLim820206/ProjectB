@@ -658,6 +658,9 @@ public:
 	bool bNoLeakLoss = false; // 같은 촬영: 빠져나가면 목숨이 줄되 1 에서 멈춘다 (게임 오버 없이 목숨 1 까지 몰리는 위기, 12/30)
 	void PendingClear() { Pending.clear(); } // 같은 촬영: 남은 졸병을 안 내보낸다 (보스만 남기고 웨이브를 끝내기)
 	void BossHpCap(float Frac) { for (FPDEnemy& E : Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) E.Hp = std::min(E.Hp, E.MaxHp * Frac); } // 같은 촬영: 보스가 집중 공격에 쓰러지는 시각을 맞춘다
+	void BossHpCapAbs(float V) { for (FPDEnemy& E : Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) E.Hp = std::min(E.Hp, std::max(1.f, V)); }
+	float BossHp() const { for (const FPDEnemy& E : Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) return E.Hp; return 0.f; }
+	void SeedRng(uint32_t S) { Rng.seed(S); } // 같은 촬영: 길 · 덱을 매번 같게 (12/30 5차: 찍을 때마다 길이 달라 컷이 흔들림)
 	bool BossAlive() const { for (const FPDEnemy& E : Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) return true; return false; }
 	void PendingScaleMobHp(float K) { for (FPDEnemy& E : Pending) if (!EnemyDef(E.Type).bBoss) { E.Hp *= K; E.MaxHp *= K; E.BaseHp *= K; } }
 	void ClearWaveForTest() { Pending.clear(); Enemies.clear(); } // 시험용: 이번 웨이브 적을 모두 없앰
