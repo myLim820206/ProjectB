@@ -625,7 +625,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		// 조커가 주인공 (12/30 임씨 트레일러: 특수 타워처럼 시원하게 사냥): 조커만 아주 세게, 나머지는 거들기
 		for (auto& KV : Game.Towers)
 		{
-			if (KV.second.IsJoker()) { KV.second.Mult = 200.f; KV.second.Timer = 1000.f; } // 레벨은 그대로 (12/30 흰 토끼: Lv20 이면 능력이 자막과 달라짐) → 위력은 Mult 로 // Timer: 종 · 회중시계 같은 주기 능력이 바로 터지게 (12/30 시안: 흰 토끼가 끝에야 한 번)
+			if (KV.second.IsJoker()) { KV.second.Mult = 200.f; KV.second.Timer = 1000.f; KV.second.TRate *= 4.f; } // TRate: 한 발에 한 마리 조커는 위력보다 발사 속도가 막힘 (12/30 희비극) // 레벨은 그대로 (12/30 흰 토끼: Lv20 이면 능력이 자막과 달라짐) → 위력은 Mult 로 // Timer: 종 · 회중시계 같은 주기 능력이 바로 터지게 (12/30 시안: 흰 토끼가 끝에야 한 번)
 			else KV.second.Mult = 0.1f; // 졸병 체력 0.02 기준 거들기만 (조커가 주인공)
 		}
 		Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
@@ -636,7 +636,14 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	{
 		if (ShortStep == 0) Game.Speed = 2; // 조커 전: 적이 빠르게 몰아친다
 		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 6.f) { GShortCleared = true; Game.PendingClear(); for (auto& KV : Game.Towers) KV.second.Mult = FMath::Max(KV.second.Mult, 10.f); ShortMark(TEXT("clear")); }
-		if (GShortCleared) Game.HpCapAll(1.f); // 판 위 남은 적도 한 대에 (12/30 시안: PendingClear 는 아직 안 나온 적만 지워 길이 가득한 채 끝남) // 남은 적만 쓸고 판이 비게 (결)
+		if (GShortCleared) // 판 위 남은 적을 조커가 가까운 것부터 한 프레임에 하나씩 쓰러뜨린다 (HpCapAll 만으론 한 발 한 마리 조커가 1.6초에 못 비움)
+		{
+			int JKey = -1; FVector2f JP(0.f, 0.f);
+			for (auto& KV : Game.Towers) if (KV.second.IsJoker()) { JKey = KV.first; JP = FVector2f(KV.second.X + 0.5f, KV.second.Y + 0.5f); break; }
+			FPDEnemy* Best = nullptr; float BD = 1e9f;
+			for (FPDEnemy& E : Game.Enemies) { if (E.bDead) continue; const FPDPoint P = Game.Path.At(E.D); const float D = FMath::Square(P.X - JP.X) + FMath::Square(P.Y - JP.Y); if (D < BD) { BD = D; Best = &E; } }
+			if (Best && JKey >= 0) Game.HitTestFrom(JKey, *Best, Best->Hp + 1.f);
+		} // 판 위 남은 적도 한 대에 (12/30 시안: PendingClear 는 아직 안 나온 적만 지워 길이 가득한 채 끝남) // 남은 적만 쓸고 판이 비게 (결)
 		if (GShortCineEnd >= 0.f && ShortT >= GShortCineEnd + 9.f && !bShortDone) { bShortDone = true; ShortMark(TEXT("end")); }
 	}
 	if (!bTrailer && ShortStep >= 3 && ShortT > (bRule ? ShortRuleLen : ShortLen)) { if (!bShortDone) { bShortDone = true; ShortMark(TEXT("end")); } }
