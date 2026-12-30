@@ -102,6 +102,16 @@ def wrap(text, font, maxw, draw):
     return out
 
 
+SUITS = {'ko': {'♥': '하트', '♣': '클럽', '♠': '스페이드', '♦': '다이아'}, 'en': {'♥': 'Heart', '♣': 'Club', '♠': 'Spade', '♦': 'Diamond'}}
+
+
+def unsuit(t, lang):
+    # 자막 글꼴(Bagel Fat One)에 카드 무늬 글자가 없어 네모로 깨진다 (12/30 거울 나라) → 이름으로
+    for k, v in SUITS.get(lang, SUITS['en']).items():
+        t = t.replace(k, v)
+    return t
+
+
 def caption_png(path, blocks, font_path, backing=False):
     """blocks: [(글, 크기, 가운데 y, 색 'main'|'sub')] → 투명 PNG 1080×1920"""
     img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
@@ -209,6 +219,8 @@ def main():
     trailer = a.joker == 60
     J = None if rule or trailer else json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jokers.json'), encoding='utf-8'))[a.joker]
     L = a.lang
+    if J:
+        J = {k: ({kk: unsuit(vv, kk) if isinstance(vv, str) else vv for kk, vv in v.items()} if isinstance(v, dict) else v) for k, v in J.items()}
     lab = LABEL[L]
     sw, sh = probe(a.video)
     m = read_marks(a.marks)
@@ -274,9 +286,9 @@ def main():
         segs = [
               (p1 - 0.25, 2.3, 'B', cap(0, True), True, spot),
               (p1 + 2.05, s5 - p1 - 1.4, 'A', cap(1), False, spot),
-              (s5 + 1.3, fh - s5 - 0.6, 'A', cap(2), False, spot),
+              (s5 + 1.3, fh - s5 - 0.6, 'A', cap(2), False, ((cell('spotfl', (11, 5))[0] + cell('spotfh', (11, 5))[0]) / 2, BOARD_C[1])),  # 플러시 · 풀하우스 사이 (12/30 시안: 스트레이트 쪽만 잡음)
               (craft - 0.15, max(1.6, cend - craft + 0.5), 'B', cap(3, True), True, BOARD_C),  # 조커 연출은 판 가운데에 뜬다 (12/28 3차: 조커 칸 기준이면 치우침)
-              (cend + 0.4, 4.6, 'A', cap(4), False, spot2),
+              (cend + 0.4, 4.6, 'A', [(R[4][0], 50, 255, 'sub'), (R[4][1].replace('\n', ' '), 58, 360, 'main')], False, spot2),  # 한 줄로 작게 (12/30 시안: 두 줄이 판 테두리에 닿음)
           ]
         segs_end = cend + 5.0
     else:
@@ -286,8 +298,8 @@ def main():
       segs = [
         (craft - 0.15, hook_len, 'B', [(kind, 48, 1270, 'sub'), (J['name'][L], 100, 1380, 'main')], True, BOARD_C),
         (craft - 2.6, 2.3, 'A', [(lab[2], 50, 255, 'sub'), (J['recipe'][L], 66, 370, 'main')], False),
-        (cend + 0.05, 4.6, 'A', [(J['name'][L], 50, 255, 'sub'), (J['ability'][L], 56, 375, 'main')], False),  # 조커가 몰아치는 적을 사냥 (12/30 트레일러 틀)
-        (cend + 4.7, max(2.0, m.get('clear', cend + 6.0) + 1.6 - (cend + 4.7)), 'A', [(J['name'][L], 64, 330, 'main')], False, BOARD_C),  # 남은 적까지 쓸고 판이 빈다
+        (cend + 0.05, 4.6, 'A', [(J['name'][L], 50, 245, 'sub'), (J['ability'][L], 50 if len(J['ability'][L]) > 24 else 56, 355, 'main')], False),  # 두 줄이면 글자를 줄이고 위로 (12/30 거울 나라: 판 테두리에 닿음)  # 조커가 몰아치는 적을 사냥 (12/30 트레일러 틀)
+        (cend + 4.7, max(2.0, m.get('clear', cend + 6.0) + 1.6 - (cend + 4.7)), 'A', [(J['name'][L], 64, 330, 'main')], False, spot),  # 조커 칸 기준 (12/30 거울 나라: 조커가 화면 밖)  # 남은 적까지 쓸고 판이 빈다
     ]
     tmp = tempfile.mkdtemp(prefix='short_')
     parts = []

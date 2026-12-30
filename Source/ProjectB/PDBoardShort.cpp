@@ -25,6 +25,7 @@ constexpr float ShortRuleDelay = 6.f; // 규칙편 첫 카드 전 빈 판 (판�
 constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
 constexpr int32 ShortRuleId = 50, ShortRuleWave = 10; // 12/30: 적이 더 몰려오게 (6 → 10) // 규칙편: 빈 판에서 시작하니 약한 웨이브
 constexpr int32 ShortTrailerId = 60;
+constexpr float ShortMobHp = 0.02f; // 조커편 졸병 체력 배율 (12/30 시안: 0.15 는 희비극이 6초에 8마리)
 
 int32 PathNearShort(const FPDGame& G, int32 X, int32 Y)
 {
@@ -266,6 +267,8 @@ void SPDBoardWidget::ShortStageRule()
 	if (SC.size() < 5 || FC.size() < 5 || HC.size() < 5) { UE_LOG(LogTemp, Warning, TEXT("PDSHORT rule lay-fail")); return; }
 	ShortSpot = SC[2];
 	GShortSC = SC; GShortFC = FC;
+	UE_LOG(LogTemp, Display, TEXT("PDSHORT spotfl %d %d"), FC[2] % Cols, FC[2] / Cols); // 편집: 플러시 · 풀하우스 장면이 둘을 잡게 (12/30 시안)
+	UE_LOG(LogTemp, Display, TEXT("PDSHORT spotfh %d %d"), HC[2] % Cols, HC[2] / Cols);
 	const int32 Order[5] = {2, 3, 1, 0, 4}; // 7 → 8 → 6 (3장 스트레이트) → 5 → 9
 	const float StT[5] = {ShortRuleDelay + 1.0f, ShortRuleDelay + 3.0f, ShortRuleDelay + 3.6f, ShortRuleDelay + 4.4f, ShortRuleDelay + 5.0f};
 	const TCHAR* StM[5] = {TEXT("place1"), TEXT("place2"), TEXT("straight3"), TEXT("place4"), TEXT("straight5")};
@@ -589,10 +592,11 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		else
 		{
 			if (bRule) ShortStageRule(); else ShortStage();
-			if (!bRule) for (auto& KV : Game.Towers) KV.second.Mult = 0.15f; // 조커편 (12/30 트레일러 틀): 조커가 나오기 전엔 약하게 → 적이 몰아친다
+			if (!bRule) for (auto& KV : Game.Towers) KV.second.Mult = 0.003f; // 조커편 (12/30 트레일러 틀, 위력/졸병 체력 비 0.15): 조커가 나오기 전엔 아주 약하게 → 적이 몰아친다 (0.15 는 재료 스타가 60 → 24 로 줄임)
 			Game.Phase = EPDPhase::Build;
 			Game.StartWave();
-			if (!bRule) { Game.PendingScaleMobHp(0.15f); Game.PendingAdvance(20, 0.15f, 0.7f); } // 적 떼가 처음부터 길 위에, 조커가 나오면 우르르 쓰러질 체력
+			if (!bRule) { Game.PendingScaleMobHp(ShortMobHp); Game.PendingAdvance(20, 0.15f, 0.7f); }
+			else Game.PendingAdvance(12, 0.1f, 0.5f); // 규칙편: 첫 카드 때 이미 적이 길 위에 (12/30 시안: 앞쪽이 빈 길) // 적 떼가 처음부터 길 위에, 조커가 나오면 우르르 쓰러질 체력
 		}
 		bShortFrames = FParse::Param(FCommandLine::Get(), TEXT("pdshortframes"));
 		if (bShortFrames) { FApp::SetUseFixedTimeStep(true); FApp::SetFixedDeltaTime(1.0 / 60.0); } // 엔진(월드)도 같은 걸음으로
@@ -610,7 +614,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	// 화면을 가리는 알림은 끈다 (PDBoardFx.cpp 에서도 ShortT 로 막음): 웨이브 띠, 웨이브 끝 띠, 플레이어 레벨업 간판 (12/28 시안). 조커 이름 · ★ 스킬 띠는 둔다
 	if (BannerT > 0.f && (BannerText.StartsWith(TEXT("WAVE")) || (!bTrailer && BannerText.StartsWith(TEXT("BOSS"))) || BannerText.StartsWith(TEXT("PHASE")))) BannerT = 0.f;
 	if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);
-	if (Game.Phase == EPDPhase::Build && !CineActive() && !GShortCleared) { Game.Hand.clear(); Game.StartWave(); } // 조커편 끝에 판을 비우면 다음 웨이브를 안 부른다
+	if (Game.Phase == EPDPhase::Build && !CineActive() && !GShortCleared) { Game.Hand.clear(); Game.StartWave(); if (!bTrailer && !bRule) Game.PendingScaleMobHp(ShortMobHp); } // 조커편: 다음 웨이브도 계속 몰려오고 쓰러지게 // 조커편 끝에 판을 비우면 다음 웨이브를 안 부른다
 	if (bTrailer) TickShortTrailer();
 	else if (bRule) TickShortRule();
 	else if (ShortStep == 0 && ShortT >= ShortCraftAt) { ShortStep = 1; ShortCraft(); }
@@ -621,8 +625,8 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		// 조커가 주인공 (12/30 임씨 트레일러: 특수 타워처럼 시원하게 사냥): 조커만 아주 세게, 나머지는 거들기
 		for (auto& KV : Game.Towers)
 		{
-			if (KV.second.IsJoker()) { KV.second.Mult = 25.f; KV.second.JLevel = FMath::Max(KV.second.JLevel, 20); }
-			else KV.second.Mult = 1.f;
+			if (KV.second.IsJoker()) { KV.second.Mult = 200.f; KV.second.Timer = 1000.f; } // 레벨은 그대로 (12/30 흰 토끼: Lv20 이면 능력이 자막과 달라짐) → 위력은 Mult 로 // Timer: 종 · 회중시계 같은 주기 능력이 바로 터지게 (12/30 시안: 흰 토끼가 끝에야 한 번)
+			else KV.second.Mult = 0.1f; // 졸병 체력 0.02 기준 거들기만 (조커가 주인공)
 		}
 		Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 		Shake = FMath::Max(Shake, 0.6f); FlashT = 0.25f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
@@ -631,7 +635,8 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	if (!bTrailer && !bRule)
 	{
 		if (ShortStep == 0) Game.Speed = 2; // 조커 전: 적이 빠르게 몰아친다
-		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 6.f) { GShortCleared = true; Game.PendingClear(); ShortMark(TEXT("clear")); } // 남은 적만 쓸고 판이 비게 (결)
+		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 6.f) { GShortCleared = true; Game.PendingClear(); for (auto& KV : Game.Towers) KV.second.Mult = FMath::Max(KV.second.Mult, 10.f); ShortMark(TEXT("clear")); }
+		if (GShortCleared) Game.HpCapAll(1.f); // 판 위 남은 적도 한 대에 (12/30 시안: PendingClear 는 아직 안 나온 적만 지워 길이 가득한 채 끝남) // 남은 적만 쓸고 판이 비게 (결)
 		if (GShortCineEnd >= 0.f && ShortT >= GShortCineEnd + 9.f && !bShortDone) { bShortDone = true; ShortMark(TEXT("end")); }
 	}
 	if (!bTrailer && ShortStep >= 3 && ShortT > (bRule ? ShortRuleLen : ShortLen)) { if (!bShortDone) { bShortDone = true; ShortMark(TEXT("end")); } }
