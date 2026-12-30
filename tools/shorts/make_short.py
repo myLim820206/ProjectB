@@ -272,7 +272,7 @@ def main():
             (turn - 0.3, ccr - (turn - 0.3), 'B', bot(4), True, sf),      # 전: 딱 한 장! (0.5초 느린 화면)
             (ccr - 0.02, min(cce - ccr + 0.04, 2.4), cine, bot(5), True, (0.5, cine_y)),  # 상위 조커가 깨어난다 (합치기 연출, 화면 가운데)
             (cce - 0.02, 4 * beat, 'A', top(6), False, cell('spot', (COLS * 0.7, ROWS / 2))),  # 조커가 몰아치는 적을 쓸어버린다 (12/30 임씨 "특수 타워 느낌")
-            (foc - 0.1, max(2 * beat, min(bk + 0.9, clr - 0.05) - (foc - 0.1)), 'A', top(7), False, kl),  # 결: 보스 격파 (A 48%: B 는 아래 손패 숫자가 크게 걸렸다)
+            (max(foc - 0.1, bk - 2.6), max(2 * beat, min(bk + 0.9, clr - 0.05) - max(foc - 0.1, bk - 2.6)), 'A', top(7), False, kl),  # 12/30: 보스는 실제 공격으로 쓰러지니 오래 걸림 → 마지막 2.6초만 (편집 컷)  # 결: 보스 격파 (A 48%: B 는 아래 손패 숫자가 크게 걸렸다)
             (clr + 0.2, 4 * beat, 'C', [], False, BOARD_C),               # CHEERS
         ]
         segs_end = clr + 0.2 + 4 * beat
