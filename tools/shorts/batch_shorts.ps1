@@ -1,4 +1,4 @@
-# 홍보 쇼츠 여러 편 이어 찍기 (이슈 #275): 촬영 → 편집 → 끊김 검사를 편마다 하고, 한 편이 실패해도 다음 편으로 넘어간다.
+﻿# 홍보 쇼츠 여러 편 이어 찍기 (이슈 #275): 촬영 → 편집 → 끊김 검사를 편마다 하고, 한 편이 실패해도 다음 편으로 넘어간다.
 #   .\tools\shorts\batch_shorts.ps1 -List 0,1,2 -Lang ko
 #   .\tools\shorts\batch_shorts.ps1 -From 0 -To 39 -Lang en -Skip 3,15,20
 # 결과: <OutDir>\out\short_NN_<lang>.mp4, 표 <OutDir>\out\batch_<lang>_<시각>.csv (편, 촬영, 편집, 끊김 줄, 길이, 메모)
@@ -56,7 +56,7 @@ foreach ($n in $List) {
         else {
             $sec = & ffprobe -v error -show_entries format=duration -of csv=p=0 $dst
             $sm = & python (Join-Path $tools 'check_smooth.py') $dst 2>&1 | Out-String
-            $m = [regex]::Match($sm, '이어진 곳 (\d+)')
+            $m = [regex]::Match(($sm -split "`n")[0], '(\d+)\s*$')  # 첫 줄 끝 숫자 = 이어진 곳 수
             $runs = if ($m.Success) { $m.Groups[1].Value } else { '?' }
             if (-not $KeepRaw) { Remove-Item -ErrorAction SilentlyContinue "$raw.mp4" }
         }
