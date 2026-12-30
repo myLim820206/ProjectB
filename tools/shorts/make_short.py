@@ -163,6 +163,12 @@ def layout_filter(lay, sw, sh, where):
         fh = int(W * bh / bw) // 2 * 2
         return (f'[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.22:saturation=0.8[bg];'
                 f'[b]crop={bw}:{bh}:{bx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{(H - fh) // 2 + 40}[v]')
+    if lay == 'C':
+        # 클리어 화면 (CHEERS 간판 + 영수증, 화면 가운데 위): 판 틀로 자르면 간판 위가 잘리고 작고 어두웠다 (12/30 5차)
+        cw, ch = int(sw * 560 / 1280) // 2 * 2, int(sh * 600 / 720) // 2 * 2
+        fh = int(W * ch / cw) // 2 * 2
+        return (f'[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.3:saturation=0.8[bg];'
+                f'[b]crop={cw}:{ch}:{(sw - cw) // 2}:0,scale={W}:{fh}:flags=lanczos,eq=brightness=0.05:contrast=1.2:saturation=1.25[fg];[bg][fg]overlay=0:{(H - fh) // 2 - 60}[v]')
     # B: 조커 가까이. 세로 조각 높이 = 화면 높이의 2/3
     ch = int(sh * 2 / 3) // 2 * 2
     cw = int(ch * 9 / 16) // 2 * 2
@@ -239,9 +245,9 @@ def main():
             (cst + 0.6, 3 * beat, 'A', top(2), False, ex),                # 승: 몰아치는 적 (보스도 같이)
             (turn - 2 * beat - 0.1, 2 * beat, 'B', bot(3), True, ex),     # 목숨 1
             (turn - 0.25, 2 * beat, 'B', bot(4), True, sf),               # 전: 딱 한 장!
-            (turn + 2 * beat - 0.25, 4 * beat, 'A', top(5), False, ex),   # 우르르 쓸려 나간다
+            (turn + 2 * beat - 0.25, 3 * beat, 'A', top(5), False, ex),   # 우르르 쓸려 나간다
             (foc - 0.1, max(2 * beat, bk + 0.9 - (foc - 0.1)), 'A', top(6), False, bs),  # 결: 남은 보스에 집중 공격 → 격파
-            (clr + 0.2, 4 * beat, 'F', [], False, BOARD_C),               # CHEERS
+            (clr + 0.2, 4 * beat, 'C', [], False, BOARD_C),               # CHEERS
         ]
         segs_end = clr + 0.2 + 4 * beat
         end_len = 5 * beat

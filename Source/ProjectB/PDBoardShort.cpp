@@ -389,7 +389,7 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 		if (GTrailerSfCell >= 0) Game.Towers.erase(GTrailerSfCell); // 딱 한 장 빈 자리 (다른 카드를 다 깐 뒤에 비워야 그 칸을 안 뺏긴다)
 		const FPDPoint Ex = Game.Path.At(Game.Path.Length - 2.5f);
 		UE_LOG(LogTemp, Display, TEXT("PDSHORT spotexit %.1f %.1f"), Ex.X, Ex.Y);
-		Game.Lives = 6; // 몰려 새면서 1 까지 줄어든다 (12/30 임씨: 기승전결의 '승')
+		Game.Lives = 4; // 몰려 새면서 1 까지 줄어든다 (12/30 임씨: 기승전결의 '승'). 씨앗 7 길에선 3 이 샌다 (5차: 6 → 3)
 		Game.bNoLeakLoss = true;
 		Game.Wave = 30 - 1;
 	}
