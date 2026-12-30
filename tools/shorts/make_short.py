@@ -245,7 +245,7 @@ def main():
             (bfl - 0.3, 2 * beat, 'A', [], False, cell('spotfl', (11, ROWS / 2 - 0.5))),        # 플러시 (12/30 6차: 판 통째는 작고 어두웠다)
             (bcr - 0.05, 3 * beat, 'B', bot(1), True, (0.5, BOARD_C[1])),  # 조커 합성 연출은 화면 가운데
             (cst + 0.6, 3 * beat, 'A', top(2), False, ex),                # 승: 몰아치는 적 (보스도 같이)
-            (turn - 2 * beat - 0.1, 2 * beat, 'B', [('', 50, 255, 'sub'), (T[3], 80, 200, 'main')], True, ex),  # 버텨! (위 자막: 아래는 카드를 가렸다)
+            (turn - 2 * beat - 0.1, 2 * beat, 'B', [('', 50, 255, 'sub'), (T[3], 80, 370, 'main')], True, ex),  # 버텨! (위 자막: 아래는 카드를 가렸다)
             (turn - 0.3, 1.5, 'B', bot(4), True, sf),                     # 전: 딱 한 장! (게임이 0.7초 느린 화면 → 터짐 c-burst)
             (turn + 1.2, 3 * beat, 'A', top(5), False, ex),               # 우르르 쓸려 나간다
             (foc - 0.1, max(2 * beat, min(bk + 0.9, clr - 0.05) - (foc - 0.1)), 'A', top(6), False, kl),  # 결: 보스 격파 (A 48%: B 는 아래 손패 숫자가 크게 걸렸다)
