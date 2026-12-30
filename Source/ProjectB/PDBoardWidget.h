@@ -674,6 +674,7 @@ private:
 	float FlashT = 0.f;
 	FLinearColor FlashCol = FLinearColor::White;
 	float BannerT = 0.f, BannerMax = 1.f;
+	float BannerAvoidY = -1.f; // 띠가 피할 판 위 높이 (설계 좌표). 조커가 생긴 칸 (12/30 임씨: 띠 이름 · 설명이 조커 칸 · 떠오르는 글자와 겹침). 띠가 끝나면 -1
 	FString BannerText, BannerSub;
 	FLinearColor BannerCol = FLinearColor::White;
 	float Clock = 0.f;

@@ -233,7 +233,8 @@ void SPDBoardWidget::HandleEvents()
 			Rings.Add({P, 8.f, 120.f, 0.f, 0.8f, 3.f, SkGold});
 			Rings.Add({P, 6.f, 200.f, 0.25f, 1.2f, 2.f, FLinearColor::White});
 			Burst(P, 60, SkGold, 80.f, 300.f, 1.f, 2.8f, true);
-			Floats.Add({TrF(TEXT("★ 스킬: %s"), StarSkillName(E.B, E.A)), P - FVector2f(0.f, 40.f), 0.f, 2.4f, 24.f, SkGold});
+			// 이름은 띠에만 (떠오르는 글자에도 같은 이름이 있어 띠와 겹쳤다, 12/30). 띠는 조커 칸을 피한다
+			BannerAvoidY = P.Y;
 			BannerText = TrF(TEXT("★ 스킬: %s"), StarSkillName(E.B, E.A));
 			BannerSub = TrF(TEXT("%s · %s"), UpperName(E.B), StarSkillDesc(E.B, E.A));
 			BannerCol = SkGold;
@@ -250,7 +251,8 @@ void SPDBoardWidget::HandleEvents()
 			Burst(P, 90, JokerPink, 100.f, 380.f, 1.1f, 3.2f, true);
 			PushWorldFx(EWorldFx::JokerFuse, P, JokerPink, 1.f);
 			Burst(P, 40, FLinearColor::White, 60.f, 240.f, 0.9f, 2.4f, false, 60.f);
-			Floats.Add({TrF(TEXT("조커: %s!"), JokerName(E.A)), P - FVector2f(0.f, 36.f), 0.f, 2.f, 30.f, JokerPink});
+			// 이름은 띠에만 (12/30 임씨: 떠오르는 "조커: 이름!" 이 띠와 겹침). 띠는 조커 칸을 피한다
+			BannerAvoidY = P.Y;
 			if (E.B) Floats.Add({KeyT(TEXT("새로 발견! (J: 도감)"), TEXT("새로 발견! ({MENU} 메뉴 → 도감)")), P + FVector2f(0.f, 2.f), 0.f, 2.f, 16.f, FLinearColor::White});
 			FlashT = 0.45f;
 			FlashCol = JokerPink;
@@ -850,6 +852,7 @@ void SPDBoardWidget::UpdateFx(float Dt)
 	Shake = FMath::Max(0.f, Shake - Dt);
 	FlashT = FMath::Max(0.f, FlashT - Dt);
 	BannerT = FMath::Max(0.f, BannerT - Dt);
+	if (BannerT <= 0.f) BannerAvoidY = -1.f;
 	// 빠른 적과 보스 잔상
 	TSet<int32> Alive;
 	for (const FPDEnemy& E : Game.Enemies)

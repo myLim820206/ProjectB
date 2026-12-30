@@ -1903,7 +1903,15 @@ void SPDBoardWidget::PaintBoardUi(FCanvas& F) const
 	if (BannerT > 0.f)
 	{
 		const float U = 1.f - BannerT / BannerMax, A = FMath::Min(1.f, FMath::Min(U * 6.f, (1.f - U) * 4.f));
-		const float CY = FY + Rows * CS * 0.42f, Sweep = (1.f - FMath::Min(1.f, U * 5.f)) * 120.f;
+		// 띠 높이: 판 42% 자리. 피할 칸(조커가 생긴 칸)과 겹치면 그 칸 위나 아래로 (판 안에 들어가는 쪽)
+		float CY = FY + Rows * CS * 0.42f;
+		if (BannerAvoidY >= 0.f && FMath::Abs(BannerAvoidY - CY) < 40.f + CS * 0.5f + 24.f)
+		{
+			const float Gap = 40.f + CS * 0.5f + 30.f, Lo = FY + 44.f, Hi = FY + Rows * CS - 44.f;
+			const float Below = BannerAvoidY + Gap, Above = BannerAvoidY - Gap;
+			CY = Below <= Hi && (BannerAvoidY < CY || Above < Lo) ? Below : FMath::Max(Lo, Above);
+		}
+		const float Sweep = (1.f - FMath::Min(1.f, U * 5.f)) * 120.f;
 		F.Box(FX, CY - 40.f, Cols * CS, 80.f, Hex(TEXT("06060b"), 0.7f * A));
 		F.Glow({{FX, CY - 40.f}, {FX + Cols * CS, CY - 40.f}}, WithAlpha(BannerCol, A), 1.5f);
 		F.Glow({{FX, CY + 40.f}, {FX + Cols * CS, CY + 40.f}}, WithAlpha(BannerCol, A), 1.5f);
