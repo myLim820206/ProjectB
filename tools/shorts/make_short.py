@@ -163,6 +163,14 @@ def layout_filter(lay, sw, sh, where, wide=0.60):
         fh = int(W * bh / bw) // 2 * 2
         return (f'[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.22:saturation=0.8[bg];'
                 f'[b]crop={bw}:{bh}:{bx}:{by},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{(H - fh) // 2 + 40}[v]')
+    if lay == 'W':
+        # 조커 연출 넓게 (영어판: 조커 이름 · 설명이 길어 B 세로 조각에선 양끝이 잘렸다, 12/30 최종본)
+        cw, ch = int(sw * 0.56) // 2 * 2, int(sh * 0.80) // 2 * 2
+        x = int(min(max(where[0] * sw - cw / 2, 0), sw - cw))
+        y = int(min(max(where[1] * sh - ch / 2, 0), sh - ch))
+        fh = int(W * ch / cw) // 2 * 2
+        return (f'[0:v]split[a][b];[a]scale=-2:{H},crop={W}:{H},scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.3:saturation=0.8[bg];'
+                f'[b]crop={cw}:{ch}:{x}:{y},scale={W}:{fh}:flags=lanczos[fg];[bg][fg]overlay=0:{(H - fh) // 2 - 80}[v]')
     if lay == 'C':
         # 클리어 화면 (CHEERS 간판 + 영수증, 화면 가운데 위): 판 틀로 자르면 간판 위가 잘리고 작고 어두웠다 (12/30 5차)
         cw, ch = int(sw * 560 / 1280) // 2 * 2, int(sh * 600 / 720) // 2 * 2
@@ -240,16 +248,17 @@ def main():
         ex, sf = cell('spotexit', (COLS * 0.8, ROWS * 0.2)), cell('spotsf', (COLS * 0.7, ROWS / 2))
         bs = cell('spotboss', (COLS * 0.4, ROWS / 2))
         # 12/30 임씨 "기승전결": 기 = 카드·족보·조커 → 승 = 몰아치는 적, 목숨 1 까지 → 전 = 딱 한 장, 싹쓸이 → 결 = 보스 격파, CHEERS
+        cine, cine_y = ('W', 0.5) if L == 'en' else ('B', BOARD_C[1])  # 영어판은 조커 이름이 길어 넓게
         kl = cell('spotkill', m.get('spotboss', (COLS * 0.4, ROWS / 2)))
         segs = [
             (cst + 3.0, 2 * beat, 'B', [], True, ex),                     # 훅 (12/30 6차): 첫 1초는 출구까지 몰려온 적부터
             (p1 - 0.1, 3 * beat, 'A', top(0), False, cell('spotb')),      # 기: 카드를 붙이면 포커 족보
             (bfl - 0.3, 2 * beat, 'A', [], False, cell('spotfl', (11, ROWS / 2 - 0.5))),        # 플러시 (12/30 6차: 판 통째는 작고 어두웠다)
-            (bcr - 0.05, 3 * beat, 'B', bot(1), True, (0.5, BOARD_C[1])),  # 조커 합성 연출은 화면 가운데
+            (bcr - 0.05, 3 * beat, cine, bot(1), True, (0.5, cine_y)),  # 조커 합성 연출은 화면 가운데
             (cst + 0.6, 3 * beat, 'A', top(2), False, ex),                # 승: 몰아치는 적 (보스도 같이)
             (turn - 2 * beat - 0.1, 2 * beat, 'B', [], True, ex),  # 버텨! (위 자막: 아래는 카드를 가렸다)
             (turn - 0.3, ccr - (turn - 0.3), 'B', bot(4), True, sf),      # 전: 딱 한 장! (0.5초 느린 화면)
-            (ccr - 0.02, min(cce - ccr + 0.04, 2.4), 'B', bot(5), True, (0.5, BOARD_C[1])),  # 상위 조커가 깨어난다 (합치기 연출, 화면 가운데)
+            (ccr - 0.02, min(cce - ccr + 0.04, 2.4), cine, bot(5), True, (0.5, cine_y)),  # 상위 조커가 깨어난다 (합치기 연출, 화면 가운데)
             (cce - 0.02, 4 * beat, 'A', top(6), False, cell('spot', (COLS * 0.7, ROWS / 2))),  # 조커가 몰아치는 적을 쓸어버린다 (12/30 임씨 "특수 타워 느낌")
             (foc - 0.1, max(2 * beat, min(bk + 0.9, clr - 0.05) - (foc - 0.1)), 'A', top(7), False, kl),  # 결: 보스 격파 (A 48%: B 는 아래 손패 숫자가 크게 걸렸다)
             (clr + 0.2, 4 * beat, 'C', [], False, BOARD_C),               # CHEERS
