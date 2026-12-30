@@ -3187,7 +3187,7 @@ void FPDGame::Update(float Dt)
 		{
 			E.bDead = true;
 			const int Loss = EnemyDef(E.Type).bBoss ? 5 : 1;
-			Lives -= Loss;
+			if (!bNoLeakLoss) Lives -= Loss;
 			Leaks++;
 			FPDEvent L;
 			L.Kind = FPDEvent::EKind::Leak;

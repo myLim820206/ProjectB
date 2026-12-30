@@ -638,6 +638,24 @@ public:
 	// 홍보 쇼츠 촬영 (-pdshort=60): 이번 웨이브 보스를 맨 앞으로 (최종 보스는 웨이브 맨 끝이라 약 44초 뒤에 나온다, 12/29)
 	void PendingBossFirst() { std::stable_partition(Pending.begin(), Pending.end(), [](const FPDEnemy& E) { return EnemyDef(E.Type).bBoss; }); }
 	// 같은 촬영: 졸병 체력만 K 배 (30 웨이브 졸병은 촬영용 판으로 한 마리도 못 잡았다, 12/30 3차). 보스는 그대로 버틴다
+	// 같은 촬영: 대기 줄 앞 N 마리(보스 빼고)를 길 위 DFrom~DTo (길이 비율)에 바로 세운다 (위기 장면: 적이 출구 코앞까지, 12/30 4차 시험: 얼음에 걸려 판 왼쪽까지만 옴)
+	void PendingAdvance(int N, float DFrom, float DTo)
+	{
+		std::vector<FPDEnemy> Keep;
+		int Done = 0;
+		for (FPDEnemy& E : Pending)
+		{
+			if (Done < N && !EnemyDef(E.Type).bBoss)
+			{
+				E.D = Path.Length * (DFrom + (DTo - DFrom) * (N > 1 ? (float)Done / (N - 1) : 0.f));
+				Enemies.push_back(E);
+				++Done;
+			}
+			else Keep.push_back(E);
+		}
+		Pending = Keep;
+	}
+	bool bNoLeakLoss = false; // 같은 촬영: 빠져나가도 목숨이 안 준다 (목숨 1 위기 장면을 그대로 찍기, 12/30)
 	void PendingScaleMobHp(float K) { for (FPDEnemy& E : Pending) if (!EnemyDef(E.Type).bBoss) { E.Hp *= K; E.MaxHp *= K; E.BaseHp *= K; } }
 	void ClearWaveForTest() { Pending.clear(); Enemies.clear(); } // 시험용: 이번 웨이브 적을 모두 없앰
 	void HitTest(FPDEnemy& E, float Dmg) { Hit(E, Dmg, 0.f); } // 시험용

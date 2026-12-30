@@ -34,8 +34,8 @@ RULE = {'ko': [('', '카드 한 장 = 타워 하나'), ('', '붙여 놓으면 �
         'en': [('', 'One card. One tower.'), ('', 'Side by side makes a poker hand'), ('Flush · Full House', 'Better hands hit harder'),
                ('', 'Collect hands, make a Joker'), ('', '40 Jokers, a new build every run')]}
 # 트레일러편 (-pdshort=60, 12/29 임씨: 연작 1번) 자막: 두세 줄만 (카드 · 조커 · 보스 장면)
-TRAILER = {'ko': ['카드를 붙이면 포커 족보', '족보를 모아 조커로', '몰려오는 적', '포커 한 방으로 뒤집기'],
-           'en': ['Line up cards, make poker hands', 'Collect hands, craft Jokers', 'Here they come', 'Turn it around with poker']}
+TRAILER = {'ko': ['목숨 1', '카드를 붙이면 포커 족보', '족보를 모아 조커로', '몰아치는 적', '딱 한 장!', '포커 한 방으로 싹쓸이'],
+           'en': ['1 life left', 'Line up cards, make poker hands', 'Collect hands, craft Jokers', 'Here they come', 'Just one card!', 'Sweep them with poker']}
 TITLE = {'ko': '바 앨리스: 늦은 밤의 포커', 'en': 'Bar Alice: Late Night Poker'}
 
 
@@ -217,26 +217,28 @@ def main():
         return ((FX + (x + 0.5) * CS) / DW, (FY + (y + 0.5) * CS) / DH)
     end_len = 2.6
     if trailer:
-        # 12/30 임씨 "쇼츠가 재미가 없다" → 위기에서 한 방에 뒤집는 흐름, 빠른 컷, 음악 박자(인게임 재즈 펑크 104 BPM)에 맞춘 길이.
-        # 훅(뒤집은 뒤 졸병이 쓰러지는 순간) → 카드 → 플러시 · 풀하우스 → 조커 → 위기 → 깨우기 → 뒤집기 → 끝 화면
+        # 12/30 임씨와 정한 흐름: 적이 출구 코앞까지 몰아치고 목숨 1 → 스트레이트 플러시 딱 한 장 → 카드가 들어가며 적이 우르르 쓸림 → 최종 보스 → 간판.
+        # "적들은 몰아치고 나는 때려잡는" 느낌이 내내 보이게. 컷 길이는 인게임 재즈 펑크 104 BPM 박자
         T = TRAILER.get(L, TRAILER['en'])
         beat = 60.0 / a.bpm
-        p1, bst, bfl = m.get('b-place1', 0.8), m.get('b-straight', 2.0), m.get('b-flush', 3.7)
-        bcr, bend = m.get('b-craft', 6.0), m.get('b-cine-end', 7.4)
-        turn, cend2 = m.get('c-turn', 15.0), m.get('c-cine-end', 18.0)
+        p1, bfl = m.get('b-place1', 0.8), m.get('b-flush', 3.7)
+        bcr = m.get('b-craft', 6.0)
+        cst, turn, boss = m.get('c-start', 9.0), m.get('c-turn', 13.5), m.get('c-boss', 16.5)
         top = lambda i: [('', 50, 255, 'sub'), (T[i], 76, 370, 'main')]
         bot = lambda i: [('', 48, 1290, 'sub'), (T[i], 80, 1390, 'main')]
-        c1, c2 = cell('spotc1', (COLS * 0.3, ROWS / 2)), cell('spotc2', (COLS * 0.3, ROWS / 2))
+        ex, sf = cell('spotexit', (COLS * 0.8, ROWS * 0.2)), cell('spotsf', (COLS * 0.7, ROWS / 2))
+        bs = cell('spotboss', (COLS * 0.2, ROWS / 2))
         segs = [
-            (cend2 + 3.6, 3 * beat, 'B', [], True, c2),  # 뒤 장면(뒤집기 0~3.5초)과 안 겹치게
-            (p1 - 0.1, 3 * beat, 'A', top(0), False, cell('spotb')),
+            (cst + 1.0, 2 * beat, 'B', bot(0), True, ex),                 # 훅: 출구 코앞까지 몰아치는 적 + "목숨 1"
+            (p1 - 0.1, 3 * beat, 'A', top(1), False, cell('spotb')),     # 카드를 붙이면 포커 족보
             (bfl - 0.3, 2 * beat, 'F', [], False, BOARD_C),
-            (bcr - 0.05, 3 * beat, 'B', bot(1), True, ((BOARD_C[0] + cell('spotb2')[0]) / 2, BOARD_C[1])),
-            (turn - 3 * beat - 0.1, 3 * beat, 'A', top(2), False, c1),
-            (turn + 0.8, 2 * beat, 'B', [], True, BOARD_C),
-            (cend2 + 0.05, 6 * beat, 'A', top(3), False, c2),
+            (bcr - 0.05, 3 * beat, 'B', bot(2), True, ((BOARD_C[0] + cell('spotb2')[0]) / 2, BOARD_C[1])),
+            (turn - 3 * beat, 3 * beat, 'A', top(3), False, ex),         # 몰려오는 적, 한 칸이 빈 스트레이트 플러시
+            (turn - 0.25, 2 * beat, 'B', bot(4), True, sf),              # 딱 한 장!
+            (turn + 2 * beat - 0.25, 5 * beat, 'A', top(5), False, ex),  # 우르르 쓸려 나간다
+            (boss + 1.0, 3 * beat, 'A', [], False, bs),                  # 그리고 최종 보스
         ]
-        segs_end = cend2 + 1.0
+        segs_end = boss + 3.0
         end_len = 5 * beat
     elif rule:
         R = RULE.get(L, RULE['en'])
