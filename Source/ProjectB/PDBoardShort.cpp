@@ -628,6 +628,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	if (!bTrailer && !bRule)
 	{
 		Game.Speed = 2; // 게임의 ×2 배속 (조커 전엔 몰아치고, 뒤엔 사냥이 빠르게)
+		if (ShortStep == 1) for (auto& KV : Game.Towers) if (KV.second.IsJoker() && KV.first == ShortSpot) KV.second.Cd = FMath::Max(KV.second.Cd, 0.2f); // 첫 공격은 등장 연출이 끝난 뒤 (12/30 거울 나라: 연출에 가려 한 방에 쓸어버리는 장면이 안 보임). 위력은 그대로, 발사 시점만
 		static bool bKick = false; // 주기 능력(종 · 회중시계)은 조커 등장 1초 뒤에 한 번 (12/30 흰 토끼: 등장 직후엔 화면이 조커만 잡아 멈춘 적이 안 보임). 시작점만 맞춤
 		if (GShortCineEnd >= 0.f && !bKick && ShortT >= GShortCineEnd + 1.f) { bKick = true; for (auto& KV : Game.Towers) if (KV.second.IsJoker()) KV.second.Timer = 1000.f; }
 		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 6.f) { GShortCleared = true; Game.PendingClear(); ShortMark(TEXT("clear")); }
