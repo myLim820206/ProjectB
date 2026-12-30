@@ -247,7 +247,7 @@ def main():
             (bfl - 0.3, 2 * beat, 'A', [], False, cell('spotfl', (11, ROWS / 2 - 0.5))),        # 플러시 (12/30 6차: 판 통째는 작고 어두웠다)
             (bcr - 0.05, 3 * beat, 'B', bot(1), True, (0.5, BOARD_C[1])),  # 조커 합성 연출은 화면 가운데
             (cst + 0.6, 3 * beat, 'A', top(2), False, ex),                # 승: 몰아치는 적 (보스도 같이)
-            (turn - 2 * beat - 0.1, 2 * beat, 'B', [('', 50, 255, 'sub'), (T[3], 80, 370, 'main')], True, ex),  # 버텨! (위 자막: 아래는 카드를 가렸다)
+            (turn - 2 * beat - 0.1, 2 * beat, 'B', [], True, ex),  # 버텨! (위 자막: 아래는 카드를 가렸다)
             (turn - 0.3, ccr - (turn - 0.3), 'B', bot(4), True, sf),      # 전: 딱 한 장! (0.5초 느린 화면)
             (ccr - 0.02, min(cce - ccr + 0.04, 2.4), 'B', bot(5), True, (0.5, BOARD_C[1])),  # 상위 조커가 깨어난다 (합치기 연출, 화면 가운데)
             (cce - 0.02, 4 * beat, 'A', top(6), False, cell('spot', (COLS * 0.7, ROWS / 2))),  # 조커가 몰아치는 적을 쓸어버린다 (12/30 임씨 "특수 타워 느낌")
