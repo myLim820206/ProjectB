@@ -136,7 +136,7 @@ void SPDBoardWidget::HandleEvents()
 			FlashT = 0.4f;
 			FlashCol = Hex(TEXT("ff3a4a"));
 			PushWorldFx(EWorldFx::Leak, P, Hex(TEXT("ff3a4a")), 1.f);
-		if ((!Game.bNoLeakLoss || Game.Lives > 1) && !(ShortT >= 0.f && Game.Lives >= 999)) // 쇼츠(목숨 999): 목숨 글자 없음 (12/30 시안: 오른쪽 끝에서 잘림) // 촬영(목숨 1 위기): 1 에 멈춘 뒤엔 "목숨 -N" 을 안 띄운다 (12/30 4차: 목숨 1 인데 -10)
+		if ((!Game.bNoLeakLoss || Game.Lives > 1) && !(ShortT >= 0.f && ShortJoker != 60)) // 쇼츠(목숨 999): 목숨 글자 없음 (12/30 시안: 오른쪽 끝에서 잘림) // 촬영(목숨 1 위기): 1 에 멈춘 뒤엔 "목숨 -N" 을 안 띄운다 (12/30 4차: 목숨 1 인데 -10)
 		{
 			// 한꺼번에 새면 같은 자리에 글자가 수십 개 겹쳐 배속 표시를 덮었다 (#197): 떠 있는 "목숨 -N" 이 있으면 숫자만 더한다
 			const FVector2f At(FX + Cols * CS - 60.f, FY + 95.f); // 배속 표시(FY+30 ~ 48) 아래에서 떠오른다
@@ -320,8 +320,8 @@ void SPDBoardWidget::HandleEvents()
 				PushWorldFx(EWorldFx::JokerFuse, P, JokerPink, 2.4f);
 				PushWorldFx(EWorldFx::Synergy, P, Gold, 3.f);
 				PushWorldFx(EWorldFx::ImpStarburst, P, White, 2.f);
-				Floats.Add({TEXT("LEVEL UP!"), P - FVector2f(0.f, 64.f), 0.f, 2.f, 38.f, Gold});
-				Floats.Add({E.B > 1 ? FString::Printf(TEXT("Lv%d  (+%d)"), E.A, E.B) : FString::Printf(TEXT("Lv%d"), E.A), P - FVector2f(0.f, 28.f), 0.f, 2.f, 26.f, JokerPink});
+				if (ShortT < 0.f || ShortJoker == 60) Floats.Add({TEXT("LEVEL UP!"), P - FVector2f(0.f, 64.f), 0.f, 2.f, 38.f, Gold}); // 조커편 · 규칙편: 글자 줄이기 (12/30 거울 나라 LEVEL UP 겹침)
+				if (ShortT < 0.f || ShortJoker == 60) Floats.Add({E.B > 1 ? FString::Printf(TEXT("Lv%d  (+%d)"), E.A, E.B) : FString::Printf(TEXT("Lv%d"), E.A), P - FVector2f(0.f, 28.f), 0.f, 2.f, 26.f, JokerPink});
 				if (E.A >= JokerUpLevel && E.A - E.B < JokerUpLevel) Floats.Add({TEXT("조커 강화!"), P + FVector2f(0.f, 40.f), 0.f, 2.2f, 24.f, White}); // 레벨 10: 트리 강화와 같은 효과
 				Shake = FMath::Max(Shake, 0.4f);
 			}
