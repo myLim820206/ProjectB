@@ -25,7 +25,7 @@ constexpr float ShortRuleDelay = 6.f; // 규칙편 첫 카드 전 빈 판 (판�
 constexpr int32 ShortWave = 12;      // 30 모드 웨이브 12: 적이 넉넉하고 보스가 아니다
 constexpr int32 ShortRuleId = 50, ShortRuleWave = 10; // 12/30: 적이 더 몰려오게 (6 → 10) // 규칙편: 빈 판에서 시작하니 약한 웨이브
 constexpr int32 ShortTrailerId = 60;
-constexpr float ShortMobHp = 0.02f; // 조커편 졸병 체력 배율 (12/30 시안: 0.15 는 희비극이 6초에 8마리)
+constexpr float ShortMobHp = 0.0592f; // 조커편 졸병 체력 = 30 모드 웨이브 3 체력 (1.37^-9). 12/30: 게임에 없는 성능은 안 씀 (조커 위력 · 속도는 실제 값, 배속 ×2)
 
 int32 PathNearShort(const FPDGame& G, int32 X, int32 Y)
 {
@@ -302,7 +302,7 @@ bool SPDBoardWidget::TickShortRule()
 	{
 		ShortStep = 3;
 		ShortMark(TEXT("cine-end"));
-		for (auto& KV : Game.Towers) KV.second.Mult = KV.second.IsJoker() ? 20.f : 6.f; // 조커가 나오면 판이 확 세져 몰려온 적을 쓸어 낸다 (12/30 트레일러 틀)
+		for (auto& KV : Game.Towers) if (KV.second.IsJoker()) KV.second.JLevel = FMath::Max(KV.second.JLevel, 30); // 규칙편: 실제로 키울 수 있는 레벨 30 (12/30: 위력 배율 조작 안 함)
 		Shake = FMath::Max(Shake, 0.6f); FlashT = 0.25f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
 		// 재료가 빠진 자리를 새 족보로 다시 채운다: 조커 옆에서 판이 다시 바빠지게 (12/28 시험 녹화: 조커 하나만 남아 적이 샘)
 		auto C = [](int R, EPDSuit Su) { FPDCard Cd; Cd.Rank = R; Cd.Suit = Su; return Cd; };
@@ -592,7 +592,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		else
 		{
 			if (bRule) ShortStageRule(); else ShortStage();
-			if (!bRule) for (auto& KV : Game.Towers) KV.second.Mult = 0.003f; // 조커편 (12/30 트레일러 틀, 위력/졸병 체력 비 0.15): 조커가 나오기 전엔 아주 약하게 → 적이 몰아친다 (0.15 는 재료 스타가 60 → 24 로 줄임)
+			// 조커편: 타워 위력은 판 그대로 (12/30: 게임에 없는 약화 · 강화 안 씀)
 			Game.Phase = EPDPhase::Build;
 			Game.StartWave();
 			if (!bRule) { Game.PendingScaleMobHp(ShortMobHp); Game.PendingAdvance(20, 0.15f, 0.7f); }
@@ -625,8 +625,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		// 조커가 주인공 (12/30 임씨 트레일러: 특수 타워처럼 시원하게 사냥): 조커만 아주 세게, 나머지는 거들기
 		for (auto& KV : Game.Towers)
 		{
-			if (KV.second.IsJoker()) { KV.second.Mult = 200.f; KV.second.Timer = 1000.f; KV.second.TRate *= 4.f; } // TRate: 한 발에 한 마리 조커는 위력보다 발사 속도가 막힘 (12/30 희비극) // 레벨은 그대로 (12/30 흰 토끼: Lv20 이면 능력이 자막과 달라짐) → 위력은 Mult 로 // Timer: 종 · 회중시계 같은 주기 능력이 바로 터지게 (12/30 시안: 흰 토끼가 끝에야 한 번)
-			else KV.second.Mult = 0.1f; // 졸병 체력 0.02 기준 거들기만 (조커가 주인공)
+			if (KV.second.IsJoker()) { KV.second.JLevel = FMath::Max(KV.second.JLevel, 30); KV.second.Timer = 1000.f; } // 실제로 키울 수 있는 레벨 30 (위력 ×15.5 · 강화 능력). Timer: 주기 능력이 조커가 나오자마자 (주기 시작점만 맞춤)
 		}
 		Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 		Shake = FMath::Max(Shake, 0.6f); FlashT = 0.25f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
@@ -634,16 +633,8 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	else if (ShortStep == 2 && ShortT >= ShortNextT) { ShortNextT = ShortT + 0.35f; if (!ShortPlaceSupport()) { ShortStep = 3; ShortMark(TEXT("support")); } }
 	if (!bTrailer && !bRule)
 	{
-		if (ShortStep == 0) Game.Speed = 2; // 조커 전: 적이 빠르게 몰아친다
-		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 6.f) { GShortCleared = true; Game.PendingClear(); for (auto& KV : Game.Towers) KV.second.Mult = FMath::Max(KV.second.Mult, 10.f); ShortMark(TEXT("clear")); }
-		if (GShortCleared) // 판 위 남은 적을 조커가 가까운 것부터 한 프레임에 하나씩 쓰러뜨린다 (HpCapAll 만으론 한 발 한 마리 조커가 1.6초에 못 비움)
-		{
-			int JKey = -1; FVector2f JP(0.f, 0.f);
-			for (auto& KV : Game.Towers) if (KV.second.IsJoker()) { JKey = KV.first; JP = FVector2f(KV.second.X + 0.5f, KV.second.Y + 0.5f); break; }
-			FPDEnemy* Best = nullptr; float BD = 1e9f;
-			for (FPDEnemy& E : Game.Enemies) { if (E.bDead) continue; const FPDPoint P = Game.Path.At(E.D); const float D = FMath::Square(P.X - JP.X) + FMath::Square(P.Y - JP.Y); if (D < BD) { BD = D; Best = &E; } }
-			if (Best && JKey >= 0) Game.HitTestFrom(JKey, *Best, Best->Hp + 1.f);
-		} // 판 위 남은 적도 한 대에 (12/30 시안: PendingClear 는 아직 안 나온 적만 지워 길이 가득한 채 끝남) // 남은 적만 쓸고 판이 비게 (결)
+		Game.Speed = 2; // 게임의 ×2 배속 (조커 전엔 몰아치고, 뒤엔 사냥이 빠르게)
+		if (GShortCineEnd >= 0.f && !GShortCleared && ShortT >= GShortCineEnd + 6.f) { GShortCleared = true; Game.PendingClear(); ShortMark(TEXT("clear")); }
 		if (GShortCineEnd >= 0.f && ShortT >= GShortCineEnd + 9.f && !bShortDone) { bShortDone = true; ShortMark(TEXT("end")); }
 	}
 	if (!bTrailer && ShortStep >= 3 && ShortT > (bRule ? ShortRuleLen : ShortLen)) { if (!bShortDone) { bShortDone = true; ShortMark(TEXT("end")); } }
