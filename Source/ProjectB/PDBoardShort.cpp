@@ -163,7 +163,7 @@ void SPDBoardWidget::ShortStage()
 	{
 		// 재료 조커 둘: 하나는 자리에, 하나는 떨어진 곳에 (합치면 자리로 모인다)
 		const FPDUpperDef& D = UpperDef(ShortJoker - UpperBase);
-		FPDTower A; A.Card = {14, EPDSuit::Spade}; A.X = SX; A.Y = SY; A.Joker = (int)D.A; A.JLevel = 10; A.Mult = 6.f;
+		FPDTower A; A.Card = {14, EPDSuit::Spade}; A.X = SX; A.Y = SY; A.Joker = (int)D.A; A.JLevel = 1; A.Mult = 6.f; // 재료는 갓 만든 Lv1 (12/30 거울 나라: Lv10 재료 스타 · 광대가 조커 전에 다 잡음)
 		Game.Towers[ShortSpot] = A;
 		int32 BK = -1, BD = -1;
 		for (int32 Y = 0; Y < Rows; ++Y)
@@ -430,7 +430,7 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 		if (GTrailerSfCell >= 0) Game.Towers.erase(GTrailerSfCell); // 딱 한 장 빈 자리 (다른 카드를 다 깐 뒤에 비워야 그 칸을 안 뺏긴다)
 		const FPDPoint Ex = Game.Path.At(Game.Path.Length - 2.5f);
 		UE_LOG(LogTemp, Display, TEXT("PDSHORT spotexit %.1f %.1f"), Ex.X, Ex.Y);
-		Game.Lives = 20; // 처음 목숨 그대로, 새는 만큼 실제로 준다 (12/30: 1 에서 멈추던 것 없앰). 예전: 몰려 새면서 1 까지 줄어든다 (12/30 임씨: 기승전결의 '승'). 씨앗 7 길에선 3 이 샌다 (5차: 6 → 3)
+		Game.Lives = 4; // 새는 만큼 실제로 준다 (씨앗 7 실제 값 촬영에서 3 이 샘 → 1 에서 끝, 12/30 d3ac4ef: 20 → 17) (12/30: 1 에서 멈추던 것 없앰). 예전: 몰려 새면서 1 까지 줄어든다 (12/30 임씨: 기승전결의 '승'). 씨앗 7 길에선 3 이 샌다 (5차: 6 → 3)
 		Game.Wave = 30 - 1;
 	}
 	Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
@@ -618,8 +618,9 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 		// 조커가 주인공 (12/30 임씨 트레일러: 특수 타워처럼 시원하게 사냥): 조커만 아주 세게, 나머지는 거들기
 		for (auto& KV : Game.Towers)
 		{
-			if (KV.second.IsJoker()) ShortRealJoker(KV.second); // 실제 판 웨이브 11 조커 값. Timer: 주기 능력이 조커가 나오자마자 (시작점만 맞춤)
+			if (KV.second.IsJoker()) ShortRealJoker(KV.second);
 		}
+		Game.PendingAdvance(25, 0.15f, 0.8f); // 적 배치 연출: 조커가 나올 때 길 위에 떼가 있게 (12/30 거울 나라 · 흰 토끼: 입구에서 바로 죽어 빈 판)
 		Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 		Shake = FMath::Max(Shake, 0.6f); FlashT = 0.25f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
 	}

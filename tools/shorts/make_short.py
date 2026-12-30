@@ -298,7 +298,7 @@ def main():
       segs = [
         (craft - 0.15, hook_len, 'B', [(kind, 48, 1270, 'sub'), (J['name'][L], 100, 1380, 'main')], True, BOARD_C),
         (craft - 2.6, 2.3, 'A', [(lab[2], 50, 255, 'sub'), (J['recipe'][L], 66, 370, 'main')], False),
-        (cend + 0.05, 4.6, 'A', [(J['name'][L], 50, 245, 'sub'), (J['ability'][L], 50 if len(J['ability'][L]) > 24 else 56, 355, 'main')], False),  # 두 줄이면 글자를 줄이고 위로 (12/30 거울 나라: 판 테두리에 닿음)  # 조커가 몰아치는 적을 사냥 (12/30 트레일러 틀)
+        (cend + 0.05, 4.6, 'A', [(J['name'][L], 50, 245, 'sub'), (J['ability'][L], 44 if len(J['ability'][L]) > 24 else 56, 345 if len(J['ability'][L]) > 24 else 355, 'main')], False),  # 두 줄이면 글자를 줄이고 위로 (12/30 거울 나라: 판 테두리에 닿음)  # 조커가 몰아치는 적을 사냥 (12/30 트레일러 틀)
         (cend + 4.7, max(2.0, m.get('clear', cend + 6.0) + 1.6 - (cend + 4.7)), 'A', [(J['name'][L], 64, 330, 'main')], False, spot),  # 조커 칸 기준 (12/30 거울 나라: 조커가 화면 밖)  # 남은 적까지 쓸고 판이 빈다
     ]
     tmp = tempfile.mkdtemp(prefix='short_')
