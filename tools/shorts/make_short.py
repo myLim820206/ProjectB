@@ -34,8 +34,8 @@ RULE = {'ko': [('', '카드 한 장 = 타워 하나'), ('', '붙여 놓으면 �
         'en': [('', 'One card. One tower.'), ('', 'Side by side makes a poker hand'), ('Flush · Full House', 'Better hands hit harder'),
                ('', 'Collect hands, make a Joker'), ('', '40 Jokers, a new build every run')]}
 # 트레일러편 (-pdshort=60, 12/29 임씨: 연작 1번) 자막: 두세 줄만 (카드 · 조커 · 보스 장면)
-TRAILER = {'ko': ['카드를 붙이면 포커 족보', '족보를 모아 조커로', '몰아치는 적', '버텨!', '딱 한 장!', '포커 한 방으로 싹쓸이', '보스까지 끝장'],
-           'en': ['Line up cards, make poker hands', 'Collect hands, craft Jokers', 'Here they come', 'Hold on!', 'Just one card!', 'Sweep them with poker', 'Finish the boss']}
+TRAILER = {'ko': ['카드를 붙이면 포커 족보', '족보를 모아 조커로', '몰아치는 적', '버텨!', '딱 한 장!', '조커가 깨어난다', '싹 쓸어버려!', '보스까지 끝장'],
+           'en': ['Line up cards, make poker hands', 'Collect hands, craft Jokers', 'Here they come', 'Hold on!', 'Just one card!', 'The Joker awakens', 'Wipe them out!', 'Finish the boss']}
 TITLE = {'ko': '바 앨리스: 늦은 밤의 포커', 'en': 'Bar Alice: Late Night Poker'}
 
 
@@ -230,7 +230,9 @@ def main():
         p1, bfl = m.get('b-place1', 0.8), m.get('b-flush', 3.7)
         bcr = m.get('b-craft', 6.0)
         cst, turn = m.get('c-start', 9.0), m.get('c-turn', 14.5)
-        foc = m.get('c-focus', turn + 2.6)
+        ccr = m.get('c-craft', turn + 0.5)
+        cce = m.get('c-cine-end', ccr + 1.6)
+        foc = m.get('c-focus', cce + 4.0)
         bk = m.get('c-bosskill', foc + 1.5)
         clr = m.get('c-clear', bk + 0.5)
         top = lambda i: [('', 50, 255, 'sub'), (T[i], 76, 370, 'main')]
@@ -246,9 +248,10 @@ def main():
             (bcr - 0.05, 3 * beat, 'B', bot(1), True, (0.5, BOARD_C[1])),  # 조커 합성 연출은 화면 가운데
             (cst + 0.6, 3 * beat, 'A', top(2), False, ex),                # 승: 몰아치는 적 (보스도 같이)
             (turn - 2 * beat - 0.1, 2 * beat, 'B', [('', 50, 255, 'sub'), (T[3], 80, 370, 'main')], True, ex),  # 버텨! (위 자막: 아래는 카드를 가렸다)
-            (turn - 0.3, 1.5, 'B', bot(4), True, sf),                     # 전: 딱 한 장! (게임이 0.7초 느린 화면 → 터짐 c-burst)
-            (turn + 1.2, 3 * beat, 'A', top(5), False, ex),               # 우르르 쓸려 나간다
-            (foc - 0.1, max(2 * beat, min(bk + 0.9, clr - 0.05) - (foc - 0.1)), 'A', top(6), False, kl),  # 결: 보스 격파 (A 48%: B 는 아래 손패 숫자가 크게 걸렸다)
+            (turn - 0.3, ccr - (turn - 0.3), 'B', bot(4), True, sf),      # 전: 딱 한 장! (0.5초 느린 화면)
+            (ccr - 0.02, min(cce - ccr + 0.04, 2.4), 'B', bot(5), True, (0.5, BOARD_C[1])),  # 상위 조커가 깨어난다 (합치기 연출, 화면 가운데)
+            (cce - 0.02, 4 * beat, 'A', top(6), False, cell('spot', (COLS * 0.7, ROWS / 2))),  # 조커가 몰아치는 적을 쓸어버린다 (12/30 임씨 "특수 타워 느낌")
+            (foc - 0.1, max(2 * beat, min(bk + 0.9, clr - 0.05) - (foc - 0.1)), 'A', top(7), False, kl),  # 결: 보스 격파 (A 48%: B 는 아래 손패 숫자가 크게 걸렸다)
             (clr + 0.2, 4 * beat, 'C', [], False, BOARD_C),               # CHEERS
         ]
         segs_end = clr + 0.2 + 4 * beat

@@ -314,10 +314,11 @@ bool SPDBoardWidget::TickShortRule()
 // 트레일러편 (N = 60)
 namespace
 {
-int32 GTrailerUpper = 0;
+int32 GTrailerUpper = 19; // 트레일러 C 의 상위 조커 (기본 19 = 말하는 꽃들: 두 적 동시 + 판 전체 레이저, 12/30 임씨 "조커가 시원시원하게 사냥")
 float GTrailerAt = 0.f; // 지금 장면이 시작한 ShortT
 int32 GTrailerScene = 0;
-int32 GTrailerSfCell = -1; // 트레일러 C: 스트레이트 플러시의 빈 칸과 들어갈 카드
+int32 GTrailerSfCell = -1;
+int32 GTrailerJokerA = -1; // 트레일러 C: 상위 조커가 깨어날 칸 // 트레일러 C: 스트레이트 플러시의 빈 칸과 들어갈 카드
 FPDCard GTrailerSfCard;
 void ShortPut(FPDGame& G, const FShortPut& P)
 {
@@ -384,6 +385,37 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 			UE_LOG(LogTemp, Display, TEXT("PDSHORT spotsf %d %d"), SfC[4] % Cols, SfC[4] / Cols);
 		}
 		else UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer lay-fail sf"));
+		{
+			// 재료 조커 둘 (12/30 임씨 "조커가 만들어져서 시원시원하게 사냥, 특수 타워 느낌"): 딱 한 장 뒤에 둘이 합쳐져 상위 조커가 깨어난다.
+			// A 는 출구 쪽 길 옆, B 는 3~6칸 떨어진 곳. 위기 동안은 약하게
+			const FPDUpperDef& D = UpperDef(GTrailerUpper);
+			int32 AK = -1, AV = -1;
+			for (int32 Y = 2; Y < Rows; ++Y)
+				for (int32 X = 0; X < Cols; ++X)
+				{
+					if (!ShortFree(Game, {}, X, Y) || CellKey(X, Y) == GTrailerSfCell) continue;
+					const int32 V = ExitBias(Game, X, Y) * 2 + FMath::Min(PathNearShort(Game, X, Y), 6);
+					if (V > AV) { AV = V; AK = CellKey(X, Y); }
+				}
+			GTrailerJokerA = AK;
+			if (AK >= 0)
+			{
+				FPDTower A; A.Card = {14, EPDSuit::Spade}; A.X = AK % Cols; A.Y = AK / Cols; A.Joker = (int)D.A; A.JLevel = 10; A.Mult = 0.05f;
+				Game.Towers[AK] = A;
+				int32 BK = -1, BD = -1;
+				for (int32 Y = 2; Y < Rows; ++Y)
+					for (int32 X = 0; X < Cols; ++X)
+					{
+						const int32 Dd = FMath::Abs(X - A.X) + FMath::Abs(Y - A.Y);
+						if (Dd < 3 || Dd > 6 || !ShortFree(Game, {}, X, Y) || CellKey(X, Y) == GTrailerSfCell) continue;
+						const int32 V = PathNearShort(Game, X, Y) * 4 - Dd;
+						if (V > BD) { BD = V; BK = CellKey(X, Y); }
+					}
+				if (BK >= 0) { FPDTower B = A; B.X = BK % Cols; B.Y = BK / Cols; B.Joker = (int)D.B; Game.Towers[BK] = B; }
+				else UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer lay-fail jokerB"));
+			}
+			else UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer lay-fail jokerA"));
+		}
 		int32 Idx = 0;
 		for (const EPDHand Hd : {EPDHand::Four, EPDHand::FullHouse, EPDHand::Flush, EPDHand::Straight, EPDHand::FullHouse, EPDHand::Triple, EPDHand::TwoPair, EPDHand::Straight, EPDHand::Triple, EPDHand::Pair})
 			for (const int32 K : ShortLay(Game, ShortHandCards(Hd, Idx++ % 2), -1, -1, 2)) Game.Towers[K].Mult = 0.05f;
@@ -443,14 +475,42 @@ void SPDBoardWidget::TickShortTrailer()
 		if (ShortT >= GTrailerAt + 5.5f)
 		{
 			LogCrowd(TEXT("spotc1"));
-			ShortStep = 7;
-			// 딱 한 장: 빈 칸에 카드가 들어가 스트레이트 플러시 → 판 전체가 세진다
+			ShortStep = 6;
+			// 딱 한 장: 빈 칸에 카드가 들어가 스트레이트 플러시 → 잠깐 느리게 → 재료 조커 둘이 합쳐져 상위 조커가 깨어난다
 			if (GTrailerSfCell >= 0) ShortPut(Game, {ShortT, GTrailerSfCell, GTrailerSfCard, nullptr});
-			for (auto& KV : Game.Towers) KV.second.Mult = 8.f;
 			Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 			ShortMark(TEXT("c-turn"));
 			ShortNextT = ShortT;
-			if (bShortFrames) ShortTimeScale = 0.25f; // 카드가 들어간 순간 잠깐 느리게 → 터질 때 제 속도 (12/30 임씨 "아직 아쉽다": 한 방에 힘이 약함)
+			if (bShortFrames) ShortTimeScale = 0.25f;
+		}
+	}
+	else if (ShortStep == 6)
+	{
+		static int32 Sub6 = 0;
+		if (Sub6 == 0 && ShortT >= ShortNextT + 0.5f)
+		{
+			Sub6 = 1;
+			ShortTimeScale = 1.f;
+			if (GTrailerJokerA >= 0) ShortSpot = GTrailerJokerA;
+			ShortJoker = UpperBase + GTrailerUpper;
+			ShortCraft(); // 합치기 연출 (조커 이름 · 능력 화면). 로그 spot = 조커 칸
+			ShortJoker = ShortTrailerId;
+			ShortMark(TEXT("c-craft"));
+		}
+		else if (Sub6 == 1 && ShortT >= ShortNextT + 0.8f && !CineActive())
+		{
+			Sub6 = 2;
+			// 깨어난 조커가 주인공: 조커만 아주 세게, 나머지 카드는 거들기만 (특수 타워가 혼자 쓸어버리는 맛)
+			for (auto& KV : Game.Towers)
+			{
+				if (KV.second.IsJoker()) { KV.second.Mult = 30.f; KV.second.JLevel = FMath::Max(KV.second.JLevel, 20); }
+				else KV.second.Mult = 1.f;
+			}
+			Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
+			Shake = FMath::Max(Shake, 0.8f); FlashT = 0.3f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f);
+			ShortMark(TEXT("c-cine-end"));
+			ShortNextT = ShortT;
+			ShortStep = 7;
 		}
 	}
 	else if (ShortStep == 7)
@@ -460,11 +520,11 @@ void SPDBoardWidget::TickShortTrailer()
 		static float KillT = -1.f, ClearT = -1.f;
 		if (ShortTimeScale < 1.f && ShortT >= ShortNextT + 0.7f) { ShortTimeScale = 1.f; Shake = FMath::Max(Shake, 0.8f); FlashT = 0.3f; FlashCol = FLinearColor(1.f, 0.95f, 0.85f); ShortMark(TEXT("c-burst")); }
 		if (Sub == 0 && ShortT >= ShortNextT + 1.0f) { Sub = 1; LogCrowd(TEXT("spotc2")); }
-		if (Sub == 1 && ShortT >= ShortNextT + 2.6f)
+		if (Sub == 1 && ShortT >= ShortNextT + 4.0f) // 조커 사냥 4초
 		{
 			Sub = 2;
 			Game.PendingClear(); // 이제 보스만
-			for (auto& KV : Game.Towers) KV.second.Mult = 20.f;
+			for (auto& KV : Game.Towers) if (!KV.second.IsJoker()) KV.second.Mult = 6.f;
 			Game.BossHpCap(0.3f);
 			LogCrowd(TEXT("spotboss"));
 			ShortMark(TEXT("c-focus"));
@@ -475,7 +535,7 @@ void SPDBoardWidget::TickShortTrailer()
 		if (Sub == 2)
 		{
 			if (FocusHp <= 0.f) FocusHp = FMath::Max(1.f, Game.BossHp());
-			const float K = FMath::Clamp((ShortT - (ShortNextT + 2.6f)) / 1.8f, 0.f, 1.f);
+			const float K = FMath::Clamp((ShortT - (ShortNextT + 4.0f)) / 1.8f, 0.f, 1.f);
 			Game.BossHpCapAbs(FocusHp * (1.f - K));
 			for (auto& KV : Game.Towers) KV.second.StunT = 0.f;
 			for (const FPDEnemy& E : Game.Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) { const FPDPoint P = Game.Path.At(E.D); BossX = P.X; BossY = P.Y; } // 터지는 자리 (편집이 크게 잡는다)
