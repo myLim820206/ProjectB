@@ -381,14 +381,14 @@ void SPDBoardWidget::ShortStageTrailer(int32 Scene)
 		if (GTrailerSfCell >= 0) Game.Towers.erase(GTrailerSfCell); // 딱 한 장 빈 자리 (다른 카드를 다 깐 뒤에 비워야 그 칸을 안 뺏긴다)
 		const FPDPoint Ex = Game.Path.At(Game.Path.Length - 2.5f);
 		UE_LOG(LogTemp, Display, TEXT("PDSHORT spotexit %.1f %.1f"), Ex.X, Ex.Y);
-		Game.Lives = 1;
+		Game.Lives = 6; // 몰려 새면서 1 까지 줄어든다 (12/30 임씨: 기승전결의 '승')
 		Game.bNoLeakLoss = true;
 		Game.Wave = 30 - 1;
 	}
 	Game.Synergies = ApplyEffects(Game.Towers, Game.CharmMask(), &Game.Mods);
 	Game.Phase = EPDPhase::Build;
 	Game.StartWave();
-	if (Scene == 2) { Game.PendingScaleMobHp(0.0008f); Game.PendingAdvance(36, 0.35f, 0.95f); } // 졸병은 카드 한 장에 우르르 쓰러질 체력 (12/30 4차 시험: ×0.003 은 6초에 걸쳐 45마리), 36마리는 출구 쪽 길에 바로
+	if (Scene == 2) { Game.PendingScaleMobHp(0.0008f); Game.PendingAdvance(36, 0.2f, 0.85f); Game.PendingBossFirst(); } // 졸병은 카드 한 장에 우르르 쓰러질 체력 (12/30 4차 시험: ×0.003 은 6초에 걸쳐 45마리), 36마리는 출구 쪽 길에 바로
 	ShortMark(Scene == 0 ? TEXT("a-start") : Scene == 1 ? TEXT("b-start") : TEXT("c-start"));
 }
 
@@ -431,7 +431,7 @@ void SPDBoardWidget::TickShortTrailer()
 	else if (ShortStep == 5)
 	{
 		Game.Speed = 2; // 위기: 적이 빠르게 몰아쳐 출구 코앞까지
-		if (ShortT >= GTrailerAt + 4.5f)
+		if (ShortT >= GTrailerAt + 5.5f)
 		{
 			LogCrowd(TEXT("spotc1"));
 			ShortStep = 7;
@@ -445,12 +445,24 @@ void SPDBoardWidget::TickShortTrailer()
 	}
 	else if (ShortStep == 7)
 	{
-		// 쓸어 내기 3초 (1배속: 쓰러지는 게 보이게) → 최종 보스를 맨 앞으로 → 보스가 들어오는 3.5초 → 끝
+		// 12/30 임씨 "마무리가 없어, 기승전결": 전 = 졸병 싹쓸이, 보스만 남음 → 결 = 집중 공격에 보스가 터지고 CHEERS(클리어) 화면 → 끝
 		static int32 Sub = 0;
+		static float KillT = -1.f, ClearT = -1.f;
 		if (Sub == 0 && ShortT >= ShortNextT + 1.0f) { Sub = 1; LogCrowd(TEXT("spotc2")); }
-		if (Sub == 1 && ShortT >= ShortNextT + 3.0f) { Sub = 2; Game.PendingBossFirst(); ShortMark(TEXT("c-boss")); }
-		if (Sub == 2 && ShortT >= ShortNextT + 6.5f) { Sub = 3; LogCrowd(TEXT("spotboss")); } // 보스가 판 안쪽으로 좀 들어온 뒤 (12/30 4차: 입구에 걸려 잘림)
-		if ((Sub == 3 && ShortT >= ShortNextT + 8.0f) || Game.Phase == EPDPhase::Clear || Game.Phase == EPDPhase::Over) { ShortStep = 8; bShortDone = true; ShortMark(TEXT("end")); }
+		if (Sub == 1 && ShortT >= ShortNextT + 2.6f)
+		{
+			Sub = 2;
+			Game.PendingClear(); // 이제 보스만
+			for (auto& KV : Game.Towers) KV.second.Mult = 20.f;
+			Game.BossHpCap(0.3f);
+			LogCrowd(TEXT("spotboss"));
+			ShortMark(TEXT("c-focus"));
+		}
+		if (Sub == 2 && ShortT >= ShortNextT + 4.0f) Game.BossHpCap(0.04f); // 늦어도 1초 안에 쓰러지게
+		if (Sub == 2 && !Game.BossAlive()) { Sub = 3; KillT = ShortT; ShortMark(TEXT("c-bosskill")); }
+		if (Sub == 3 && Game.Phase == EPDPhase::Clear) { Sub = 4; ClearT = ShortT; ShortMark(TEXT("c-clear")); }
+		if (Sub == 3 && ShortT >= KillT + 4.0f) { Sub = 4; ClearT = ShortT; UE_LOG(LogTemp, Warning, TEXT("PDSHORT trailer no-clear")); }
+		if ((Sub == 4 && ShortT >= ClearT + 3.2f) || ShortT >= ShortNextT + 14.0f || Game.Phase == EPDPhase::Over) { ShortStep = 8; bShortDone = true; ShortMark(TEXT("end")); }
 	}
 }
 
@@ -504,7 +516,7 @@ void SPDBoardWidget::TickShort(float InDeltaTime)
 	ShortT = bShortFrames ? ShortT + InDeltaTime : (float)(FPlatformTime::Seconds() - ShortStartSec);
 	bCleanShot = true; Mouse = FVector2f(-500.f, -500.f); HoverX = HoverY = -1;
 	Game.Speed = 1;
-	Game.Lives = bTrailer && GTrailerScene == 2 ? 1 : 999; // 트레일러 위기 장면은 목숨 1 (빠져나가도 안 준다)
+	if (!(bTrailer && GTrailerScene == 2)) Game.Lives = 999; // 트레일러 위기 장면은 목숨이 실제로 줄어 1 에서 멈춘다
 	// 화면을 가리는 알림은 끈다 (PDBoardFx.cpp 에서도 ShortT 로 막음): 웨이브 띠, 웨이브 끝 띠, 플레이어 레벨업 간판 (12/28 시안). 조커 이름 · ★ 스킬 띠는 둔다
 	if (BannerT > 0.f && (BannerText.StartsWith(TEXT("WAVE")) || (!bTrailer && BannerText.StartsWith(TEXT("BOSS"))) || BannerText.StartsWith(TEXT("PHASE")))) BannerT = 0.f;
 	if (Game.Phase == EPDPhase::Reward) Game.TakeReward(-1);

@@ -655,7 +655,10 @@ public:
 		}
 		Pending = Keep;
 	}
-	bool bNoLeakLoss = false; // 같은 촬영: 빠져나가도 목숨이 안 준다 (목숨 1 위기 장면을 그대로 찍기, 12/30)
+	bool bNoLeakLoss = false; // 같은 촬영: 빠져나가면 목숨이 줄되 1 에서 멈춘다 (게임 오버 없이 목숨 1 까지 몰리는 위기, 12/30)
+	void PendingClear() { Pending.clear(); } // 같은 촬영: 남은 졸병을 안 내보낸다 (보스만 남기고 웨이브를 끝내기)
+	void BossHpCap(float Frac) { for (FPDEnemy& E : Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) E.Hp = std::min(E.Hp, E.MaxHp * Frac); } // 같은 촬영: 보스가 집중 공격에 쓰러지는 시각을 맞춘다
+	bool BossAlive() const { for (const FPDEnemy& E : Enemies) if (!E.bDead && EnemyDef(E.Type).bBoss) return true; return false; }
 	void PendingScaleMobHp(float K) { for (FPDEnemy& E : Pending) if (!EnemyDef(E.Type).bBoss) { E.Hp *= K; E.MaxHp *= K; E.BaseHp *= K; } }
 	void ClearWaveForTest() { Pending.clear(); Enemies.clear(); } // 시험용: 이번 웨이브 적을 모두 없앰
 	void HitTest(FPDEnemy& E, float Dmg) { Hit(E, Dmg, 0.f); } // 시험용

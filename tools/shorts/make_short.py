@@ -34,8 +34,8 @@ RULE = {'ko': [('', '카드 한 장 = 타워 하나'), ('', '붙여 놓으면 �
         'en': [('', 'One card. One tower.'), ('', 'Side by side makes a poker hand'), ('Flush · Full House', 'Better hands hit harder'),
                ('', 'Collect hands, make a Joker'), ('', '40 Jokers, a new build every run')]}
 # 트레일러편 (-pdshort=60, 12/29 임씨: 연작 1번) 자막: 두세 줄만 (카드 · 조커 · 보스 장면)
-TRAILER = {'ko': ['목숨 1', '카드를 붙이면 포커 족보', '족보를 모아 조커로', '몰아치는 적', '딱 한 장!', '포커 한 방으로 싹쓸이'],
-           'en': ['1 life left', 'Line up cards, make poker hands', 'Collect hands, craft Jokers', 'Here they come', 'Just one card!', 'Sweep them with poker']}
+TRAILER = {'ko': ['카드를 붙이면 포커 족보', '족보를 모아 조커로', '몰아치는 적', '목숨 1', '딱 한 장!', '포커 한 방으로 싹쓸이', '보스까지 끝장'],
+           'en': ['Line up cards, make poker hands', 'Collect hands, craft Jokers', 'Here they come', '1 life left', 'Just one card!', 'Sweep them with poker', 'Finish the boss']}
 TITLE = {'ko': '바 앨리스: 늦은 밤의 포커', 'en': 'Bar Alice: Late Night Poker'}
 
 
@@ -223,22 +223,27 @@ def main():
         beat = 60.0 / a.bpm
         p1, bfl = m.get('b-place1', 0.8), m.get('b-flush', 3.7)
         bcr = m.get('b-craft', 6.0)
-        cst, turn, boss = m.get('c-start', 9.0), m.get('c-turn', 13.5), m.get('c-boss', 16.5)
+        cst, turn = m.get('c-start', 9.0), m.get('c-turn', 14.5)
+        foc = m.get('c-focus', turn + 2.6)
+        bk = m.get('c-bosskill', foc + 1.5)
+        clr = m.get('c-clear', bk + 0.5)
         top = lambda i: [('', 50, 255, 'sub'), (T[i], 76, 370, 'main')]
         bot = lambda i: [('', 48, 1290, 'sub'), (T[i], 80, 1390, 'main')]
         ex, sf = cell('spotexit', (COLS * 0.8, ROWS * 0.2)), cell('spotsf', (COLS * 0.7, ROWS / 2))
-        bs = cell('spotboss', (COLS * 0.2, ROWS / 2))
+        bs = cell('spotboss', (COLS * 0.4, ROWS / 2))
+        # 12/30 임씨 "기승전결": 기 = 카드·족보·조커 → 승 = 몰아치는 적, 목숨 1 까지 → 전 = 딱 한 장, 싹쓸이 → 결 = 보스 격파, CHEERS
         segs = [
-            (cst + 1.0, 2 * beat, 'B', bot(0), True, ex),                 # 훅: 출구 코앞까지 몰아치는 적 + "목숨 1"
-            (p1 - 0.1, 3 * beat, 'A', top(1), False, cell('spotb')),     # 카드를 붙이면 포커 족보
+            (p1 - 0.1, 3 * beat, 'A', top(0), False, cell('spotb')),      # 기: 카드를 붙이면 포커 족보
             (bfl - 0.3, 2 * beat, 'F', [], False, BOARD_C),
-            (bcr - 0.05, 3 * beat, 'B', bot(2), True, (0.5, BOARD_C[1])),  # 조커 합성 연출은 화면 가운데 (12/30 4차: 왼쪽 잘림)
-            (turn - 3 * beat, 3 * beat, 'A', top(3), False, ex),         # 몰려오는 적, 한 칸이 빈 스트레이트 플러시
-            (turn - 0.25, 2 * beat, 'B', bot(4), True, sf),              # 딱 한 장!
-            (turn + 2 * beat - 0.25, 5 * beat, 'A', top(5), False, ex),  # 우르르 쓸려 나간다
-            (boss + 2.2, 3 * beat, 'A', [], False, bs),                  # 그리고 최종 보스
+            (bcr - 0.05, 3 * beat, 'B', bot(1), True, (0.5, BOARD_C[1])),  # 조커 합성 연출은 화면 가운데
+            (cst + 0.6, 3 * beat, 'A', top(2), False, ex),                # 승: 몰아치는 적 (보스도 같이)
+            (turn - 2 * beat - 0.1, 2 * beat, 'B', bot(3), True, ex),     # 목숨 1
+            (turn - 0.25, 2 * beat, 'B', bot(4), True, sf),               # 전: 딱 한 장!
+            (turn + 2 * beat - 0.25, 4 * beat, 'A', top(5), False, ex),   # 우르르 쓸려 나간다
+            (foc - 0.1, max(2 * beat, bk + 0.9 - (foc - 0.1)), 'A', top(6), False, bs),  # 결: 남은 보스에 집중 공격 → 격파
+            (clr + 0.2, 4 * beat, 'F', [], False, BOARD_C),               # CHEERS
         ]
-        segs_end = boss + 4.2
+        segs_end = clr + 0.2 + 4 * beat
         end_len = 5 * beat
     elif rule:
         R = RULE.get(L, RULE['en'])
