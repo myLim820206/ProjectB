@@ -229,9 +229,11 @@ def main():
             (acr + 1.2, min(2.2, aend - acr - 1.0), 'B', [], True, BOARD_C),
             (p1 - 0.2, bst - p1 + 0.7, 'A', top(0), False, cell('spotb')),
             (bfl - 0.9, bfh - bfl + 1.1, 'F', [], False, BOARD_C),
-            (bcr - 0.1, max(1.6, bend - bcr + 0.3), 'B', bot(1), True, BOARD_C),
+            # 새 조커 칸 쪽으로 (12/30 3차: 판 가운데로 자르면 방울 조커가 화면 오른쪽 밖)
+            (bcr - 0.1, max(1.6, bend - bcr + 0.3), 'B', bot(1), True, ((BOARD_C[0] + cell('spotb2')[0]) / 2, BOARD_C[1])),  # 연출은 판 가운데, 조커는 칸으로 돌아감: 그 사이
             # 보스: 보스 · 적이 모인 쪽을 가까이 (게임이 c-start 7초에 남긴 spotc, 12/29 2차: 판 통째는 적이 작다)
-            (cst + 4.5, min(5.0, cen - cst - 4.7), 'A', top(2), False, cell('spotc', (COLS * 0.3, ROWS / 2))),
+            # 3차(12/30): 60% 자르기도 보스가 졸병 · 얼음에 묻혀 세로 조각(B)으로 더 가까이, 자막은 아래
+            (cst + 4.5, min(5.0, cen - cst - 4.7), 'B', bot(2), True, cell('spotc', (COLS * 0.3, ROWS / 2))),
         ]
         segs_end = cst + 5.0  # 끝 화면 뒤판 (녹화는 end 직후 끝나서 그 앞 3초를 쓴다)
         end_len = 3.0
